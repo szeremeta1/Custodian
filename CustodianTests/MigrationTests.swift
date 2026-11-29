@@ -1,0 +1,183 @@
+//
+//  MigrationTests.swift
+//  CustodianTests
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  Proves the schema migrations against real on-disk stores: data written
+//  under the frozen V1/V2 snapshots survives reopening through the
+//  migration plan, and every newer field lands with its default.
+//
+
+import Foundation
+import SwiftData
+import Testing
+@testable import Custodian
+
+@Suite("Schema migrations")
+@MainActor
+struct MigrationTests {
+    @Test("A populated V1 store migrates through the full chain with data intact")
+    func migratesV1StoreToCurrent() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "CustodianMigration-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appending(path: "default.store")
+
+        // 1. Write data under the frozen V1 schema, exactly as the shipped
+        //    app would have.
+        do {
+            let schemaV1 = Schema(versionedSchema: CustodianSchemaV1.self)
+            let configuration = ModelConfiguration(schema: schemaV1, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schemaV1, configurations: [configuration])
+            let context = container.mainContext
+
+            let agency = CustodianSchemaV1.Agency()
+            agency.name = "Borough of Harbor Point"
+            agency.fax = "(732) 555-0100"
+            context.insert(agency)
+
+            let request = CustodianSchemaV1.RecordsRequest()
+            request.title = "CAD reports — March 12 incident"
+            request.statusKey = "completed"
+            request.agency = agency
+            context.insert(request)
+
+            let appeal = CustodianSchemaV1.Appeal()
+            appeal.venueName = "Government Records Council"
+            appeal.request = request
+            context.insert(appeal)
+
+            try context.save()
+        }
+
+        // 2. Reopen through the migration plan under the current schema.
+        let schemaV2 = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schemaV2, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(
+            for: schemaV2,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let context = container.mainContext
+
+        // Existing data survives…
+        let agencies = try context.fetch(FetchDescriptor<Agency>())
+        #expect(agencies.count == 1)
+        #expect(agencies.first?.name == "Borough of Harbor Point")
+        #expect(agencies.first?.fax == "(732) 555-0100")
+
+        let requests = try context.fetch(FetchDescriptor<RecordsRequest>())
+        #expect(requests.count == 1)
+        #expect(requests.first?.title == "CAD reports — March 12 incident")
+        #expect(requests.first?.statusKey == "completed")
+        #expect(requests.first?.agency?.name == "Borough of Harbor Point")
+        #expect(requests.first?.appealList.count == 1)
+
+        // …and every V2 addition arrives with its default.
+        #expect(agencies.first?.parentOrganization == "")
+        #expect(agencies.first?.portalURL == "")
+        #expect(agencies.first?.appealOfficeContact == "")
+        #expect(agencies.first?.defaultLawID == "")
+        #expect(requests.first?.feeCategoryRaw == "")
+        #expect(requests.first?.expeditedRequested == false)
+
+        // …as does every V3 addition.
+        #expect(requests.first?.extensionTierID == "")
+        #expect(requests.first?.extensionNoticeOn == nil)
+        #expect(requests.first?.exemptionList.isEmpty == true)
+    }
+
+    @Test("A populated V2 store (FOIA fields set) migrates lightweight to V3")
+    func migratesV2StoreToV3() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "CustodianMigration-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appending(path: "default.store")
+
+        do {
+            let schemaV2 = Schema(versionedSchema: CustodianSchemaV2.self)
+            let configuration = ModelConfiguration(schema: schemaV2, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schemaV2, configurations: [configuration])
+            let context = container.mainContext
+
+            let request = CustodianSchemaV2.RecordsRequest()
+            request.title = "Processing notes"
+            request.lawID = "us-foia"
+            request.feeCategoryRaw = "news-media"
+            request.expeditedRequested = true
+            context.insert(request)
+            try context.save()
+        }
+
+        let schemaV3 = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schemaV3, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(
+            for: schemaV3,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let context = container.mainContext
+
+        let requests = try context.fetch(FetchDescriptor<RecordsRequest>())
+        #expect(requests.count == 1)
+        #expect(requests.first?.feeCategoryRaw == "news-media")
+        #expect(requests.first?.expeditedRequested == true)
+        #expect(requests.first?.extensionTierID == "")
+        #expect(requests.first?.extensionNoticeOn == nil)
+        #expect(requests.first?.exemptionList.isEmpty == true)
+
+        let claims = try context.fetch(FetchDescriptor<ExemptionClaim>())
+        #expect(claims.isEmpty)
+    }
+
+    @Test("A populated V3 store (exemption claims) migrates lightweight to V4 with register fields defaulted")
+    func migratesV3StoreToV4() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "CustodianMigration-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appending(path: "default.store")
+
+        do {
+            let schemaV3 = Schema(versionedSchema: CustodianSchemaV3.self)
+            let configuration = ModelConfiguration(schema: schemaV3, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schemaV3, configurations: [configuration])
+            let context = container.mainContext
+
+            let request = CustodianSchemaV3.RecordsRequest()
+            request.title = "ALPR Camera Records"
+            request.confirmationNumber = "OPR-2026-00457"
+            request.extensionTierID = "nj-redaction"
+            context.insert(request)
+            let claim = CustodianSchemaV3.ExemptionClaim()
+            claim.code = "opra-acd"
+            claim.request = request
+            context.insert(claim)
+            try context.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let context = container.mainContext
+
+        let requests = try context.fetch(FetchDescriptor<RecordsRequest>())
+        #expect(requests.count == 1)
+        let request = try #require(requests.first)
+        #expect(request.confirmationNumber == "OPR-2026-00457")
+        #expect(request.extensionTierID == "nj-redaction")
+        #expect(request.exemptionList.map(\.code) == ["opra-acd"])
+        #expect(request.registerID == "")
+        #expect(request.recipient == "")
+        #expect(request.fileReferences == "")
+        #expect(request.lastReplyAt == nil)
+        #expect(request.followUpOverrideAt == nil)
+        #expect(request.registerSyncedStatusKey == "")
+    }
+}

@@ -1,0 +1,301 @@
+//
+//  RecordsRequest.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  The central entity: a single public-records request tracked from
+//  draft through completion. Venue fields (custodian, municipality,
+//  county) are denormalized from the agency at creation time so that
+//  later edits to the agency never rewrite the historical record.
+//
+
+import Foundation
+import SwiftData
+
+@Model
+final class RecordsRequest {
+    // MARK: Identity & content
+    /// Stable identity used for notification identifiers and export/import
+    /// round-trips (persistent model IDs are store-specific).
+    var uid: UUID = UUID()
+
+    var title: String = ""
+    var requestText: String = ""
+
+    /// Identifier of the governing public-records law (see `LawRegistry`).
+    var lawID: String = NewJerseyOPRA.lawID
+
+    /// Key into the status catalog (see `StatusDefinition` / `BuiltInStatus`).
+    var statusKey: String = BuiltInStatus.draft.rawValue
+
+    // MARK: Venue (denormalized from agency; independently editable)
+    var custodianName: String = ""
+    var municipality: String = ""
+    var county: String = ""
+
+    // MARK: Submission
+    var submittedAt: Date?
+    var submissionMethodRaw: String = SubmissionMethod.email.rawValue
+    var confirmationNumber: String = ""
+
+    // MARK: Deadlines
+    /// Due date computed by the deadline engine when the request is submitted.
+    var statutoryDueAt: Date?
+    /// Due date after the agency was granted an extension.
+    var extendedDueAt: Date?
+    /// Manual override; wins over both dates above when set.
+    var overrideDueAt: Date?
+    /// Statutory extension tier the custodian invoked (see
+    /// `PublicRecordsLaw.extensionTiers`, e.g. OPRA 2024's 14-day
+    /// redaction track); empty for custom extensions.
+    var extensionTierID: String = ""
+    /// When the custodian's extension notice arrived. OPRA 2024 requires
+    /// notice within the original response window — a later date is
+    /// evidence of a deemed denial.
+    var extensionNoticeOn: Date?
+
+    // MARK: Milestones
+    var acknowledgedAt: Date?
+    var completedAt: Date?
+
+    // MARK: Tracking
+    var assignedTo: String = ""
+    var recordsReceivedSummary: String = ""
+    var referenceURLString: String = ""
+    var isCommercialUse: Bool = false
+
+    /// FOIA requester fee category (see `FOIAFeeCategory`); empty for
+    /// laws without fee categories (OPRA).
+    var feeCategoryRaw: String = ""
+    /// FOIA expedited processing requested (5 U.S.C. § 552(a)(6)(E)).
+    var expeditedRequested: Bool = false
+
+    // MARK: Records register (V4; written by `RegisterSyncService`)
+    /// Register row key, e.g. "R-042" — the idempotency key for syncing
+    /// the Hub's records register. Empty for requests not in the register.
+    var registerID: String = ""
+    /// Delivery channel exactly as logged ("email+portal");
+    /// `submissionMethod` is its normalized form.
+    var channelDetail: String = ""
+    /// Address or portal the request went to.
+    var recipient: String = ""
+    /// Register type: statutory, archive-enquiry, or commercial-enquiry.
+    var requestTypeRaw: String = ""
+    /// Register kind: original, follow-up, resubmission, appeal, …
+    var requestKindRaw: String = ""
+    /// Investigation or subject the request belongs to.
+    var topic: String = ""
+    /// Lots, tail numbers, case numbers and other identifiers named in it.
+    var identifiers: String = ""
+    /// Status as worded in the register — richer than the status key.
+    var registerStatusNote: String = ""
+    /// Hub-relative file paths and mail references, one per line.
+    var fileReferences: String = ""
+    /// Other register rows this one builds on, e.g. "R-099", one per line.
+    var relatedRegisterIDs: String = ""
+    /// Most recent reply from the agency.
+    var lastReplyAt: Date?
+    /// A due date the agency itself stated ("due 15 Dec 2026").
+    var agencyStatedDueAt: Date?
+    /// Manual follow-up date; wins over the computed follow-up date.
+    var followUpOverrideAt: Date?
+    /// Status key the last register sync wrote. A later sync only moves the
+    /// status if it still equals this — edits made in Custodian win.
+    var registerSyncedStatusKey: String = ""
+    var registerSyncedAt: Date?
+
+    var createdAt: Date = Date.now
+    var updatedAt: Date = Date.now
+
+    // MARK: Relationships
+    // To-many relationships are optional (CloudKit requirement); use the
+    // non-optional `…List` / `…ByDate` accessors below.
+    var workspace: Workspace?
+    var agency: Agency?
+    var tags: [Tag]?
+
+    @Relationship(deleteRule: .cascade, inverse: \Attachment.request)
+    var attachments: [Attachment]?
+
+    @Relationship(deleteRule: .cascade, inverse: \TimelineEvent.request)
+    var events: [TimelineEvent]?
+
+    @Relationship(deleteRule: .cascade, inverse: \Note.request)
+    var notes: [Note]?
+
+    @Relationship(deleteRule: .cascade, inverse: \FeeRecord.request)
+    var fees: [FeeRecord]?
+
+    @Relationship(deleteRule: .cascade, inverse: \EmailMessage.request)
+    var emails: [EmailMessage]?
+
+    @Relationship(deleteRule: .cascade, inverse: \Appeal.request)
+    var appeals: [Appeal]?
+
+    @Relationship(deleteRule: .cascade, inverse: \ExemptionClaim.request)
+    var exemptions: [ExemptionClaim]?
+
+    init(title: String = "", workspace: Workspace? = nil, agency: Agency? = nil) {
+        self.title = title
+        self.workspace = workspace
+        self.agency = agency
+        if let workspace {
+            self.lawID = workspace.defaultLawID
+        }
+        // The agency knows its own law best: picking the FBI makes this a
+        // FOIA request regardless of the workspace default.
+        if let agencyLaw = agency?.defaultLawID, !agencyLaw.isEmpty {
+            self.lawID = agencyLaw
+        }
+        if let agency {
+            adoptAgencyDefaults(from: agency)
+        }
+    }
+}
+
+// MARK: - Conveniences
+
+extension RecordsRequest {
+    var displayTitle: String {
+        title.isEmpty ? "Untitled Request" : title
+    }
+
+    var submissionMethod: SubmissionMethod {
+        get { SubmissionMethod(rawValue: submissionMethodRaw) ?? .email }
+        set { submissionMethodRaw = newValue.rawValue }
+    }
+
+    /// The date the response is actually due, honoring manual overrides
+    /// first, then granted extensions, then the statutory calculation.
+    var effectiveDueDate: Date? {
+        overrideDueAt ?? extendedDueAt ?? statutoryDueAt
+    }
+
+    var hasManualDeadlineOverride: Bool {
+        overrideDueAt != nil
+    }
+
+    var referenceURL: URL? {
+        WebAddress.url(from: referenceURLString)
+    }
+
+    // MARK: Non-optional relationship accessors
+
+    var tagList: [Tag] { tags ?? [] }
+    var attachmentList: [Attachment] { attachments ?? [] }
+    var emailList: [EmailMessage] { emails ?? [] }
+    var feeList: [FeeRecord] { fees ?? [] }
+    var eventList: [TimelineEvent] { events ?? [] }
+    var noteList: [Note] { notes ?? [] }
+    var appealList: [Appeal] { appeals ?? [] }
+    var exemptionList: [ExemptionClaim] { exemptions ?? [] }
+
+    /// OPRA 2024 notice compliance: the custodian's extension notice had to
+    /// arrive within the original statutory window. Late (or undated) notice
+    /// on a tiered extension is evidence of a deemed denial.
+    var extensionNoticeWasLate: Bool {
+        guard !extensionTierID.isEmpty,
+              let notice = extensionNoticeOn,
+              let originalDue = statutoryDueAt else { return false }
+        return Calendar.current.startOfDay(for: notice)
+            > Calendar.current.startOfDay(for: originalDue)
+    }
+
+    /// The most recent appeal, decided or not (drives the appeal card).
+    var currentAppeal: Appeal? {
+        appealList.max { $0.createdAt < $1.createdAt }
+    }
+
+    /// The appeal currently in play (preparing or filed), if any.
+    var activeAppeal: Appeal? {
+        currentAppeal.flatMap { $0.status.isActive ? $0 : nil }
+    }
+
+    var eventsByDate: [TimelineEvent] {
+        eventList.sorted {
+            $0.occurredAt == $1.occurredAt
+                ? $0.createdAt < $1.createdAt
+                : $0.occurredAt < $1.occurredAt
+        }
+    }
+
+    var notesByDate: [Note] {
+        noteList.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    var attachmentsByDate: [Attachment] {
+        attachmentList.sorted { $0.addedAt > $1.addedAt }
+    }
+
+    var emailsByDate: [EmailMessage] {
+        emailList.sorted { ($0.sentAt ?? $0.addedAt) > ($1.sentAt ?? $1.addedAt) }
+    }
+
+    var feesByDate: [FeeRecord] {
+        feeList.sorted { $0.incurredAt > $1.incurredAt }
+    }
+
+    func addTag(_ tag: Tag) {
+        guard !tagList.contains(where: { $0 === tag }) else { return }
+        tags = tagList + [tag]
+    }
+
+    func removeTag(_ tag: Tag) {
+        tags = tagList.filter { $0 !== tag }
+    }
+
+    /// Sum of fee entries of a given kind.
+    func feeTotal(_ kind: FeeKind) -> Decimal {
+        feeList.filter { $0.kind == kind }.reduce(Decimal.zero) { $0 + $1.amount }
+    }
+
+    /// Copies venue details from an agency. Called when the agency is first
+    /// assigned; the user can freely edit the copies afterward.
+    func adoptAgencyDefaults(from agency: Agency) {
+        if custodianName.isEmpty { custodianName = agency.custodianName }
+        if municipality.isEmpty { municipality = agency.municipality }
+        if county.isEmpty { county = agency.county }
+        submissionMethodRaw = agency.preferredSubmissionMethodRaw
+    }
+
+    /// Days between submission and completion, if both exist.
+    var responseDurationDays: Int? {
+        guard let submittedAt, let completedAt else { return nil }
+        let days = Calendar.current.dateComponents(
+            [.day],
+            from: Calendar.current.startOfDay(for: submittedAt),
+            to: Calendar.current.startOfDay(for: completedAt)
+        ).day
+        return days.map { max($0, 0) }
+    }
+
+    /// Hub paths and mail references, in order, without blanks or repeats
+    /// (a register cell can name the same file twice).
+    var fileReferenceList: [String] {
+        Self.distinctLines(fileReferences)
+    }
+
+    /// Register rows this one builds on, in order, without blanks or repeats.
+    var relatedRegisterIDList: [String] {
+        Self.distinctLines(relatedRegisterIDs)
+    }
+
+    private static func distinctLines(_ text: String) -> [String] {
+        var seen = Set<String>()
+        return text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    /// One string covering every searchable text field on the request itself.
+    var searchableText: String {
+        var fields = [
+            title, requestText, custodianName, municipality, county,
+            confirmationNumber, assignedTo, recordsReceivedSummary,
+            agency?.name ?? "",
+            registerID, recipient, topic, identifiers, registerStatusNote,
+        ]
+        fields += appealList.map { "\($0.venueName) \($0.docketNumber)" }
+        return fields.joined(separator: " ")
+    }
+}

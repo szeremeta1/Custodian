@@ -1,0 +1,512 @@
+//
+//  ImportService.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  CSV and JSON import with user-controlled field mapping. The pipeline is
+//  preview → map → apply; agencies and tags are created on the fly and
+//  matched case-insensitively so re-imports don't duplicate them.
+//
+
+import Foundation
+import SwiftData
+
+/// The request fields an imported column can map onto.
+nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
+    case uid
+    case title
+    case agencyName
+    case municipality
+    case county
+    case custodianName
+    case requestText
+    case statusName
+    case submittedDate
+    case dueDate
+    case completedDate
+    case submissionMethod
+    case confirmationNumber
+    case assignedTo
+    case tags
+    case feesPaid
+    case feeCategory
+    case expedited
+    case commercialUse
+    case recordsReceived
+    case referenceURL
+    case notes
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .uid: "Unique ID"
+        case .title: "Title"
+        case .agencyName: "Agency"
+        case .municipality: "Municipality"
+        case .county: "County"
+        case .custodianName: "Records Custodian"
+        case .requestText: "Request Text"
+        case .statusName: "Status"
+        case .submittedDate: "Date Submitted"
+        case .dueDate: "Date Due"
+        case .completedDate: "Date Completed"
+        case .submissionMethod: "Submission Method"
+        case .confirmationNumber: "Confirmation Number"
+        case .assignedTo: "Assigned To"
+        case .tags: "Tags"
+        case .feesPaid: "Fees Paid"
+        case .feeCategory: "Fee Category"
+        case .expedited: "Expedited Processing"
+        case .commercialUse: "Commercial Use"
+        case .recordsReceived: "Records Received"
+        case .referenceURL: "URL"
+        case .notes: "Notes"
+        }
+    }
+
+    /// Header names that auto-map to this field, compared after
+    /// `ImportService.normalizedHeader` (so "Date Submitted", "date_submitted"
+    /// and JSON's "submittedAt"-style keys all meet the same alias).
+    var headerAliases: [String] {
+        switch self {
+        case .uid: ["uid", "id", "request id"]
+        case .title: ["title", "request title", "name", "request"]
+        case .agencyName: ["agency", "agency name", "department"]
+        case .municipality: ["municipality", "town", "city"]
+        case .county: ["county"]
+        case .custodianName: ["custodian", "records custodian", "clerk"]
+        case .requestText: ["request text", "records", "description", "records requested"]
+        case .statusName: ["status", "state", "resolution", "outcome"]
+        case .submittedDate: [
+            "submitted", "date submitted", "submission date", "submitted at", "submitted on", "sent", "date sent",
+            "filed", "date filed", "filed on", "filing date", "requested", "date requested", "request date", "date",
+        ]
+        case .dueDate: ["due", "due date", "date due", "due at", "response due", "deadline"]
+        case .completedDate: ["completed", "date completed", "completedat", "closed", "date closed", "resolved", "resolution date", "received"]
+        case .submissionMethod: ["method", "submission method", "submissionmethod", "submitted via", "delivery method"]
+        case .confirmationNumber: ["confirmation", "confirmation #", "confirmation number", "reference", "tracking", "tracking number"]
+        case .assignedTo: ["assigned", "assigned to", "owner"]
+        case .tags: ["tags", "labels", "categories"]
+        case .feesPaid: ["fees", "fees paid", "fee", "cost", "amount paid"]
+        case .feeCategory: ["fee category", "feecategory", "foia fee category", "requester category"]
+        case .expedited: ["expedited", "expedited requested", "expeditedrequested", "expedited processing"]
+        case .commercialUse: ["commercial use", "commercial", "iscommercialuse", "commercial requester"]
+        case .recordsReceived: ["records received", "recordsreceived", "records received summary"]
+        case .referenceURL: ["url", "link", "reference url"]
+        case .notes: ["notes", "comments", "description notes"]
+        }
+    }
+}
+
+/// Parsed-but-not-yet-imported tabular data.
+nonisolated struct ImportPreview: Sendable {
+    var headers: [String]
+    var rows: [[String]]
+}
+
+nonisolated struct ImportMapping: Sendable {
+    /// Column index for each mapped field.
+    var columns: [ImportField: Int] = [:]
+
+    func value(_ field: ImportField, in row: [String]) -> String? {
+        guard let index = columns[field], index < row.count else { return nil }
+        var value = row[index].trimmingCharacters(in: .whitespacesAndNewlines)
+        // Undo ExportService.spreadsheetSafe: "'=…" was exported as text.
+        if value.hasPrefix("'"), let next = value.dropFirst().first,
+           ExportService.formulaTriggers.contains(next) {
+            value.removeFirst()
+        }
+        return value.isEmpty ? nil : value
+    }
+}
+
+nonisolated struct ImportResult: Sendable {
+    var created = 0
+    var skipped = 0
+}
+
+nonisolated enum ImportServiceError: Error, LocalizedError {
+    case unreadable
+    case emptyFile
+
+    var errorDescription: String? {
+        switch self {
+        case .unreadable: "The file could not be read as CSV or JSON."
+        case .emptyFile: "The file contains no rows to import."
+        }
+    }
+}
+
+@MainActor
+enum ImportService {
+    // MARK: Preview
+
+    static func preview(csvData data: Data) throws -> ImportPreview {
+        var text = String(decoding: data, as: UTF8.self)
+        if text.hasPrefix("\u{FEFF}") { text.removeFirst() }
+        let rows = CSV.parse(text)
+        guard let headers = rows.first, rows.count > 1 else {
+            throw ImportServiceError.emptyFile
+        }
+        return ImportPreview(headers: headers, rows: Array(rows.dropFirst()))
+    }
+
+    /// JSON import accepts an array of flat objects; keys become headers.
+    static func preview(jsonData data: Data) throws -> ImportPreview {
+        guard let objects = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+              !objects.isEmpty else {
+            throw ImportServiceError.unreadable
+        }
+        var headers: [String] = []
+        var seen = Set<String>()
+        for object in objects {
+            for key in object.keys.sorted() where seen.insert(key).inserted {
+                headers.append(key)
+            }
+        }
+        let rows = objects.map { object in
+            headers.map { key in object[key].map(cellText) ?? "" }
+        }
+        return ImportPreview(headers: headers, rows: rows)
+    }
+
+    /// One JSON value as a cell. Arrays (a tag list, say) become the
+    /// "; "-separated list a spreadsheet would hold; nested objects and
+    /// nulls carry nothing importable.
+    private static func cellText(_ value: Any) -> String {
+        if let text = value as? String { return text }
+        if let number = value as? NSNumber { return number.stringValue }
+        if let array = value as? [Any] {
+            return array.map(cellText).filter { !$0.isEmpty }.joined(separator: "; ")
+        }
+        return ""
+    }
+
+    static func preview(fileURL: URL) throws -> ImportPreview {
+        let accessing = fileURL.startAccessingSecurityScopedResource()
+        defer { if accessing { fileURL.stopAccessingSecurityScopedResource() } }
+        let data = try Data(contentsOf: fileURL)
+        if fileURL.pathExtension.lowercased() == "json" {
+            return try preview(jsonData: data)
+        }
+        return try preview(csvData: data)
+    }
+
+    // MARK: Mapping
+
+    /// Best-effort automatic mapping from header names.
+    static func guessMapping(headers: [String]) -> ImportMapping {
+        var mapping = ImportMapping()
+        for (index, header) in headers.enumerated() {
+            let normalized = normalizedHeader(header)
+            for field in ImportField.allCases where mapping.columns[field] == nil {
+                if field.headerAliases.contains(where: { normalizedHeader($0) == normalized }) {
+                    mapping.columns[field] = index
+                    break
+                }
+            }
+        }
+        return mapping
+    }
+
+    /// A header reduced to lowercase letters and digits: spaces, case,
+    /// underscores and punctuation don't decide whether a column maps.
+    static func normalizedHeader(_ header: String) -> String {
+        String(header.lowercased().unicodeScalars.filter(CharacterSet.alphanumerics.contains))
+    }
+
+    // MARK: Apply
+
+    static func apply(
+        preview: ImportPreview,
+        mapping: ImportMapping,
+        workspace: Workspace?,
+        statusCatalog: StatusCatalog,
+        deadlineEngine: DeadlineEngine,
+        context: ModelContext
+    ) -> ImportResult {
+        var result = ImportResult()
+        var agencyCache: [String: Agency] = [:]
+        let existingAgencies = (try? context.fetch(FetchDescriptor<Agency>())) ?? []
+        for agency in existingAgencies {
+            agencyCache[agency.name.lowercased()] = agency
+        }
+
+        let statusKeyByName = Dictionary(
+            statusCatalog.definitions.map { ($0.name.lowercased(), $0.key) }
+        ) { first, _ in first }
+
+        // The uid is the round-trip key: a row whose uid already exists in
+        // the store is a re-import of a request we have, not a new one.
+        let existingRequests = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
+        var knownUIDs = Set(existingRequests.map(\.uid))
+
+        for row in preview.rows {
+            guard let title = mapping.value(.title, in: row), !title.isEmpty else {
+                result.skipped += 1
+                continue
+            }
+
+            var importedUID: UUID?
+            if let uidText = mapping.value(.uid, in: row), let uid = UUID(uuidString: uidText) {
+                guard knownUIDs.insert(uid).inserted else {
+                    result.skipped += 1
+                    continue
+                }
+                importedUID = uid
+            }
+
+            let request = RecordsRequest(title: title, workspace: workspace)
+            if let importedUID {
+                request.uid = importedUID
+            }
+
+            if let agencyName = mapping.value(.agencyName, in: row) {
+                let key = agencyName.lowercased()
+                let agency: Agency
+                if let cached = agencyCache[key] {
+                    agency = cached
+                } else {
+                    agency = Agency(name: agencyName)
+                    agency.municipality = mapping.value(.municipality, in: row) ?? ""
+                    agency.county = mapping.value(.county, in: row) ?? ""
+                    agency.custodianName = mapping.value(.custodianName, in: row) ?? ""
+                    context.insert(agency)
+                    agencyCache[key] = agency
+                }
+                request.agency = agency
+                request.adoptAgencyDefaults(from: agency)
+            }
+
+            request.municipality = mapping.value(.municipality, in: row) ?? request.municipality
+            request.county = mapping.value(.county, in: row) ?? request.county
+            request.custodianName = mapping.value(.custodianName, in: row) ?? request.custodianName
+            request.requestText = mapping.value(.requestText, in: row) ?? ""
+            request.confirmationNumber = mapping.value(.confirmationNumber, in: row) ?? ""
+            request.assignedTo = mapping.value(.assignedTo, in: row) ?? ""
+            request.recordsReceivedSummary = mapping.value(.recordsReceived, in: row) ?? ""
+            request.referenceURLString = mapping.value(.referenceURL, in: row) ?? ""
+
+            // An explicit method column wins over the agency's preference
+            // adopted above.
+            if let methodText = mapping.value(.submissionMethod, in: row),
+               let method = submissionMethod(named: methodText) {
+                request.submissionMethod = method
+            }
+
+            if let categoryText = mapping.value(.feeCategory, in: row),
+               let category = feeCategory(named: categoryText) {
+                request.foiaFeeCategory = category
+            }
+            if let expedited = mapping.value(.expedited, in: row).flatMap(parseBool) {
+                request.expeditedRequested = expedited
+            }
+            if let commercial = mapping.value(.commercialUse, in: row).flatMap(parseBool) {
+                request.isCommercialUse = commercial
+            }
+
+            var statusFromFile = false
+            if let statusName = mapping.value(.statusName, in: row) {
+                let lowered = statusName.lowercased()
+                if let key = statusKeyByName[lowered] ?? BuiltInStatus(rawValue: lowered)?.rawValue {
+                    request.statusKey = key
+                    statusFromFile = true
+                }
+            }
+
+            var submittedDate: Date?
+            if let dateText = mapping.value(.submittedDate, in: row),
+               let submitted = parseDate(dateText) {
+                submittedDate = submitted
+                request.submittedAt = submitted
+                request.statutoryDueAt = deadlineEngine.statutoryDueDate(
+                    forSubmissionOn: submitted,
+                    lawID: request.lawID
+                )
+            }
+
+            // An explicit due-date column is the historical truth; it wins
+            // over the recomputed statutory date.
+            if let dueText = mapping.value(.dueDate, in: row),
+               let due = parseDate(dueText) {
+                request.statutoryDueAt = due
+            }
+
+            // A completion date resolves the request, unless the file names
+            // a status that is still open: then the date can't be a
+            // resolution (an open request with completedAt counts as both
+            // open and resolved), so it is kept as the day a reply arrived.
+            var completedDate: Date?
+            var replyDate: Date?
+            if let completedText = mapping.value(.completedDate, in: row),
+               let completed = parseDate(completedText) {
+                if !statusFromFile {
+                    request.statusKey = BuiltInStatus.completed.rawValue
+                }
+                if statusCatalog.isOpen(request.statusKey) {
+                    replyDate = completed
+                } else {
+                    completedDate = completed
+                    request.completedAt = completed
+                }
+            }
+
+            // Read whole or not at all, like a typed fee: Decimal(string:)
+            // would take "12abc" as $12. Files carry US-formatted dollar
+            // amounts (ours, and NJ/federal agency sheets) whatever this
+            // Mac's locale is.
+            if let feeText = mapping.value(.feesPaid, in: row) {
+                if let amount = MoneyInput.amount(from: feeText, locale: feeLocale), amount > 0 {
+                    let fee = FeeRecord(amount: amount, kind: .paid, note: "Imported", incurredAt: completedDate ?? replyDate ?? submittedDate ?? .now)
+                    fee.request = request
+                    context.insert(fee)
+                }
+            }
+
+            if let tagText = mapping.value(.tags, in: row) {
+                let names = tagText
+                    .split(whereSeparator: { $0 == ";" || $0 == "," })
+                    .map { $0.trimmingCharacters(in: .whitespaces) }
+                    .filter { !$0.isEmpty }
+                for name in names {
+                    request.addTag(TagService.findOrCreate(named: name, context: context))
+                }
+            }
+
+            context.insert(request)
+
+            if let noteText = mapping.value(.notes, in: row) {
+                let note = Note(text: noteText)
+                note.request = request
+                context.insert(note)
+            }
+
+            // Timeline events are backdated to the imported dates so the
+            // history reads correctly: Created → Submitted → Completed.
+            let anchor = submittedDate ?? completedDate ?? replyDate
+            if let anchor {
+                request.createdAt = anchor
+            }
+            let created = TimelineEvent(
+                kind: .created,
+                detail: "Imported.",
+                occurredAt: anchor?.addingTimeInterval(-60) ?? .now
+            )
+            created.request = request
+            context.insert(created)
+
+            if let submittedDate {
+                let event = TimelineEvent(kind: .submitted, occurredAt: submittedDate)
+                event.request = request
+                context.insert(event)
+            }
+            if let replyDate {
+                let event = TimelineEvent(kind: .responseReceived, occurredAt: replyDate)
+                event.request = request
+                context.insert(event)
+            }
+            if let completedDate {
+                let statusEventKind = BuiltInStatus(rawValue: request.statusKey)?.timelineEventKind ?? .completed
+                let event = TimelineEvent(kind: statusEventKind, occurredAt: completedDate)
+                event.request = request
+                context.insert(event)
+            }
+
+            result.created += 1
+        }
+
+        try? context.save()
+        // A bulk change isn't one undoable step: the undo history ends here.
+        context.clearUndoHistory()
+        return result
+    }
+
+    // MARK: Field values
+
+    /// The number format fee columns are read in.
+    private static let feeLocale = Locale(identifier: "en_US")
+
+    /// Matches a submission method by display name or raw value,
+    /// case-insensitively — covers our own exports and hand-typed sheets.
+    private static func submissionMethod(named text: String) -> SubmissionMethod? {
+        SubmissionMethod.allCases.first {
+            $0.displayName.caseInsensitiveCompare(text) == .orderedSame
+                || $0.rawValue.caseInsensitiveCompare(text) == .orderedSame
+        }
+    }
+
+    /// Matches a FOIA fee category by display name or raw value.
+    private static func feeCategory(named text: String) -> FOIAFeeCategory? {
+        FOIAFeeCategory.allCases.first {
+            $0.displayName.caseInsensitiveCompare(text) == .orderedSame
+                || $0.rawValue.caseInsensitiveCompare(text) == .orderedSame
+        }
+    }
+
+    /// Accepts the boolean spellings a spreadsheet plausibly contains.
+    static func parseBool(_ text: String) -> Bool? {
+        switch text.trimmingCharacters(in: .whitespaces).lowercased() {
+        case "yes", "y", "true", "1": true
+        case "no", "n", "false", "0": false
+        default: nil
+        }
+    }
+
+    // MARK: Dates
+
+    // Unambiguous formats only — day-first strings like 12/3/2026 would be
+    // misread by US-first parsing, so they are deliberately unsupported.
+    private nonisolated static let dateFormats = [
+        "yyyy-MM-dd", "yyyy/MM/dd", "M/d/yyyy", "M/d/yy", "MM/dd/yyyy", "MMM d, yyyy", "MMMM d, yyyy",
+    ]
+
+    /// Spreadsheets and other apps often write a plain date as UTC
+    /// midnight ("2026-07-04T00:00:00Z"). Taken as an instant, that is the
+    /// evening of July 3 in New Jersey, which would file the request a day
+    /// early and shift its deadline. A UTC-midnight timestamp is read as
+    /// the calendar date it names, at local midnight; any other time is a
+    /// real moment and is kept as is.
+    private static func calendarDateIfUTCMidnight(_ date: Date) -> Date {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let parts = utc.dateComponents([.year, .month, .day, .hour, .minute, .second, .nanosecond], from: date)
+        guard parts.hour == 0, parts.minute == 0, parts.second == 0, (parts.nanosecond ?? 0) == 0 else { return date }
+        return Calendar.current.date(from: DateComponents(year: parts.year, month: parts.month, day: parts.day)) ?? date
+    }
+
+    static func parseDate(_ text: String) -> Date? {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return nil }
+        if let iso = try? Date(trimmed, strategy: .iso8601) {
+            return calendarDateIfUTCMidnight(iso)
+        }
+        for format in dateFormats {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = format
+            if let date = formatter.date(from: trimmed) {
+                return date
+            }
+        }
+        return nil
+    }
+}
+
+// MARK: - Tags
+
+@MainActor
+enum TagService {
+    /// Case-insensitive find-or-create keeps tag names unique without a
+    /// store-level constraint (which CloudKit sync would forbid).
+    static func findOrCreate(named name: String, context: ModelContext) -> Tag {
+        let existing = (try? context.fetch(FetchDescriptor<Tag>())) ?? []
+        if let match = existing.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            return match
+        }
+        let colors = CustodianPalette.hexValues
+        let tag = Tag(name: name, colorHex: colors[abs(name.hashValue) % colors.count])
+        context.insert(tag)
+        return tag
+    }
+}

@@ -1,0 +1,79 @@
+//
+//  PublicRecordsLaw.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  The provider contract at the heart of the law engine. Adding FOIA,
+//  Pennsylvania RTKL, or New York FOIL means writing one new conforming
+//  type and registering it — no application logic changes.
+//
+
+import Foundation
+
+nonisolated protocol PublicRecordsLaw: Sendable {
+    /// Stable identifier persisted on workspaces, requests, and templates,
+    /// e.g. "us-nj-opra". Never change an existing identifier.
+    var id: String { get }
+
+    var displayName: String { get }
+    var citation: String { get }
+    var jurisdiction: Jurisdiction { get }
+    var terminology: LawTerminology { get }
+
+    /// The statutory response window.
+    var responsePeriod: ResponsePeriod { get }
+
+    /// Holiday calendar used for business-day arithmetic.
+    var holidayProvider: any HolidayProvider { get }
+
+    /// Delivery channels this jurisdiction accepts.
+    var submissionMethods: [SubmissionMethod] { get }
+
+    /// Forms and certifications associated with this law.
+    var forms: [FormDescriptor] { get }
+
+    /// Venues where a denial can be challenged, in order of typical
+    /// preference. Drives the appeals workflow and its deadlines.
+    var appealOptions: [AppealVenue] { get }
+
+    /// Plain-language guidance shown when a request is denied.
+    var appealGuidance: String { get }
+
+    /// Short practice pointers surfaced in the request editor.
+    var practiceNotes: [String] { get }
+
+    /// Statutory extension tracks the custodian can invoke (empty when the
+    /// law has none). Drives the extension sheet's reason picker.
+    var extensionTiers: [ExtensionTier] { get }
+
+    /// Exemptions this law lets agencies claim — the vocabulary of the
+    /// exemption ledger.
+    var exemptionCatalog: [ExemptionDescriptor] { get }
+
+    /// Jurisdiction-specific review of a draft request.
+    func validate(_ draft: RequestDraft) -> [ValidationIssue]
+}
+
+nonisolated extension PublicRecordsLaw {
+    /// Most laws predate tiered extensions; providers opt in.
+    var extensionTiers: [ExtensionTier] { [] }
+
+    /// Providers without a curated catalog still support free-form codes.
+    var exemptionCatalog: [ExemptionDescriptor] { [] }
+
+    /// The response due date for a request submitted on `date`. The
+    /// submission day itself is day zero, per common statutory practice.
+    func responseDueDate(forSubmissionOn date: Date, calendar: Calendar = .current) -> Date {
+        let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: holidayProvider)
+        switch responsePeriod {
+        case .businessDays(let count):
+            return calculator.addingBusinessDays(count, to: date)
+        case .calendarDays(let count):
+            // Same last-day rule as appeal windows: a final day on a
+            // weekend or legal holiday extends to the next business day.
+            let start = calendar.startOfDay(for: date)
+            let raw = calendar.date(byAdding: .day, value: count, to: start) ?? start
+            return calculator.nextBusinessDay(onOrAfter: raw)
+        }
+    }
+}

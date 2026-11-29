@@ -1,0 +1,74 @@
+//
+//  CustodianApp.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  App entry point: builds the composition root once and injects it,
+//  alongside window navigation state, into the scene tree.
+//
+
+import AppKit
+import SwiftData
+import SwiftUI
+
+@main
+struct CustodianApp: App {
+    @State private var environment: AppEnvironment
+    @State private var appState = AppState()
+
+    init() {
+        #if DEBUG
+        // `-demoData`: an in-memory library of invented records for
+        // screenshots and UI work; the real library is never opened.
+        if DemoLibrary.isRequested {
+            let environment = DemoLibrary.makeEnvironment()
+            let appState = AppState()
+            _environment = State(initialValue: environment)
+            _appState = State(initialValue: appState)
+            DemoLibrary.applyLaunchNavigation(to: appState, environment: environment)
+            return
+        }
+        #endif
+        // Under XCTest the app is only a host for the test bundle: it must
+        // never open (or migrate) a real library, nor write real defaults.
+        let environment = AppEnvironment.isHostingTests ? AppEnvironment.testHost() : AppEnvironment.live()
+        _environment = State(initialValue: environment)
+    }
+
+    var body: some Scene {
+        // One main window, like Music and Photos: AppState holds a single
+        // window's navigation, so a second window or tab would mirror the
+        // first and present its sheets twice.
+        Window("Custodian", id: "main") {
+            RootView()
+                .environment(environment)
+                .environment(appState)
+                .onChange(of: environment.settings.appearance, initial: true) { _, appearance in
+                    appearance.apply(to: NSApplication.shared)
+                }
+                .frame(minWidth: 1080, minHeight: 660)
+        }
+        .modelContainer(environment.modelContainer)
+        .defaultSize(width: 1280, height: 800)
+        .commands {
+            // Standard View menu items: Show/Hide Sidebar (⌃⌘S), toolbar
+            // customization, and Show/Hide Inspector (⌃⌘I).
+            SidebarCommands()
+            ToolbarCommands()
+            InspectorCommands()
+            AppCommands(appState: appState, appLock: environment.appLock, updates: environment.updates)
+        }
+
+        Settings {
+            SettingsView()
+                .environment(environment)
+                .environment(appState)
+                // Applies here too, so a change made with the main window
+                // closed takes effect at once.
+                .onChange(of: environment.settings.appearance) { _, appearance in
+                    appearance.apply(to: NSApplication.shared)
+                }
+        }
+        .modelContainer(environment.modelContainer)
+    }
+}

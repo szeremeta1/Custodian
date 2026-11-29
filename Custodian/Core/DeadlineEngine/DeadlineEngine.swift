@@ -1,0 +1,226 @@
+//
+//  DeadlineEngine.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  Turns raw dates into deadline assessments the UI can render directly:
+//  countdowns, urgency levels, and overdue states. All jurisdiction detail
+//  is delegated to the law provider's holiday calendar and response period.
+//
+
+import Foundation
+
+/// A snapshot of where a request stands relative to its deadline.
+nonisolated struct DeadlineAssessment: Sendable, Equatable {
+    enum Phase: Equatable, Sendable {
+        /// No deadline is running (draft, completed, closed, …).
+        case inactive
+        /// Submitted; due date in the future.
+        case pending(businessDaysRemaining: Int)
+        case dueToday
+        case overdue(businessDaysOverdue: Int)
+    }
+
+    enum Urgency: Int, Sendable, Comparable {
+        case none = 0
+        case onTrack
+        case approaching
+        case dueToday
+        case overdue
+
+        static func < (lhs: Urgency, rhs: Urgency) -> Bool {
+            lhs.rawValue < rhs.rawValue
+        }
+    }
+
+    var phase: Phase
+    var dueDate: Date?
+
+    static let inactive = DeadlineAssessment(phase: .inactive, dueDate: nil)
+
+    var urgency: Urgency {
+        switch phase {
+        case .inactive: .none
+        case .pending(let days): days <= 2 ? .approaching : .onTrack
+        case .dueToday: .dueToday
+        case .overdue: .overdue
+        }
+    }
+
+    var isOverdue: Bool {
+        if case .overdue = phase { return true }
+        return false
+    }
+
+    /// Short label for badges: "5 days left", "Due today", "3 days over".
+    var countdownText: String? {
+        switch phase {
+        case .inactive:
+            nil
+        case .pending(let days):
+            days == 1 ? "1 day left" : "\(days) days left"
+        case .dueToday:
+            "Due today"
+        case .overdue(let days):
+            switch days {
+            case 0: "Past due"
+            case 1: "1 day over"
+            default: "\(days) days over"
+            }
+        }
+    }
+
+    /// Longer sentence for detail views.
+    var summaryText: String? {
+        switch phase {
+        case .inactive:
+            nil
+        case .pending(let days):
+            days == 1
+                ? "The response is due in 1 business day."
+                : "The response is due in \(days) business days."
+        case .dueToday:
+            "The response is due today."
+        case .overdue(let days):
+            switch days {
+            case 0: "The response deadline has passed."
+            case 1: "The response is 1 business day overdue."
+            default: "The response is \(days) business days overdue."
+            }
+        }
+    }
+}
+
+/// Central deadline authority. Owned by `AppEnvironment`.
+@MainActor
+struct DeadlineEngine {
+    let lawRegistry: LawRegistry
+    var calendar: Calendar
+
+    /// Defaults to the autoupdating calendar so a time-zone change (travel)
+    /// moves "today" for deadlines exactly as it does for every other date
+    /// the app shows; a snapshot of `.current` would keep the old zone.
+    init(lawRegistry: LawRegistry, calendar: Calendar = .autoupdatingCurrent) {
+        self.lawRegistry = lawRegistry
+        self.calendar = calendar
+    }
+
+    /// The statutory response due date for a request submitted on `date`
+    /// under the given law, or nil for unknown law identifiers.
+    func statutoryDueDate(forSubmissionOn date: Date, lawID: String) -> Date? {
+        guard let law = lawRegistry.law(id: lawID) else { return nil }
+        return law.responseDueDate(forSubmissionOn: date, calendar: calendar)
+    }
+
+    /// The response due date once a statutory extension tier is invoked:
+    /// the tier's TOTAL window, in the law's business days, measured from
+    /// the original submission date.
+    func extensionDueDate(forSubmissionOn date: Date, tier: ExtensionTier, lawID: String) -> Date? {
+        guard let law = lawRegistry.law(id: lawID) else { return nil }
+        return BusinessDayCalculator(calendar: calendar, holidayProvider: law.holidayProvider)
+            .addingBusinessDays(tier.totalBusinessDays, to: date)
+    }
+
+    /// Pure assessment from raw facts — also the unit-testable core.
+    func assess(
+        dueDate: Date?,
+        deadlineApplies: Bool,
+        lawID: String,
+        asOf now: Date = .now
+    ) -> DeadlineAssessment {
+        guard deadlineApplies, let dueDate else { return .inactive }
+
+        let today = calendar.startOfDay(for: now)
+        let due = calendar.startOfDay(for: dueDate)
+
+        if today == due {
+            return DeadlineAssessment(phase: .dueToday, dueDate: dueDate)
+        }
+
+        let holidayProvider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
+        let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: holidayProvider)
+
+        if today < due {
+            let remaining = calculator.businessDays(from: today, to: due)
+            return DeadlineAssessment(phase: .pending(businessDaysRemaining: max(remaining, 0)), dueDate: dueDate)
+        } else {
+            // On the weekend right after a Friday deadline, zero business
+            // days have elapsed — report "past due", not "1 day over".
+            let over = calculator.businessDays(from: due, to: today)
+            return DeadlineAssessment(phase: .overdue(businessDaysOverdue: max(over, 0)), dueDate: dueDate)
+        }
+    }
+
+    /// Assessment for a request, using its effective due date and the status
+    /// catalog's judgment of whether the clock is running.
+    func assessment(
+        for request: RecordsRequest,
+        statusCatalog: StatusCatalog,
+        asOf now: Date = .now
+    ) -> DeadlineAssessment {
+        assess(
+            dueDate: request.effectiveDueDate,
+            deadlineApplies: statusCatalog.deadlineApplies(to: request.statusKey),
+            lawID: request.lawID,
+            asOf: now
+        )
+    }
+
+    /// The deadline to file an appeal, measured from the denial date under
+    /// the venue's statutory window. Nil when the venue has no fixed window
+    /// (e.g. the GRC). Calendar-day windows are limitations periods —
+    /// intermediate weekends and holidays count — but under the last-day
+    /// rule (NJ R. 1:3-1; Fed. R. Civ. P. 6(a)(1)(C)) a final day landing
+    /// on a weekend or legal holiday extends to the next business day.
+    /// Business-day windows use the law's holiday calendar throughout.
+    func appealFilingDeadline(deniedOn: Date, window: ResponsePeriod?, lawID: String) -> Date? {
+        guard let window else { return nil }
+        let start = calendar.startOfDay(for: deniedOn)
+        let provider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
+        let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
+        switch window {
+        case .calendarDays(let count):
+            guard let rawDeadline = calendar.date(byAdding: .day, value: count, to: start) else { return nil }
+            return calculator.nextBusinessDay(onOrAfter: rawDeadline)
+        case .businessDays(let count):
+            return calculator.addingBusinessDays(count, to: start)
+        }
+    }
+
+    // MARK: Reminders
+
+    /// The day to warn that a response is `leadDays` business days away:
+    /// the day its badge first reads "\(leadDays) days left". Never a
+    /// weekend or holiday. Nil when no warning is wanted.
+    func dueSoonReminderDate(for dueDate: Date, leadDays: Int, lawID: String) -> Date? {
+        guard leadDays > 0 else { return nil }
+        let provider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
+        return BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
+            .subtractingBusinessDays(leadDays, from: dueDate)
+    }
+
+    /// An appeal's filing window is counted in calendar days (see
+    /// `appealFilingDeadline`), so its warning is too — matching
+    /// `AppealFilingBadge`.
+    func appealReminderDate(for deadline: Date, leadDays: Int) -> Date? {
+        guard leadDays > 0 else { return nil }
+        return calendar.date(byAdding: .day, value: -leadDays, to: calendar.startOfDay(for: deadline))
+    }
+
+    /// The first day a deadline has passed.
+    func overdueReminderDate(for dueDate: Date) -> Date {
+        let day = calendar.startOfDay(for: dueDate)
+        return calendar.date(byAdding: .day, value: 1, to: day) ?? day
+    }
+
+    /// Upcoming holidays for a law's jurisdiction — surfaced in the UI so
+    /// deadline math is never a black box.
+    func upcomingHolidays(lawID: String, from date: Date = .now, limit: Int = 6) -> [Holiday] {
+        guard let law = lawRegistry.law(id: lawID) else { return [] }
+        let year = calendar.component(.year, from: date)
+        let holidays = law.holidayProvider.holidays(observedIn: year, calendar: calendar)
+            + law.holidayProvider.holidays(observedIn: year + 1, calendar: calendar)
+        let today = calendar.startOfDay(for: date)
+        return Array(holidays.filter { $0.date >= today }.prefix(limit))
+    }
+}

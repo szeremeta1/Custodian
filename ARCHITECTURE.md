@@ -1,0 +1,369 @@
+# Custodian — Architecture
+
+This document explains how Custodian is put together and, more importantly,
+why: so that new jurisdictions, smarter providers behind the existing
+seams, and new export formats land as additions, not rewrites. It
+describes version 1.1 (schema V4). For using the app, see
+[Docs/USER-GUIDE.md](Docs/USER-GUIDE.md); for adding a law, see
+[Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
+
+## Layering
+
+```
+┌────────────────────────────────────────────────────────────┐
+│ Features/            SwiftUI views + screen-level models   │
+│   Root · Requests · Documents · Attachments · Dashboard ·  │
+│   Search · Reports · Agencies · Contacts · Generator ·     │
+│   Templates · Forms · ImportExport · Workspaces ·          │
+│   Settings · Security · Shared                             │
+├────────────────────────────────────────────────────────────┤
+│ App/                 Composition root & window state       │
+│   CustodianApp · AppEnvironment (+Register) · AppState ·   │
+│   AppCommands · SidebarDestinations · NavigationRestoration│
+├────────────────────────────────────────────────────────────┤
+│ Core/Services/       Behavior                              │
+│   RequestWorkflowService · DeadlineAgendaService ·         │
+│   AttachmentStore · SecurityScopedAccess · OCR ·           │
+│   Notifications · Email/EML · CorrespondenceTripwire ·     │
+│   Generator/Templates · PDFRenderer · Export · Import ·    │
+│   Search · Backup · AppSettings · AppLock · AI ·           │
+│   Register (RecordsRegister, RegisterSyncService)          │
+├────────────────────────────────────────────────────────────┤
+│ Core/LawEngine/      Jurisdiction knowledge (providers)    │
+│ Core/DeadlineEngine/ Business-day & holiday arithmetic     │
+├────────────────────────────────────────────────────────────┤
+│ Core/Models/         SwiftData schema (versioned)          │
+│ Core/Persistence/    Container setup · seeding · fixtures  │
+└────────────────────────────────────────────────────────────┘
+```
+
+Dependencies point downward only. Views never mutate lifecycle state
+directly and never compute deadlines; they call services. Engines are pure
+value types with no SwiftData or SwiftUI imports.
+
+## Dependency injection
+
+`AppEnvironment` is the composition root: every service is constructed once
+in its initializer and injected into the view tree with `.environment(_:)`.
+There are no singletons. `AppEnvironment.preview()` builds the identical
+graph against an in-memory store, an ephemeral attachment directory, and a
+scratch `UserDefaults` — previews and tests run the real wiring.
+
+`AppEnvironment.testHost()` is the same graph with an empty in-memory
+library and one reused scratch defaults suite: when the process is only the
+host for the test bundle, `CustodianApp` builds it instead of `live()`, so
+a test run can never open or migrate a real store.
+
+`AppState` (window navigation, selections, presented sheets) is deliberately
+separate from `AppEnvironment` (services). The app has a single main
+window (a SwiftUI `Window` scene, like Music and Photos), because one
+`AppState` serves one window; multi-window support would mean one
+`AppState` per window over one shared environment.
+
+## Concurrency model
+
+Swift 6 language mode with **default MainActor isolation** and
+approachable concurrency (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`,
+`SWIFT_APPROACHABLE_CONCURRENCY = YES`; the project builds with Xcode 27),
+plus member import visibility, so a file sees only the modules it imports:
+
+- Models, views, view models, and most services are MainActor — correct for
+  a document-style app and eliminates data-race risk by default.
+- Truly concurrent work is opt-in via actors: `AttachmentStore` (file
+  copies), `VisionOCRProvider` (recognition) and `BackupService` (archive
+  and restore). Data crosses actor boundaries only as `Sendable` value
+  types (`StoredFile`, `ParsedEmail`).
+- Engines and parsers are `nonisolated` value types, callable from anywhere
+  and unit-testable without an event loop.
+
+## The two engines
+
+### Law engine (`Core/LawEngine`)
+
+`PublicRecordsLaw` is the provider contract: identifier, citation,
+jurisdiction, terminology, response period, holiday provider, submission
+methods, form descriptors, appeal guidance, practice notes, and
+`validate(_:)` over a plain `RequestDraft` value.
+
+Two providers ship: `NewJerseyOPRA` and `FederalFOIA` (20 working days on
+the federal holiday calendar, "FOIA Officer" terminology, fee categories,
+expedited processing, three appeal venues, its own validation — built from
+the sourced research brief in `Docs/FOIA.md`). Providers also publish
+`extensionTiers` (OPRA 2024's 14/21/14-business-day statutory tracks;
+FOIA's unusual-circumstances extension) and an `exemptionCatalog` (OPRA
+categories; FOIA (b)(1)–(b)(9)) — the vocabularies behind the extension
+sheet and the exemption ledger. `NewJerseyOPRA.validate` carries the
+P.L. 2024, c. 16 linter rules (correspondence/footage specificity, the
+anonymous-appeal tradeoff). `LawRegistry.standard()` is the single
+registration point. Requests, workspaces, and templates persist
+a `lawID` string; agencies carry an optional `defaultLawID` so picking a
+federal agency flips the request to FOIA automatically. Adding PA RTKL or
+NY FOIL remains one conforming type plus seed data.
+
+### Deadline engine (`Core/DeadlineEngine`)
+
+`BusinessDayCalculator` is the only place in the app that counts days. It
+composes a `Calendar` with a `HolidayProvider`. `NewJerseyHolidayProvider`
+encodes N.J.S.A. 36:1-1 practice: fixed holidays with Sat→Fri / Sun→Mon
+observation (handling year-boundary shifts like New Year's 2022 → observed
+Dec 31, 2021), floating holidays, Good Friday via the Gregorian Easter
+algorithm, Election Day, and New Jersey's third-Friday-in-June Juneteenth.
+
+`DeadlineEngine` turns dates into `DeadlineAssessment` values (pending /
+due-today / overdue with business-day counts and urgency) that the UI
+renders directly. Deadline precedence is `override > extension > statutory`,
+implemented once on the model (`effectiveDueDate`). Holiday lists are
+computed once per year and cached, not per day counted.
+
+`DeadlineAgendaService` is the single source of truth for "what is due and
+what is late": the dashboard tiles, Up Next, Needs Attention, and the
+request list's Overdue and Due This Week filters all read one agenda, so
+their counts can never disagree. It covers both response deadlines and
+appeal filing windows, and delegates all day counting to the engine.
+
+## Data model
+
+Fifteen `@Model` types under a versioned schema. `CustodianSchemaV1`,
+`CustodianSchemaV2` and `CustodianSchemaV3` are frozen snapshots (nested
+model classes that exist only for the migration plan);
+`CustodianSchemaV4` lists the live classes, and `CustodianMigrationPlan`
+carries lightweight V1 → V2 (six additive FOIA fields), V2 → V3 (the
+`ExemptionClaim` model plus `RecordsRequest.extensionTierID` /
+`.extensionNoticeOn`) and V3 → V4 stages (fifteen additive
+records-register fields on `RecordsRequest`). Real on-disk migration tests
+(`MigrationTests`) write data under the frozen snapshots and reopen them
+under the plan.
+Design rules:
+
+- **CloudKit-compatible now, synced later**: to-one relationships optional,
+  every attribute defaulted, uniqueness enforced in code (`TagService`),
+  not in the schema.
+- **Denormalized venue**: requests copy custodian/municipality/county from
+  the agency at assignment; later agency edits never rewrite history.
+- **Stable string keys** for statuses (`statusKey`) and laws (`lawID`)
+  rather than enums in the store — both catalogs are user-extensible.
+- **Store-independent identity**: requests carry a `uid: UUID` used for
+  notification identifiers and export round-trips.
+- Cascade rules: workspace → requests → (events, notes, fees, attachments,
+  emails); agencies/tags nullify.
+
+`RequestWorkflowService` is the only writer for lifecycle transitions.
+Every transition appends a `TimelineEvent`, stamps milestone dates,
+recomputes deadlines through the engine, saves, and reschedules
+notifications — so the timeline is an audit log, not a best-effort diary.
+
+## Records register
+
+The Hub keeps an authoritative register of every request filed
+(`REGISTER.csv`, one row per R-number). `RecordsRegister`
+(`Core/Services/Register`) is pure: it parses the CSV and owns every
+register → Custodian rule (law: federal agencies → FOIA, New Jersey →
+OPRA, anything else no US clock; channel → `SubmissionMethod`; status
+wording → `BuiltInStatus`; receipts vs placeholders and mail ids; Hub
+paths; related R-numbers; agency-stated due dates). `RegisterSyncService`
+applies entries to a `ModelContext`, idempotently keyed on
+`RecordsRequest.registerID`:
+
+- create: one request per new row with a backdated timeline (Created →
+  Submitted → Response Received → outcome), agencies and topic workspaces
+  found or created;
+- adopt: an unkeyed, hand-entered request is matched by shared receipt
+  number, or by same venue + two significant subject words within three
+  days (`RegisterMatcher`, best score first, one-to-one); its recorded
+  outcome is kept, an open status takes the register's news;
+- update: register-owned fields are rewritten in place; a newer reply is
+  logged once; the status moves only while it still equals what the last
+  sync wrote (`registerSyncedStatusKey`), so edits made in Custodian win.
+
+`FollowUpPolicy` (`Core/DeadlineEngine`) is the follow-up rule: the
+business day after the effective (or agency-stated) due date; for rows
+with no statutory clock, twenty weekdays after the last contact; a manual
+`followUpOverrideAt` wins; resolved requests owe nothing.
+`AppEnvironment+Register` holds the security-scoped bookmarks to the
+user-chosen register file and Hub folder and runs the launch-time sync.
+
+## Appeals
+
+Appeals are entities, not statuses: an `Appeal` (cascade child of a
+request) carries venue, denial date, filing deadline, docket, and outcome,
+so a request can go GRC-then-court without losing history. Venue rules
+live in the law engine (`AppealVenue`: the GRC has no fixed window; the
+Superior Court has a 45-calendar-day limitations period), and
+`DeadlineEngine.appealFilingDeadline` is the only place the window is
+computed. Filing-deadline countdowns are deliberately calendar-day —
+limitations periods don't skip weekends — which is why the appeal badge is
+a distinct component from the business-day response badge. Appeal
+reminders share the notification pipeline via `DeadlineReminder.Kind` with
+a separate identifier namespace.
+
+## Statuses as data
+
+`BuiltInStatus` (fifteen cases, five of them terminal resolutions:
+completed, no responsive records, denied, withdrawn, closed) seeds
+`StatusDefinition` rows on first launch; seeding also gap-fills statuses
+added by app updates and keeps built-in sort order canonical. Users
+rename, recolor, and extend the catalog in Settings; requests reference
+keys only. `StatusCatalog` is the in-memory index with graceful fallbacks.
+Resolution statistics (denial rate, resolved-in-30-days) are computed over
+the `isResolution` set, so "no responsive records" is a first-class
+outcome rather than a mislabeled completion.
+
+## Data fixups
+
+`SeedService.runDataFixups` applies flag-guarded, idempotent repairs when
+a newer app opens an older store (v2: legacy agency phone values moved to
+the new fax field; Created timeline events pulled ahead of backdated
+submissions). The pattern scales: bump the flag, append the fixup.
+
+## Attachments, OCR, and search
+
+`AttachmentStore` (actor) owns a content-addressed directory tree
+(`UUID/filename`) in Application Support; referenced files use
+security-scoped bookmarks. `OCRCoordinator` serializes extraction:
+PDFKit text layer first, Vision `RecognizeTextRequest` for scans and
+images, plain reads for text/EML — behind the `OCRProviding` seam so an
+AI-enhanced provider can replace it.
+
+`SearchService` scans fetched models in memory (title, request text, tags,
+agency fields, OCR text, email bodies, notes, templates) — instant at
+personal-library scale, and the single choke point where an inverted index
+would slot in if the corpus grows. The ⌘K palette and the Search section
+share it.
+
+## Generation
+
+`TemplateRenderer` performs `{{TOKEN}}` substitution and reports unresolved
+tokens; `RequestGeneratorService` builds the token context from request +
+agency + settings. The `DocumentComposing` protocol is the composition
+seam: the app ships the deterministic `TemplateComposer`, and a smarter
+composer would conform to the same protocol. Built-in templates are seeded
+by `SeedService` with stable identifiers (ten today, OPRA and FOIA), so
+app updates add new built-ins without touching a user's edits. PDF output goes through `PDFRenderer`
+(ImageRenderer → CGContext, no third-party PDF code).
+
+## Intelligence
+
+`Core/Services/AI` has two layers:
+
+- **`RequestIntelligenceProviding`** — the product-facing contract:
+  extract request fields from prose, draft follow-ups, refine letters,
+  suggest import mappings. The shipping implementation is
+  `AppleRequestIntelligence`, built on the FoundationModels framework
+  (macOS 26+): on-device, free, private, with guided generation
+  (`@Generable`) for structured outputs.
+  `RequestIntelligenceFactory.make()` returns nil on Macs without Apple
+  Intelligence, and every ✨ affordance hides itself.
+- **`AIProvider` / `AIServiceRegistry`** — a generic completion transport.
+  Only the on-device model (`AppleFoundationModelProvider`) registers
+  today, so capability checks reflect what the Mac can actually do; no
+  cloud provider is implemented.
+
+Feature seams that accept a smarter implementation without UI changes:
+`DocumentComposing` (generation), `OCRProviding` (text extraction), and
+`RequestIntelligenceProviding` itself.
+
+## Import / export / reports
+
+`ExportService` projects requests into a flat, Codable
+`RequestExportRecord` (the stable export/import vocabulary) and encodes
+CSV, Excel-flavored CSV (UTF-8 BOM), JSON, and Markdown. `ImportService`
+is preview → mapping → apply, with header-alias auto-mapping,
+find-or-create agencies and tags, and multi-format date parsing. Reports
+reuse the same projections plus `DashboardMetrics` (pure, testable metric
+computation shared with the dashboard).
+
+## Backup & restore
+
+`BackupService` (actor) exports the whole library as one zip whose layout
+mirrors a hand-copied container (`Database/` + `Attachments/Attachments/` +
+`Manifest.json` + `Settings.json`), so hand-made archives restore
+identically to app exports. Compression is in-process
+(`NSFileCoordinator` `.forUploading`); extraction shells to `ditto`
+strictly inside the sandbox container (the zip is first copied in, because
+Powerbox grants don't extend to child processes). Restores never swap
+files under a live `ModelContainer`: the validated payload is parked in
+`Application Support/PendingRestore`, and
+`applyPendingRestoreIfNeeded()` — called from `AppEnvironment.live()`
+before the container is built — moves the current store and attachments
+into a `PreRestore-<timestamp>` safety folder, promotes the staged data,
+and lets the app open normally.
+
+## Security posture
+
+Sandboxed, hardened runtime, user-selected file access only, no outgoing
+network entitlement. Data at rest is protected by the app container and
+FileVault; `AppLockService` (LocalAuthentication, Touch ID with password
+fallback) gates the main window, the Settings window and the menu
+commands. Security-scoped access to linked files is opened at most once
+per file and closed when the attachment goes away (`SecurityScopedAccess`);
+the register and Hub folders keep one open scope each for the app's
+lifetime. If a future requirement demands application-level encryption at
+rest, the seam is `PersistenceController` — swap the store configuration
+without touching features. See [SECURITY.md](SECURITY.md).
+
+## Navigation and menus
+
+`SidebarItem.fixedDestinations` (`SidebarDestinations.swift`) is the one
+list of fixed sidebar destinations, their titles, symbols and ⌘1–⌘9
+shortcuts; the sidebar and the Go menu both read it, so shortcuts always
+count down the sidebar. `AppCommands` adds the File, Edit and Go commands
+and disables all of them while the app is locked. `NavigationRestoration`
+turns the sidebar selection and selected request into strings kept in
+scene storage, and back on relaunch; anything deleted since restores to
+nothing rather than to a dead model.
+
+## Demo library (DEBUG)
+
+`DemoLibrary` (`Core/Persistence/DemoLibrary.swift`, compiled only in
+DEBUG) answers the `-demoData` launch argument: `CustodianApp` builds an
+in-memory environment, and the library is filled through the real
+`RequestWorkflowService` and `RegisterSyncService` (a generated
+`REGISTER.csv` of invented rows), so deadlines, statuses and timelines come
+out exactly as the app would write them. Every agency, person and document
+is fictional. Launch arguments pick the appearance, screen, request,
+filter, window size and a quit timer; `Scripts/capture-screenshots.sh`
+uses them to regenerate `Docs/Screenshots/` without sending any input
+events. `PreviewSampleData` remains the smaller fixture for SwiftUI
+previews.
+
+## Software updates
+
+`UpdateService` (Core/Services, built in `AppEnvironment.live()`) wraps
+Sparkle's `SPUStandardUpdaterController`. It is the one network access the
+app makes and Sparkle the one third-party package. `UpdateAvailability` is
+the pure rule for whether a copy may update: only a Release build with the
+release bundle identifier, an HTTPS feed and a real EdDSA public key; the
+test host, previews, Debug and CI builds get an inert service. The feed
+(`SUFeedURL`) is the `appcast.xml` attached to the latest GitHub release;
+`Custodian-Info.plist` requires a signed feed, verifies the archive before
+extraction, turns system profiling off, and routes installation and
+downloads through Sparkle's XPC services, so the sandboxed app itself has
+no outgoing-network entitlement. Settings → General → Software Update and
+Custodian → Check for Updates… are the only UI. Releases are cut with
+`Scripts/release.sh` and `Scripts/publish.sh`; see
+[Docs/RELEASING.md](Docs/RELEASING.md).
+
+## Testing
+
+`CustodianTests` (Swift Testing; 242 tests in 57 suites at 1.1) covers the
+highest-risk logic: holiday
+rules (including observation shifts and NJ's Juneteenth), business-day
+arithmetic, OPRA deadline computation, assessment phases, OPRA validation,
+CSV round-trips (including CRLF grapheme handling), template rendering,
+EML parsing (folded headers, RFC 2047), import mapping/date parsing, the
+records register (parsing, classification, idempotent sync, adoption,
+follow-up policy, OPRA/FOIA due dates across Thanksgiving and Christmas),
+seeding idempotence, migrations on disk, backup and restore, dashboard
+and report metrics, search, navigation restoration, security-scoped access,
+and the full workflow service against in-memory stores. The XCTest host
+runs on an in-memory library, so a test run can never open a real store.
+UI remains thin by design; logic lives where tests can reach it. Build and
+test commands are in [CONTRIBUTING.md](CONTRIBUTING.md#build-and-test).
+
+## Conventions
+
+- One primary type per file; files grouped by feature, not by kind.
+- Raw values persisted by SwiftData are append-only — never change one.
+- Services take `ModelContext` as a parameter; only views own contexts.
+- Every user-visible mutation goes through a service that logs the
+  timeline event and saves.

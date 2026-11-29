@@ -1,0 +1,34 @@
+//
+//  LawRegistry.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  Lookup table for public-records law providers. Future jurisdictions
+//  (FOIA, PA RTKL, NY FOIL, …) are added to `standard()` and nowhere else.
+//
+
+import Foundation
+
+nonisolated struct LawRegistry: Sendable {
+    private let lawsByID: [String: any PublicRecordsLaw]
+
+    /// All registered laws, in registration order.
+    let all: [any PublicRecordsLaw]
+
+    init(laws: [any PublicRecordsLaw]) {
+        self.all = laws
+        self.lawsByID = Dictionary(laws.map { ($0.id, $0) }) { first, _ in first }
+    }
+
+    func law(id: String) -> (any PublicRecordsLaw)? {
+        lawsByID[id]
+    }
+
+    /// The registry Custodian ships with.
+    static func standard() -> LawRegistry {
+        LawRegistry(laws: [
+            NewJerseyOPRA(),
+            FederalFOIA(),
+        ])
+    }
+}

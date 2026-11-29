@@ -1,0 +1,254 @@
+# Changelog
+
+All notable changes to Custodian. Release notes for each published version
+are in [Docs/releases](Docs/releases). Dates are commit dates.
+
+## 1.1 (build 3) — 2026-11-29
+
+The first public release: Custodian is now free software under the GPL,
+updates itself through Sparkle, and carries the records register and a
+full sweep of fixes made since 1.0.
+
+### Added
+
+- **Software updates.** Sparkle 2.10.0 checks a signed appcast on GitHub
+  Releases. Settings → General → Software Update chooses automatic or
+  manual checks and automatic installs; Custodian → Check for Updates… sits
+  under About. Development, test and CI builds never update themselves.
+- **Open source.** GPL-3.0-or-later license, third-party notices,
+  contributing guide, security policy, and a documented release process
+  (`Scripts/release.sh`, `Scripts/publish.sh`, `Scripts/sparkle-key.sh`,
+  Docs/RELEASING.md).
+- **Mac conventions.** Undo and Redo for library edits; a Request menu for
+  the request on screen; multi-select in the request list with bulk
+  actions; drag requests onto a workspace in the sidebar; spacebar Quick
+  Look for attachments; the window reopens to the last sidebar section and
+  request; the Go menu covers every section in sidebar order; standard
+  sidebar, toolbar and inspector menu items; the Delete key deletes the
+  selected item after asking.
+- **Backups** copy linked attachments into the archive and restore them,
+  and carry the request sort order and register auto-sync setting.
+
+- **Records register sync.** Settings → Register points Custodian at the
+  Hub's `REGISTER.csv` (one row per request filed, keyed by R-number).
+  `RecordsRegister` parses the file and owns the register-to-Custodian
+  rules: governing law (federal agencies to FOIA, New Jersey to OPRA,
+  anything else carries no US clock), submission channel, status wording,
+  receipts versus placeholders and mail ids, Hub paths, related R-numbers,
+  and agency-stated due dates.
+- **Idempotent sync service.** `RegisterSyncService` creates one request
+  per new row with a backdated timeline, adopts hand-entered requests
+  (shared receipt number, or same venue and subject within three days),
+  updates register-owned fields in place, logs a newer reply once, and
+  moves a status only if it still equals what the last sync wrote, so edits
+  made in Custodian win. An adopted open request takes the register's newer
+  status; a recorded outcome is kept.
+- **Follow-up policy.** `FollowUpPolicy` sets a follow-up date the business
+  day after a request falls due (or after a later agency-stated date),
+  twenty weekdays after the last contact for requests with no statutory
+  clock, a manual date always wins, and resolved requests owe nothing.
+- **Tracking card** on the request detail: agency, channel and recipient,
+  filed date, receipt or case number, statutory due date (law and window),
+  agency-stated due date, status with the register's wording, last reply,
+  follow-up, related R-numbers, and Hub files opened through a
+  user-chosen Hub folder.
+- **Request list:** R-number chip, a follow-up badge once one is due, and a
+  Follow-Up Due filter.
+- **Settings → Register:** choose the register file and Hub folder
+  (security-scoped bookmarks), Sync Now, sync on launch, last-sync summary,
+  and the requests in Custodian that the register does not list.
+- **Schema V4** with fifteen additive register fields on `RecordsRequest`;
+  V3 becomes a frozen snapshot, with a V3 to V4 lightweight migration
+  stage and an on-disk migration test.
+- Tests for register parsing and classification, idempotent sync,
+  adoption, follow-up policy, and OPRA and FOIA due dates across
+  Thanksgiving and Christmas.
+- **DEBUG demo library:** `-demoData` runs the app on an in-memory library
+  of invented records, for UI work and screenshots
+  (`Scripts/capture-screenshots.sh`).
+- A **No Workspace** scope for reports.
+
+### Changed
+
+- **One deadline agenda** feeds the dashboard tiles, Up Next, Needs
+  Attention and the request list's Overdue and Due This Week filters, so
+  their counts always agree; "days late", follow-up badges and "due soon"
+  notifications all count business days. Each year's holidays are worked
+  out once instead of for every day counted.
+- **Dashboard:** rolls over at midnight; stat cards in a row share a
+  height and wrap to two rows when narrow; fee math settles per request and
+  the Fees tile leads with what is owed; Requests per Month counts the
+  submitted date only; agency names sit beside their bars; Up Next says
+  what it leaves out past 20 entries.
+- **Reports:** Request Summary is a native, sortable, full-width table with
+  a stable order for ties; one set of rows feeds the preview, CSV and PDF;
+  response times are labeled as calendar days.
+- **Requests:** All Requests sorts by date submitted by default, with a
+  Sort menu (including R-number); badges stay on one line; a resolved
+  request no longer says "Due …"; one rule decides when a follow-up is due,
+  and follow-up dates and deletions go through the workflow service.
+- **One main window**, with the standard sidebar, toolbar and inspector menu
+  items; the Go menu covers every sidebar section in sidebar order.
+- Shipped colors resolve to adaptive system colors.
+- New Jersey agencies in the register are recognised by the state, any of
+  its 21 counties, an NJ address, or a municipality in no other state,
+  instead of a fixed list of towns.
+- Signed with the maintainer's own Developer ID team (7WMQ9ZV6V8), the
+  same team as earlier builds, so the library stays readable.
+- The XCTest host now runs on an in-memory library, so a test run can
+  never open a real store.
+- A request's topic is shown as written; list rows use a compact follow-up
+  badge.
+- Marketing version 1.1, build 3.
+
+### Fixed
+
+- **Data:** imports read JSON arrays as lists, re-import every field a JSON
+  export wrote, read UTC-midnight timestamps as the date they name, read
+  fee amounts whole or not at all, and never leave a request both open and
+  resolved; refunds net out on the request and in exports; CSV cells that
+  start like a formula open as text; Markdown tables survive pipes and line
+  breaks.
+- **Backup:** the open database is backed up as one consistent snapshot
+  that is readable on its own, and backups carry the request sort order and
+  register auto-sync setting.
+- **Requests:** a custom closed status stamps the resolution date; response
+  and appeal dates can't predate what they follow; blank notes, milestones,
+  tags and titles can't be added; Add Fee reads the whole amount or refuses
+  it; Duplicate keeps the FOIA fee category, expedited flag and method; New
+  Request leaves the FOIA fee category unset until chosen; every inspector
+  edit marks the request as edited; the Delete key asks before deleting.
+- **Deadlines:** missed appeal filings count as past due; dates follow the
+  Mac's time zone.
+- **Security:** App Lock also covers the Settings window and menu commands;
+  sandbox access to linked files, the register and the Hub folder is opened
+  once and closed when no longer needed.
+- **Generator:** Email goes to the agency the letter is addressed to; a
+  failed File on Request no longer discards unrelated edits; the preview
+  uses the body text style.
+- **Search and OCR:** Submitted After/Before filter by whole calendar days;
+  text attachments in Windows or UTF-16 encodings get indexed.
+- **Directory and sidebar:** archived workspaces can be found and
+  unarchived; workspace counts use the standard sidebar badge; the Delete
+  key works in agency, contact, template and form lists; agency request
+  counts say what they count; portal and reference links open without
+  "https://".
+- **Appearance and accessibility:** appearance changes apply to every
+  window, even with the main window closed; VoiceOver labels for icon-only
+  buttons and swatches; ↑/↓ move through ⌘K results.
+- **Build:** `RequestWorkflowService.move` compares workspaces by identity,
+  so the project compiles with Xcode 27.1 and the macOS 27 SDK.
+
+### Documentation
+
+- Screenshots (light and dark) in the README, a user guide
+  (`Docs/USER-GUIDE.md`), a guide to adding a jurisdiction
+  (`Docs/JURISDICTIONS.md`), `CONTRIBUTING.md`, `SECURITY.md`, a pull
+  request template, and an architecture document brought up to date.
+- README and ARCHITECTURE describe the records register, schema V4, and
+  the follow-up policy.
+- Release process: `Docs/RELEASING.md`, `Scripts/release.sh`,
+  `Scripts/publish.sh`, `Scripts/sparkle-key.sh`.
+
+## 1.0 — 2026-07-06 to 2026-07-09
+
+First complete version. Version 1.0 (build 1) in the project file; the
+history below is grouped by area rather than by commit.
+
+### Foundation (2026-07-06 to 2026-07-07)
+
+- Project configured for Swift 6, macOS 15 deployment target, and Swift
+  Testing, with default MainActor isolation.
+- Domain layer: versioned SwiftData schema, law engine
+  (`PublicRecordsLaw` providers), and deadline engine
+  (`BusinessDayCalculator`, holiday providers).
+- Services: persistence and seeding, attachment storage, Vision and PDFKit
+  OCR, `.eml` parsing, template generation, PDF rendering, notifications,
+  search, import and export, and on-device Apple Intelligence through
+  FoundationModels.
+- Composition root (`AppEnvironment`), navigation state, and menu
+  commands.
+- Interface: navigation shell, ⌘K command palette, app lock, workspaces,
+  request management, agency and contact directory, templates and forms,
+  generator, dashboard, search, reports, data exchange, and settings.
+- Tests for the engines, parsing, seeding, and the workflow service.
+- README and architecture guide.
+- App icon, accent color, and brand kit.
+
+### Added after the foundation (2026-07-07)
+
+- iCloud and CloudKit capability, with entitlements for the container
+  `iCloud.aszeremeta.Custodian`. Sync is opt-in and off by default.
+- Document library with Quick Look thumbnails, workspace and kind filters,
+  and a jump back to the owning request.
+- Moving requests between workspaces at any stage, plus lifecycle polish.
+- Full appeals module: venue, denial date, filing deadline, docket, and
+  outcome as an `Appeal` entity; GRC and Superior Court (45-day) venues for
+  OPRA.
+- Lifecycle hardening from a full-codebase review.
+
+### Federal FOIA (2026-07-08)
+
+- Formal V2 versioned schema (six additive FOIA fields).
+- `FederalFOIA` provider and federal holiday calendar: 20-working-day
+  clock, "unusual circumstances" extension, fee categories, expedited
+  processing, and three appeal venues (agency administrative appeal,
+  OGIS, federal district court), built from the sourced brief in
+  `Docs/FOIA.md`.
+- FOIA request generation: seeded templates for the standard request,
+  administrative appeal, and fee waiver, with fee-category and expedited
+  sections.
+- Curated, sourced directory of 31 federal FOIA offices bundled as data
+  and imported only through an explicit browser.
+- Law-aware request flows: governing-law picker, FOIA section in the
+  editor, and a Portal hand-off for portal-only agencies.
+- 24 FOIA tests across five suites.
+- FOIA documentation.
+
+### Audit wave (2026-07-08)
+
+- Deadline engine: Lincoln's Birthday added to the NJ holiday calendar,
+  last-day rule applied to calendar-day windows, statutory weekends pinned
+  to Saturday and Sunday regardless of region, and the weekend after a
+  Friday deadline reported as past due.
+- Data integrity: exports include completion dates, FOIA fields, and
+  `uid`; imports de-duplicate by `uid`; notification rebuilds serialize;
+  failed OCR persists across launches; EML bodies decode base64 and
+  quoted-printable.
+- Search: contact hits open the contact; agency and contact search covers
+  phone, website, addresses, notes, and parent organization.
+- Interface safety: destructive deletes confirm first, export failures
+  surface alerts, generated letters paginate onto US Letter pages, and
+  appeal drafting picks the venue's own template.
+
+### Backup and restore (2026-07-08)
+
+- Whole-library backup to a single zip (database, attachments, settings,
+  manifest) and staged restore applied on the next launch before the store
+  opens. Replaced data is kept in a `PreRestore-<timestamp>` folder, a
+  failed swap rolls back, and iCloud sync is turned off on restore.
+
+### OPRA 2024 reform and request tools (2026-07-08)
+
+- Statutory extension tracks (P.L. 2024, c. 16): 14 business days for
+  redaction, 21 for storage, 14 for commercial requests, plus FOIA's
+  unusual-circumstances track. Notice arriving after the original window
+  is flagged as deemed-denial evidence.
+- Request linter for the new specificity rules (correspondence, camera
+  footage, anonymous-request appeal tradeoff, commercial certification).
+- Correspondence tripwire for "still interested" checks, scope-narrowing
+  demands, and closure threats in incoming `.eml` files and OCR'd letters.
+- Exemption ledger (`ExemptionClaim`, schema V3) with OPRA categories and
+  FOIA (b)(1)–(b)(9), linked to appeals, with per-exemption win rates on
+  the dashboard.
+- FOIA fee-waiver template following the DOJ six-factor test, a Special
+  Service Charge Challenge template, and a Still-Interested Response
+  template.
+
+### Dashboard (2026-07-09)
+
+- Status donut with legend and hover readout, count labels on the
+  most-requested agencies chart, monthly volume with hover readout, and
+  stat cards with detail captions (next due date, oldest overdue,
+  outstanding and waived fees, median response, outcome mix).
+- "And N more" footers on Needs Attention and Recently Resolved.

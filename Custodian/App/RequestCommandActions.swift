@@ -1,0 +1,30 @@
+//
+//  RequestCommandActions.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  What the Request menu can do for the request on screen. The request
+//  detail publishes these as a focused scene value; AppCommands reads
+//  them, so menu items are enabled exactly when the same action is
+//  available on the request itself, and run the same code.
+//
+
+import SwiftUI
+
+struct RequestCommandActions {
+    /// Each action is nil when it doesn't apply to the request right now.
+    var markSubmitted: (() -> Void)?
+    var recordResponse: (() -> Void)?
+    var grantExtension: (() -> Void)?
+    var addFee: (() -> Void)?
+    var startAppeal: (() -> Void)?
+    var draftFollowUp: (() -> Void)?
+    var emailCustodian: (() -> Void)?
+    var generateLetter: (() -> Void)?
+    var duplicate: (() -> Void)?
+}
+
+extension FocusedValues {
+    /// The request detail's actions, while a request is on screen.
+    @Entry var requestActions: RequestCommandActions?
+}

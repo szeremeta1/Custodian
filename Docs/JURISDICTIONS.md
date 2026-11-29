@@ -1,0 +1,239 @@
+# Adding a Jurisdiction
+
+Custodian keeps everything jurisdiction-specific in **law providers**: one
+type per public-records law, conforming to `PublicRecordsLaw`
+(`Custodian/Core/LawEngine/PublicRecordsLaw.swift`). Two ship today:
+
+| Provider | `id` | Clock | Holiday calendar |
+| --- | --- | --- | --- |
+| `NewJerseyOPRA` | `us-nj-opra` | 7 business days | `NewJerseyHolidayProvider` |
+| `FederalFOIA` | `us-foia` | 20 working days | `FederalHolidayProvider` |
+
+Adding Pennsylvania's RTKL, New York's FOIL or any other law means writing
+one provider (and usually one holiday calendar), registering it, and
+seeding its templates. Deadlines, the extension sheet, the exemption
+ledger, appeal venues, the request linter and the governing-law pickers
+all read the provider, so most of the app needs no change.
+
+This guide walks through it with a made-up "Example State Public Records
+Act". Its numbers are placeholders, not law.
+
+## 1. Research and cite first
+
+Write down, with sources, before writing code:
+
+- the response period, and whether it counts business or calendar days,
+- the legal holidays that stop the clock, and how weekend holidays are
+  observed,
+- extension tracks, how long each runs, and whether the agency must give
+  notice inside the original window,
+- appeal venues and their filing windows,
+- the exemptions agencies cite most, with their citations,
+- what the agency's official is called, and what a denial is called,
+- accepted submission channels and any required forms.
+
+[Docs/FOIA.md](FOIA.md) is the model: every rule the FOIA provider encodes
+is traced to the statute, a regulation, or agency guidance, and the
+genuinely unsettled points (such as the district-court window) are
+described as unsettled rather than given false precision. Put the new brief
+next to it, e.g. `Docs/EXAMPLE-STATE.md`.
+
+## 2. The holiday calendar
+
+`BusinessDayCalculator` is the only place that counts days. It asks a
+`HolidayProvider` for the holidays observed in a year:
+
+```swift
+nonisolated protocol HolidayProvider: Sendable {
+    var regionName: String { get }
+    func holidays(observedIn year: Int, calendar: Calendar) -> [Holiday]
+}
+```
+
+Reuse `FederalHolidayProvider` if the state follows the federal calendar.
+Otherwise add `Custodian/Core/DeadlineEngine/ExampleStateHolidayProvider.swift`
+using the helpers in the protocol extension (`makeDate`, `nthWeekday`,
+`lastWeekday`, `observedDate`, `easterSunday`). Return dates normalized to
+the start of day, and handle observations that cross a year boundary (New
+Year's Day on a Saturday observed on December 31): compute the surrounding
+years and filter, as `FederalHolidayProvider` does. Weekends are always
+Saturday and Sunday, whatever the Mac's region.
+
+## 3. The provider
+
+Create `Custodian/Core/LawEngine/ExampleStatePRA.swift`:
+
+```swift
+import Foundation
+
+nonisolated struct ExampleStatePRA: PublicRecordsLaw {
+    /// Persisted on workspaces, requests, templates, agencies and
+    /// exemption claims. Never change it once shipped.
+    static let lawID = "us-ex-pra"
+
+    var id: String { Self.lawID }
+    var displayName: String { "Example State PRA" }
+    var citation: String { "Ex. Stat. § 1-101 et seq." }
+
+    var jurisdiction: Jurisdiction {
+        Jurisdiction(code: "US-EX", name: "Example State", level: .state)
+    }
+
+    var terminology: LawTerminology {
+        LawTerminology(
+            statuteShortName: "PRA",
+            requestNoun: "PRA Request",
+            custodianTitle: "Open Records Officer",
+            denialTerm: "Denial",
+            appealVenues: ["Office of Open Records", "Court of Common Pleas"]
+        )
+    }
+
+    var responsePeriod: ResponsePeriod { .businessDays(5) }
+    var holidayProvider: any HolidayProvider { ExampleStateHolidayProvider() }
+    var submissionMethods: [SubmissionMethod] { [.email, .portal, .mail, .fax, .inPerson] }
+
+    var forms: [FormDescriptor] {
+        [FormDescriptor(id: "ex-pra-request-form", name: "Standard Request Form",
+                        summary: "The state's uniform request form.", isRequired: false)]
+    }
+
+    var appealOptions: [AppealVenue] {
+        [
+            AppealVenue(id: "ex-oor", name: "Office of Open Records",
+                        summary: "Administrative appeal of a denial.",
+                        filingWindow: .businessDays(15)),
+            AppealVenue(id: "ex-court", name: "Court of Common Pleas",
+                        summary: "Judicial review of the appeals officer's decision.",
+                        filingWindow: .calendarDays(30)),
+        ]
+    }
+
+    var appealGuidance: String { "A denial can be appealed to the Office of Open Records…" }
+    var practiceNotes: [String] { ["Address the request to the agency's Open Records Officer."] }
+
+    var extensionTiers: [ExtensionTier] {
+        [ExtensionTier(id: "ex-thirty-day", name: "30-day extension", totalBusinessDays: 35,
+                       citation: "Ex. Stat. § 1-105", note: "Notice must state the reason.")]
+    }
+
+    var exemptionCatalog: [ExemptionDescriptor] {
+        [ExemptionDescriptor(id: "ex-pra-deliberative", name: "Deliberative material",
+                             citation: "Ex. Stat. § 1-102(b)(10)")]
+    }
+
+    func validate(_ draft: RequestDraft) -> [ValidationIssue] {
+        var issues: [ValidationIssue] = []
+        if draft.agencyName.isEmpty {
+            issues.append(ValidationIssue(severity: .error, message: "No agency is selected.",
+                                          suggestion: "Requests go to a specific agency's Open Records Officer."))
+        }
+        return issues
+    }
+}
+```
+
+What each requirement drives:
+
+| Requirement | Used by |
+| --- | --- |
+| `id` | Persisted keys everywhere. Stable forever; never reuse one. |
+| `displayName`, `citation`, `jurisdiction` | Law pickers, badges, letters, reports |
+| `terminology` | Wording in the editor, inspector, generator and appeal views |
+| `responsePeriod`, `holidayProvider` | `responseDueDate(forSubmissionOn:)` and every deadline assessment |
+| `submissionMethods` | Method pickers when marking a request submitted |
+| `forms` | Form metadata for the law (the files themselves live in Forms) |
+| `appealOptions` | The Appeal sheet's venues; `filingWindow` feeds `DeadlineEngine.appealFilingDeadline` (nil = no fixed window) |
+| `appealGuidance`, `practiceNotes` | Guidance on denial and pointers in the request editor |
+| `extensionTiers` | The Grant Extension sheet's reasons; `requiresNoticeWithinOriginalWindow` drives the sheet's late-notice warning (note that `RecordsRequest.extensionNoticeWasLate`, which flags the timeline and inspector, applies to every tier) |
+| `exemptionCatalog` | The Exemptions Cited menu and the dashboard's win rates (free-form codes still work without it) |
+| `validate(_:)` | The request editor's linter. Takes a plain `RequestDraft`; never touches SwiftData |
+
+`extensionTiers` and `exemptionCatalog` have empty defaults, so a provider
+can start without them.
+
+Calendar-day windows (`.calendarDays`) apply the last-day rule: a window
+that ends on a weekend or legal holiday runs to the next business day.
+
+## 4. Register it
+
+Add the provider to `LawRegistry.standard()`
+(`Custodian/Core/LawEngine/LawRegistry.swift`), the single registration
+point:
+
+```swift
+static func standard() -> LawRegistry {
+    LawRegistry(laws: [
+        NewJerseyOPRA(),
+        FederalFOIA(),
+        ExampleStatePRA(),
+    ])
+}
+```
+
+Governing-law pickers list `lawRegistry.all` in registration order.
+
+## 5. Seed its templates
+
+Built-in templates live in `SeedService.templateSpecs`
+(`Custodian/Core/Persistence/SeedService.swift`). Add specs with a stable
+`identifier` (prefixed with the law, e.g. `us-ex-pra-standard-request`),
+the `kind`, the body with `{{TOKEN}}` placeholders, and
+`lawID: ExampleStatePRA.lawID`. Seeding gap-fills new built-ins on the next
+launch of an existing library, matches them by identifier, and never
+overwrites a user's edits. The tokens the Generator can fill are listed in
+the template editor and built by `RequestGeneratorService`.
+
+## 6. Places that still name a law
+
+Most of the app is law-agnostic, but a few spots branch on a specific law
+or default to OPRA. Check each when adding a law:
+
+- **FOIA-only UI.** `RequestEditorView` and `RequestInspectorView` show the
+  fee-category and expedited-processing controls only when the law is
+  `FederalFOIA.lawID`. A new law with similar concepts needs its own
+  section there.
+- **OPRA as the fallback default.** New workspaces
+  (`WorkspaceEditorView`), the request editor and the request list default
+  to `NewJerseyOPRA.lawID` when no workspace default applies, and
+  `RecordsRequest.lawID` and `Workspace.defaultLawID` default to it in the
+  schema. A new law is chosen through a workspace's or agency's default.
+- **Records register.** `RecordsRegister.lawID(for:)`
+  (`Custodian/Core/Services/Register/RecordsRegister.swift`) maps register
+  rows to OPRA, FOIA or "other" by agency name. Rows for the new
+  jurisdiction stay "other" (no statutory clock) until a rule is added
+  there, with a test.
+- **Federal agency directory.** Only for federal laws:
+  `Custodian/Resources/FederalAgencies.json` and `FederalAgencyDirectory`.
+
+## 7. Tests
+
+Add a suite under `CustodianTests/`, following `LawEngineTests`,
+`DeadlineEngineTests`, `FederalFOIATests` and `OPRA2024Tests`:
+
+- the holiday calendar for several years, including weekend observation
+  and year-boundary shifts,
+- response due dates across holidays (Thanksgiving and the year end are
+  good stress tests),
+- each extension tier and appeal window, including the last-day rule,
+- every `validate(_:)` rule, firing and not firing,
+- that `LawRegistry.standard()` resolves the new `id`.
+
+Run the full suite (see [CONTRIBUTING.md](../CONTRIBUTING.md#build-and-test))
+and keep it green.
+
+## 8. Document it
+
+- README: add the law to the Overview and to the comparison table under
+  "Law engine".
+- `ARCHITECTURE.md`: mention the provider under "The two engines".
+- `CHANGELOG.md`: an entry under Unreleased.
+- The research brief from step 1 in `Docs/`.
+
+## What not to do
+
+- Don't compute a deadline anywhere but the deadline engine.
+- Don't change an existing `id`, venue `id`, tier `id` or exemption `id`:
+  they are persisted.
+- Don't store law-specific values as new enum cases in the schema; laws
+  are keyed by string so the catalog can grow without a migration.

@@ -1,0 +1,364 @@
+//
+//  DocumentLibraryView.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  The document library: a visual gallery of every document obtained
+//  through records requests — real Quick Look thumbnails, workspace and
+//  type filters, and one click back to the owning request. Emails are
+//  deliberately excluded; they live in each request's Correspondence.
+//
+
+import QuickLook
+import QuickLookThumbnailing
+import SwiftData
+import SwiftUI
+
+// MARK: - Shared state & thumbnails
+
+nonisolated enum DocumentSortOrder: String, CaseIterable, Identifiable, Sendable {
+    case newest
+    case oldest
+    case name
+    case largest
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .newest: "Newest First"
+        case .oldest: "Oldest First"
+        case .name: "Name"
+        case .largest: "Largest First"
+        }
+    }
+}
+
+/// Filter/sort state shared by the filter column and the gallery, plus a
+/// bounded in-memory thumbnail cache.
+@MainActor
+@Observable
+final class DocumentLibraryModel {
+    var workspace: Workspace?
+    var category: AttachmentCategory?
+    var sortOrder: DocumentSortOrder = .newest
+    var searchText = ""
+
+    @ObservationIgnored private let thumbnails: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 400
+        return cache
+    }()
+
+    func cachedThumbnail(for key: String) -> NSImage? {
+        thumbnails.object(forKey: key as NSString)
+    }
+
+    func thumbnail(for url: URL, key: String, side: CGFloat) async -> NSImage? {
+        if let cached = cachedThumbnail(for: key) {
+            return cached
+        }
+        let request = QLThumbnailGenerator.Request(
+            fileAt: url,
+            size: CGSize(width: side, height: side),
+            scale: 2,
+            representationTypes: .thumbnail
+        )
+        guard let representation = try? await QLThumbnailGenerator.shared
+            .generateBestRepresentation(for: request) else {
+            return nil
+        }
+        let image = representation.nsImage
+        thumbnails.setObject(image, forKey: key as NSString)
+        return image
+    }
+}
+
+// MARK: - Filter column
+
+struct DocumentFiltersColumnView: View {
+    @Environment(AppState.self) private var appState
+    @Query(sort: \Workspace.sortOrder) private var workspaces: [Workspace]
+    @Query private var attachments: [Attachment]
+
+    var body: some View {
+        @Bindable var model = appState.documentLibrary
+
+        Form {
+            Section("Scope") {
+                Picker("Workspace", selection: $model.workspace) {
+                    Text("All Workspaces").tag(Workspace?.none)
+                    ForEach(workspaces.filter { !$0.isArchived }) { workspace in
+                        Text(workspace.displayName).tag(Workspace?.some(workspace))
+                    }
+                }
+            }
+
+            Section("Kind") {
+                Picker("Kind", selection: $model.category) {
+                    Text("All Documents").tag(AttachmentCategory?.none)
+                    ForEach(documentCategories) { category in
+                        Label(category.displayName, systemImage: category.systemImage)
+                            .tag(AttachmentCategory?.some(category))
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+
+            Section {
+                LabeledContent("Documents", value: "\(documentCount)")
+                LabeledContent("Total size", value: totalSizeText)
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Documents")
+    }
+
+    /// Categories that can actually appear in the library (emails excluded).
+    private var documentCategories: [AttachmentCategory] {
+        AttachmentCategory.allCases.filter { $0 != .email }
+    }
+
+    private var libraryAttachments: [Attachment] {
+        attachments.filter { $0.category != .email && !$0.fileName.lowercased().hasSuffix(".eml") }
+    }
+
+    private var documentCount: Int {
+        libraryAttachments.count
+    }
+
+    private var totalSizeText: String {
+        ByteCountFormatter.string(
+            fromByteCount: libraryAttachments.reduce(0) { $0 + $1.byteCount },
+            countStyle: .file
+        )
+    }
+}
+
+// MARK: - Gallery
+
+struct DocumentGridView: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppState.self) private var appState
+
+    @Query(sort: \Attachment.addedAt, order: .reverse) private var attachments: [Attachment]
+
+    @State private var selectedID: PersistentIdentifier?
+    @State private var quickLookURL: URL?
+
+    private var model: DocumentLibraryModel { appState.documentLibrary }
+
+    private var documents: [Attachment] {
+        var result = attachments.filter {
+            $0.category != .email && !$0.fileName.lowercased().hasSuffix(".eml")
+        }
+        if let workspace = model.workspace {
+            result = result.filter { $0.request?.workspace == workspace }
+        }
+        if let category = model.category {
+            result = result.filter { $0.category == category }
+        }
+        if !model.searchText.isEmpty {
+            result = result.filter {
+                $0.fileName.localizedCaseInsensitiveContains(model.searchText)
+                    || ($0.request?.title.localizedCaseInsensitiveContains(model.searchText) ?? false)
+            }
+        }
+        switch model.sortOrder {
+        case .newest: result.sort { $0.addedAt > $1.addedAt }
+        case .oldest: result.sort { $0.addedAt < $1.addedAt }
+        case .name: result.sort { $0.fileName.localizedStandardCompare($1.fileName) == .orderedAscending }
+        case .largest: result.sort { $0.byteCount > $1.byteCount }
+        }
+        return result
+    }
+
+    var body: some View {
+        @Bindable var model = appState.documentLibrary
+        let documents = documents
+
+        Group {
+            if documents.isEmpty {
+                ContentUnavailableView {
+                    Label("No Documents", systemImage: "square.grid.2x2")
+                } description: {
+                    Text(model.searchText.isEmpty
+                         ? "Documents you attach to requests — records received, generated letters, scans — appear here."
+                         : "No documents match “\(model.searchText)”.")
+                }
+            } else {
+                ScrollView {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 156, maximum: 200), spacing: 18)],
+                        spacing: 18
+                    ) {
+                        ForEach(documents) { attachment in
+                            DocumentCell(
+                                attachment: attachment,
+                                isSelected: selectedID == attachment.persistentModelID,
+                                onSelect: { selectedID = attachment.persistentModelID },
+                                onOpen: { quickLook(attachment) }
+                            )
+                        }
+                    }
+                    .padding(20)
+                }
+            }
+        }
+        .navigationTitle("Documents")
+        .navigationSubtitle("\(documents.count) document\(documents.count == 1 ? "" : "s")")
+        .searchable(text: $model.searchText, placement: .toolbar, prompt: "Filter by name or request")
+        .toolbar {
+            ToolbarItem {
+                Menu {
+                    Picker("Sort", selection: $model.sortOrder) {
+                        ForEach(DocumentSortOrder.allCases) { order in
+                            Text(order.displayName).tag(order)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label("Sort", systemImage: "arrow.up.arrow.down")
+                }
+                .help("Sort documents")
+            }
+        }
+        .quickLookPreview($quickLookURL)
+        .onKeyPress(.space) {
+            if let selectedID, let selected = documents.first(where: { $0.persistentModelID == selectedID }) {
+                quickLook(selected)
+                return .handled
+            }
+            return .ignored
+        }
+    }
+
+    private func quickLook(_ attachment: Attachment) {
+        quickLookURL = environment.ocr.fileURL(for: attachment)
+    }
+}
+
+// MARK: - Cell
+
+private struct DocumentCell: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var modelContext
+
+    let attachment: Attachment
+    let isSelected: Bool
+    let onSelect: () -> Void
+    let onOpen: () -> Void
+
+    @State private var thumbnail: NSImage?
+    @State private var isConfirmingDelete = false
+
+    private var fileURL: URL? {
+        environment.ocr.fileURL(for: attachment)
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            thumbnailView
+                .frame(width: 140, height: 140)
+
+            VStack(spacing: 2) {
+                Text(attachment.fileName)
+                    .font(.callout.weight(.medium))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+
+                if let request = attachment.request {
+                    Text(request.displayTitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Text("\(attachment.byteCountText) · \(attachment.addedAt.custodianDateText)")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(isSelected ? Color.accentColor.opacity(0.12) : Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(isSelected ? Color.accentColor : Color.clear, lineWidth: 2)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { onOpen() }
+        .onTapGesture { onSelect() }
+        .task(id: attachment.persistentModelID) {
+            await loadThumbnail()
+        }
+        .contextMenu {
+            Button("Quick Look") { onOpen() }
+            Button("Open") {
+                if let fileURL { NSWorkspace.shared.open(fileURL) }
+            }
+            Button("Show in Finder") {
+                if let fileURL { NSWorkspace.shared.activateFileViewerSelecting([fileURL]) }
+            }
+            Divider()
+            if let request = attachment.request {
+                Button("Go to Request") {
+                    appState.open(request)
+                }
+            }
+            if attachment.ocrState == .failed || attachment.ocrState == .completed {
+                Button("Re-run Text Recognition") {
+                    environment.ocr.retry(attachment)
+                }
+            }
+            Divider()
+            Button("Remove from Custodian…", role: .destructive) {
+                isConfirmingDelete = true
+            }
+        }
+        .confirmationDialog("Remove “\(attachment.fileName)”?", isPresented: $isConfirmingDelete) {
+            Button("Remove from Custodian", role: .destructive) {
+                let workflow = environment.workflow
+                let context = modelContext
+                let target = attachment
+                Task {
+                    await workflow.removeAttachment(target, context: context)
+                }
+            }
+        } message: {
+            Text(attachment.storageMode == .referenced
+                 ? "The document is removed from its request; the original file stays where it is on disk."
+                 : "The stored file is deleted with it and cannot be recovered.")
+        }
+    }
+
+    @ViewBuilder
+    private var thumbnailView: some View {
+        if let thumbnail {
+            Image(nsImage: thumbnail)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
+        } else {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(.background.secondary)
+                .overlay {
+                    Image(systemName: attachment.category.systemImage)
+                        .font(.system(size: 34, weight: .light))
+                        .foregroundStyle(.tertiary)
+                }
+        }
+    }
+
+    private func loadThumbnail() async {
+        guard let fileURL else { return }
+        let key = "\(attachment.persistentModelID.hashValue)-\(attachment.byteCount)"
+        thumbnail = await appState.documentLibrary.thumbnail(for: fileURL, key: key, side: 280)
+    }
+}

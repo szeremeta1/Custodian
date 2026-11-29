@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Sparkle: the only network access Custodian makes. The appcast is
+	     attached to the latest GitHub release and EdDSA-signed; see
+	     Docs/RELEASING.md. Xcode merges these keys with the generated
+	     Info.plist (GENERATE_INFOPLIST_FILE). -->
+	<key>SUFeedURL</key>
+	<string>https://github.com/szeremeta1/Custodian/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>EHgRW6j2GdHlfiTiAnnFQ1BweP6hjlpeaRRlqtVVhvc=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
+	<key>SUAllowsAutomaticUpdates</key>
+	<true/>
+	<!-- Nothing about the Mac is sent with an update check. -->
+	<key>SUEnableSystemProfiling</key>
+	<false/>
+	<!-- Check the update's EdDSA signature before the archive is opened. -->
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<!-- The whole appcast is signed too, so a tampered feed is refused.
+	     Never edit an uploaded appcast.xml by hand. -->
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<!-- Sandboxed app: Sparkle installs through its launcher XPC service and
+	     downloads through its downloader XPC service, so Custodian itself
+	     keeps no outgoing-network entitlement. -->
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>SUEnableDownloaderService</key>
+	<true/>
+</dict>
+</plist>

@@ -1,0 +1,156 @@
+//
+//  AppEnvironment.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  Composition root. Every service is constructed here, once, and injected
+//  into the view tree via `.environment(_:)` — views never reach for
+//  singletons. Swap `live()` for `preview()` to run the entire app against
+//  an in-memory store.
+//
+
+import Foundation
+import SwiftData
+import SwiftUI
+
+@MainActor
+@Observable
+final class AppEnvironment {
+    let settings: AppSettings
+    let modelContainer: ModelContainer
+    let lawRegistry: LawRegistry
+    let deadlineEngine: DeadlineEngine
+    let statusCatalog: StatusCatalog
+    /// Every overdue / due-soon figure in the app comes from here.
+    let agenda: DeadlineAgendaService
+    let attachmentStore: AttachmentStore
+    let ocr: OCRCoordinator
+    let notifications: NotificationService
+    let email: EmailService
+    let appLock: AppLockService
+    let generator: RequestGeneratorService
+    let workflow: RequestWorkflowService
+    let backup: BackupService
+    let ai: AIServiceRegistry
+    /// Sparkle software updates; inert outside release builds.
+    let updates: UpdateService
+
+    /// On-device intelligence, or nil on Macs without Apple Intelligence.
+    /// UI affordances check this and hide themselves when absent.
+    let intelligence: (any RequestIntelligenceProviding)?
+
+    /// Security-scoped locations (the register file, the Hub folder) that
+    /// are open for the app's lifetime, by role; see AppEnvironment+Register.
+    @ObservationIgnored var openSecurityScopes: [String: SecurityScopedLocation] = [:]
+
+    init(
+        settings: AppSettings,
+        modelContainer: ModelContainer,
+        attachmentStore: AttachmentStore,
+        updates: UpdateService = .disabled(),
+        defaults: UserDefaults = .standard
+    ) {
+        let lawRegistry = LawRegistry.standard()
+        let deadlineEngine = DeadlineEngine(lawRegistry: lawRegistry)
+        let statusCatalog = StatusCatalog()
+        let ocr = OCRCoordinator(provider: VisionOCRProvider(), store: attachmentStore)
+        let notifications = NotificationService()
+
+        self.settings = settings
+        self.modelContainer = modelContainer
+        self.lawRegistry = lawRegistry
+        self.deadlineEngine = deadlineEngine
+        self.statusCatalog = statusCatalog
+        self.agenda = DeadlineAgendaService(deadlineEngine: deadlineEngine, statusCatalog: statusCatalog)
+        self.attachmentStore = attachmentStore
+        self.ocr = ocr
+        self.notifications = notifications
+        let ai = AIServiceRegistry()
+        let intelligence = RequestIntelligenceFactory.make()
+        if #available(macOS 26.0, *), intelligence != nil {
+            ai.register(AppleFoundationModelProvider())
+        }
+
+        self.email = EmailService()
+        self.appLock = AppLockService(settings: settings)
+        self.generator = RequestGeneratorService()
+        self.backup = BackupService()
+        self.ai = ai
+        self.updates = updates
+        self.intelligence = intelligence
+        self.workflow = RequestWorkflowService(
+            deadlineEngine: deadlineEngine,
+            statusCatalog: statusCatalog,
+            notifications: notifications,
+            settings: settings,
+            attachmentStore: attachmentStore,
+            ocr: ocr
+        )
+
+        SeedService.seedIfNeeded(context: modelContainer.mainContext, defaults: defaults)
+        statusCatalog.load(from: modelContainer.mainContext)
+
+        // Scanned letters trip the correspondence wire once OCR lands.
+        let workflowService = workflow
+        ocr.onTextExtracted = { [weak workflowService] attachment in
+            workflowService?.scanForCorrespondenceThreats(in: attachment)
+        }
+    }
+
+    /// The production environment.
+    static func live() -> AppEnvironment {
+        // A staged backup restore must swap store files before the
+        // ModelContainer opens them.
+        _ = BackupService.applyPendingRestoreIfNeeded()
+        let settings = AppSettings()
+        let environment = AppEnvironment(
+            settings: settings,
+            modelContainer: PersistenceController.makeContainer(settings: settings),
+            attachmentStore: .makeDefault(),
+            updates: UpdateService(availability: .current(isHostingTests: false))
+        )
+        // Linked files restored from a backup become stored attachments
+        // wherever the original can't be reached on this Mac.
+        BackupService.relinkRestoredFiles(
+            context: environment.modelContainer.mainContext,
+            attachmentsBaseURL: environment.attachmentStore.baseURL
+        )
+        return environment
+    }
+
+    /// True when the process is the host app for a test bundle.
+    static var isHostingTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || ProcessInfo.processInfo.environment["XCTestSessionIdentifier"] != nil
+    }
+
+    /// Empty in-memory environment for the test host: an unsandboxed test
+    /// run would otherwise resolve `default.store` to the shared
+    /// `~/Library/Application Support`, where another app's store may live.
+    static func testHost() -> AppEnvironment {
+        // One reused, emptied suite — not a new preferences file per run.
+        let suiteName = "CustodianTestHost"
+        let scratch = UserDefaults(suiteName: suiteName) ?? .standard
+        scratch.removePersistentDomain(forName: suiteName)
+        return AppEnvironment(
+            settings: AppSettings(store: scratch),
+            modelContainer: PersistenceController.makeInMemoryContainer(),
+            attachmentStore: .makeEphemeral(),
+            defaults: scratch
+        )
+    }
+
+    /// In-memory environment with sample data, for previews and UI work.
+    static func preview() -> AppEnvironment {
+        let scratch = UserDefaults(suiteName: "CustodianPreview-\(UUID().uuidString)") ?? .standard
+        let environment = AppEnvironment(
+            settings: AppSettings(store: scratch),
+            modelContainer: PersistenceController.makeInMemoryContainer(),
+            attachmentStore: .makeEphemeral(),
+            defaults: scratch
+        )
+        PreviewSampleData.populate(context: environment.modelContainer.mainContext, defaults: scratch)
+        environment.statusCatalog.load(from: environment.modelContainer.mainContext)
+        return environment
+    }
+}

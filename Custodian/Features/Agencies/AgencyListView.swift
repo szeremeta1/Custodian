@@ -1,0 +1,235 @@
+//
+//  AgencyListView.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  The agency directory: reusable custodian and contact details for every
+//  public body the user works with.
+//
+
+import SwiftData
+import SwiftUI
+
+struct AgencyListView: View {
+    @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var modelContext
+
+    @Query(sort: \Agency.name) private var agencies: [Agency]
+    @State private var searchText = ""
+    @State private var isFederalImportPresented = false
+    @State private var isConfirmingDelete = false
+    @State private var agencyPendingDelete: Agency?
+
+    private var filtered: [Agency] {
+        guard !searchText.isEmpty else { return agencies }
+        return agencies.filter {
+            "\($0.name) \($0.municipality) \($0.county) \($0.custodianName) \($0.fax) \($0.parentOrganization)"
+                .localizedCaseInsensitiveContains(searchText)
+        }
+    }
+
+    var body: some View {
+        @Bindable var appState = appState
+
+        List(selection: $appState.selectedAgency) {
+            ForEach(filtered) { agency in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(agency.displayName)
+                        .font(.body.weight(.medium))
+                    HStack(spacing: 6) {
+                        if !agency.locationSummary.isEmpty {
+                            Text(agency.locationSummary)
+                        }
+                        Spacer()
+                        if !agency.requestList.isEmpty {
+                            let count = agency.requestList.count
+                            Text("\(count)")
+                                .monospacedDigit()
+                                .help("\(count) request\(count == 1 ? "" : "s")")
+                                .accessibilityLabel("\(count) request\(count == 1 ? "" : "s")")
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 3)
+                .tag(agency)
+                .contextMenu {
+                    Button("Delete Agency…", role: .destructive) {
+                        agencyPendingDelete = agency
+                        isConfirmingDelete = true
+                    }
+                }
+            }
+        }
+        .listStyle(.inset)
+        .onDeleteCommand {
+            // ⌫ asks the same question as the context menu's Delete.
+            if let selected = appState.selectedAgency {
+                agencyPendingDelete = selected
+                isConfirmingDelete = true
+            }
+        }
+        .confirmationDialog(
+            "Delete “\(agencyPendingDelete?.displayName ?? "")”?",
+            isPresented: $isConfirmingDelete,
+            presenting: agencyPendingDelete
+        ) { agency in
+            Button("Delete Agency", role: .destructive) {
+                if appState.selectedAgency == agency {
+                    appState.selectedAgency = nil
+                }
+                modelContext.delete(agency)
+                try? modelContext.save()
+                // The dialog title reads this on the next render — it must
+                // not point at a deleted model.
+                agencyPendingDelete = nil
+            }
+        } message: { agency in
+            Text(agency.requestList.isEmpty
+                 ? "This removes the agency from your directory."
+                 : "\(agency.requestList.count) request\(agency.requestList.count == 1 ? " references" : "s reference") this agency; requests keep their venue text but lose the directory link.")
+        }
+        .searchable(text: $searchText, placement: .sidebar, prompt: "Filter agencies")
+        .navigationTitle("Agencies")
+        .navigationSubtitle("\(filtered.count)")
+        .overlay {
+            if filtered.isEmpty {
+                ContentUnavailableView(
+                    "No Agencies",
+                    systemImage: "building.2",
+                    description: Text("Add the public bodies you request records from.")
+                )
+            }
+        }
+        .toolbar {
+            ToolbarItem {
+                Menu {
+                    Button("New Agency") {
+                        let agency = Agency(name: "New Agency")
+                        modelContext.insert(agency)
+                        appState.selectedAgency = agency
+                    }
+                    Button("Add Federal Agencies…") {
+                        isFederalImportPresented = true
+                    }
+                } label: {
+                    Label("Add", systemImage: "plus")
+                } primaryAction: {
+                    let agency = Agency(name: "New Agency")
+                    modelContext.insert(agency)
+                    appState.selectedAgency = agency
+                }
+                .help("New agency, or browse the federal FOIA directory")
+            }
+        }
+        .sheet(isPresented: $isFederalImportPresented) {
+            FederalAgencyImportView()
+        }
+    }
+}
+
+// MARK: - Detail / editor
+
+struct AgencyDetailView: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var modelContext
+
+    @Bindable var agency: Agency
+
+    var body: some View {
+        Form {
+            Section("Agency") {
+                TextField("Name", text: $agency.name, prompt: Text("e.g. Township of Maplewood"))
+                TextField("Parent organization", text: $agency.parentOrganization,
+                          prompt: Text("e.g. U.S. Department of Justice"))
+                TextField("Municipality", text: $agency.municipality)
+                TextField("County", text: $agency.county)
+                Picker("Requests governed by", selection: $agency.defaultLawID) {
+                    Text("Workspace Default").tag("")
+                    ForEach(environment.lawRegistry.all, id: \.id) { law in
+                        Text(law.displayName).tag(law.id)
+                    }
+                }
+            }
+
+            Section("Records Custodian") {
+                TextField("Custodian name", text: $agency.custodianName)
+                TextField("Email", text: $agency.email)
+                TextField("Phone", text: $agency.phone)
+                TextField("Fax", text: $agency.fax)
+                TextField("Website", text: $agency.website)
+                TextField("Submission portal URL", text: $agency.portalURL,
+                          prompt: Text("e.g. https://efoia.fbi.gov"))
+                TextField("Mailing address", text: $agency.mailingAddress, axis: .vertical)
+                    .lineLimit(2...4)
+                TextField("Appeal office (if different)", text: $agency.appealOfficeContact, axis: .vertical)
+                    .lineLimit(2...4)
+                Picker("Preferred submission", selection: $agency.preferredSubmissionMethod) {
+                    ForEach(SubmissionMethod.allCases) { method in
+                        Label(method.displayName, systemImage: method.systemImage).tag(method)
+                    }
+                }
+            }
+
+            Section("Notes") {
+                TextEditor(text: $agency.notes)
+                    .frame(minHeight: 70)
+            }
+
+            if !agency.requestList.isEmpty {
+                Section("Requests (\(agency.requestList.count))") {
+                    // Every request the header counts, newest filing first
+                    // (drafts by creation date), like All Requests.
+                    ForEach(agency.requestList.sorted {
+                        ($0.submittedAt ?? $0.createdAt) > ($1.submittedAt ?? $1.createdAt)
+                    }) { request in
+                        Button {
+                            appState.open(request)
+                        } label: {
+                            HStack {
+                                Text(request.displayTitle)
+                                    .lineLimit(1)
+                                Spacer()
+                                StatusBadgeView(statusKey: request.statusKey)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle(agency.displayName)
+        .toolbar {
+            ToolbarItemGroup {
+                if let portal = agency.submissionPortalURL {
+                    Link(destination: portal) {
+                        Label("Portal", systemImage: "rectangle.portrait.and.arrow.forward")
+                    }
+                    .help("Open the agency's records submission portal")
+                }
+                if let url = agency.websiteURL {
+                    Link(destination: url) {
+                        Label("Website", systemImage: "globe")
+                    }
+                    .help("Open agency website")
+                }
+                Button {
+                    environment.email.compose(
+                        to: agency.email,
+                        subject: "",
+                        body: "",
+                        client: environment.settings.preferredEmailClient
+                    )
+                } label: {
+                    Label("Email", systemImage: "envelope")
+                }
+                .disabled(agency.email.isEmpty)
+                .help("Email the custodian")
+            }
+        }
+    }
+}
