@@ -713,9 +713,7 @@ final class RequestWorkflowService {
     func removeAttachment(_ attachment: Attachment, context: ModelContext) async {
         let path = attachment.relativePath
         releaseLinkedFiles(of: [attachment])
-        context.delete(attachment)
-        save(context)
-        context.clearUndoHistory()
+        deleteEndingUndoHistory(attachment, context: context)
         if !path.isEmpty {
             await attachmentStore.removeFile(atRelativePath: path)
         }
@@ -724,9 +722,7 @@ final class RequestWorkflowService {
     /// Removes a linked email and its preserved .eml file.
     func removeEmail(_ email: EmailMessage, context: ModelContext) async {
         let path = email.storedFileRelativePath
-        context.delete(email)
-        save(context)
-        context.clearUndoHistory()
+        deleteEndingUndoHistory(email, context: context)
         if !path.isEmpty {
             await attachmentStore.removeFile(atRelativePath: path)
         }
@@ -739,9 +735,7 @@ final class RequestWorkflowService {
         var paths = request.attachmentList.map(\.relativePath).filter { !$0.isEmpty }
         paths += request.emailList.map(\.storedFileRelativePath).filter { !$0.isEmpty }
         releaseLinkedFiles(of: request.attachmentList)
-        context.delete(request)
-        save(context)
-        context.clearUndoHistory()
+        deleteEndingUndoHistory(request, context: context)
         await attachmentStore.removeFiles(atRelativePaths: paths)
         rescheduleNotifications(context: context)
     }
@@ -754,9 +748,7 @@ final class RequestWorkflowService {
             paths += request.emailList.map(\.storedFileRelativePath).filter { !$0.isEmpty }
             releaseLinkedFiles(of: request.attachmentList)
         }
-        context.delete(workspace)
-        save(context)
-        context.clearUndoHistory()
+        deleteEndingUndoHistory(workspace, context: context)
         await attachmentStore.removeFiles(atRelativePaths: paths)
         rescheduleNotifications(context: context)
     }
@@ -844,9 +836,25 @@ final class RequestWorkflowService {
         }
     }
 
+    /// Deletes a record whose files go with it, ending the undo history.
+    /// Nothing is registered for the deletion itself: the history is
+    /// cleared straight after, and registering it made SwiftData trap
+    /// ("A snapshot should exist before creating a new snapshot for undo")
+    /// when the record had been changed in an earlier undoable step.
+    /// Pausing undo registration isn't enough to avoid that; with the undo
+    /// manager detached, SwiftData takes no undo snapshots at all.
+    private func deleteEndingUndoHistory(_ model: some PersistentModel, context: ModelContext) {
+        let undoManager = context.undoManager
+        context.undoManager = nil
+        context.delete(model)
+        try? context.save()
+        context.undoManager = undoManager
+        undoManager?.removeAllActions()
+    }
+
     /// Saves, naming the step on the Edit menu ("Undo Change Status").
     private func save(_ context: ModelContext, undoName: String? = nil) {
-        try? context.save()
+        try? context.saveForUndo()
         // Naming is only valid inside an open undo group; outside one (no
         // window, or a step that registered nothing) the menu stays "Undo".
         if let undoName, let undoManager = context.undoManager, undoManager.groupingLevel > 0 {

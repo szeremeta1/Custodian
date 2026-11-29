@@ -245,7 +245,7 @@ struct RequestEditorView: View {
                 request.addTag(TagService.findOrCreate(named: tagName, context: modelContext))
             }
         }
-        try? modelContext.save()
+        try? modelContext.saveForUndo()
         dismiss()
         appState.open(request)
     }

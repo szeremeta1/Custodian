@@ -373,7 +373,7 @@ struct GeneratorView: View {
                 // The PDF is already on disk — a swallowed save failure
                 // would leave an orphaned file and a phantom attachment,
                 // so surface it and skip OCR.
-                try context.save()
+                try context.saveForUndo()
                 ocr.enqueue(attachment)
             } catch {
                 // Take back only the rows this action added and remove the

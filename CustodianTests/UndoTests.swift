@@ -74,6 +74,29 @@ struct UndoTests {
         #expect(request.statusKey == BuiltInStatus.acknowledged.rawValue)
     }
 
+    @Test("Undoing a step leaves the request's earlier notes and timeline attached")
+    func undoKeepsEarlierRows() async throws {
+        let request = await makeRequest()
+        environment.workflow.addNote("Asked for the retention schedule", to: request, context: context)
+        await finishEvent()
+        undoManager.removeAllActions()
+        let eventsBefore = request.eventList.count
+
+        environment.workflow.changeStatus(request, to: BuiltInStatus.acknowledged.rawValue, context: context)
+        await finishEvent()
+        undoManager.undo()
+        context.processPendingChanges()
+        try context.save()
+
+        #expect(request.statusKey == BuiltInStatus.draft.rawValue)
+        #expect(request.eventList.count == eventsBefore)
+        #expect(request.noteList.count == 1)
+        let detached = try context.fetch(FetchDescriptor<TimelineEvent>()).filter { $0.request == nil }
+        #expect(detached.isEmpty)
+        let detachedNotes = try context.fetch(FetchDescriptor<Note>()).filter { $0.request == nil }
+        #expect(detachedNotes.isEmpty)
+    }
+
     @Test("Background saves never land on the Undo menu")
     func backgroundWorkIsNotUndoable() async {
         let request = await makeRequest()

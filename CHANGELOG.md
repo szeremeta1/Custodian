@@ -136,6 +136,9 @@ full sweep of fixes made since 1.0.
 - **Appearance and accessibility:** appearance changes apply to every
   window, even with the main window closed; VoiceOver labels for icon-only
   buttons and swatches; ↑/↓ move through ⌘K results.
+- **Undo:** undoing a step no longer detaches the request's earlier
+  timeline entries and notes; deleting a request, workspace, attachment or
+  email after undoable edits no longer intermittently crashes in SwiftData.
 - **Build:** `RequestWorkflowService.move` compares workspaces by identity,
   so the project compiles with Xcode 27.1 and the macOS 27 SDK.
 

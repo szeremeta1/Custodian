@@ -117,7 +117,7 @@ struct RequestInspectorView: View {
                         // until the user actually chooses one.
                         Picker("Fee category", selection: Binding(
                             get: { request.foiaFeeCategory },
-                            set: { request.foiaFeeCategory = $0; request.updatedAt = .now; try? modelContext.save() }
+                            set: { request.foiaFeeCategory = $0; request.updatedAt = .now; try? modelContext.saveForUndo() }
                         )) {
                             Text("Not Set").tag(FOIAFeeCategory?.none)
                             ForEach(FOIAFeeCategory.allCases) { category in
@@ -126,7 +126,7 @@ struct RequestInspectorView: View {
                         }
                         Toggle("Expedited processing requested", isOn: Binding(
                             get: { request.expeditedRequested },
-                            set: { request.expeditedRequested = $0; request.updatedAt = .now; try? modelContext.save() }
+                            set: { request.expeditedRequested = $0; request.updatedAt = .now; try? modelContext.saveForUndo() }
                         ))
                     }
                 }
@@ -147,7 +147,7 @@ struct RequestInspectorView: View {
                                     request.expeditedRequested = false
                                 }
                                 request.updatedAt = .now
-                                try? modelContext.save()
+                                try? modelContext.saveForUndo()
                             }
                         )) {
                             ForEach(environment.lawRegistry.all, id: \.id) { law in
@@ -235,7 +235,7 @@ struct RequestInspectorView: View {
             }
         }
         request.updatedAt = .now
-        try? modelContext.save()
+        try? modelContext.saveForUndo()
     }
 
     private func addTag() {
@@ -243,7 +243,7 @@ struct RequestInspectorView: View {
         guard !name.isEmpty else { return }
         request.addTag(TagService.findOrCreate(named: name, context: modelContext))
         newTagName = ""
-        try? modelContext.save()
+        try? modelContext.saveForUndo()
     }
 }
 
@@ -293,7 +293,7 @@ private struct FlowingTags: View {
                     .contextMenu {
                         Button("Remove Tag") {
                             request.removeTag(tag)
-                            try? modelContext.save()
+                            try? modelContext.saveForUndo()
                         }
                     }
             }
