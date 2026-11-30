@@ -54,6 +54,10 @@ nonisolated protocol PublicRecordsLaw: Sendable {
     /// exemption ledger.
     var exemptionCatalog: [ExemptionDescriptor] { get }
 
+    /// Official links for requesters: statute text, request portals,
+    /// standard forms, guidance and the appeal body.
+    var officialResources: [LawResource] { get }
+
     /// Jurisdiction-specific review of a draft request.
     func validate(_ draft: RequestDraft) -> [ValidationIssue]
 }
@@ -67,6 +71,9 @@ nonisolated extension PublicRecordsLaw {
 
     /// Providers without a curated catalog still support free-form codes.
     var exemptionCatalog: [ExemptionDescriptor] { [] }
+
+    /// Providers without curated links show none.
+    var officialResources: [LawResource] { [] }
 
     /// The response due date for a request submitted on `date`. The
     /// submission day itself is day zero, per common statutory practice.

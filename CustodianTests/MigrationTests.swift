@@ -368,4 +368,111 @@ struct MigrationTests {
         #expect(request.feeList.map(\.amount) == [7.25] && request.feeList.first?.importBatchID == nil)
         #expect(try context.fetch(FetchDescriptor<ImportBatch>()).isEmpty)
     }
+
+    @Test("A populated 1.3 (V6) store migrates lightweight to V7 with no clock pauses and no received dates")
+    func migratesV6StoreToV7() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "CustodianMigration-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appending(path: "default.store")
+        let submitted = Date(timeIntervalSince1970: 1_760_000_000)
+        let due = Date(timeIntervalSince1970: 1_760_600_000)
+        let reply = Date(timeIntervalSince1970: 1_761_000_000)
+        let uid = UUID()
+        let batch = UUID()
+
+        do {
+            let schemaV6 = Schema(versionedSchema: CustodianSchemaV6.self)
+            let configuration = ModelConfiguration(schema: schemaV6, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schemaV6, configurations: [configuration])
+            let context = container.mainContext
+
+            let workspace = CustodianSchemaV6.Workspace()
+            workspace.name = "Example County Roads"
+            context.insert(workspace)
+
+            let agency = CustodianSchemaV6.Agency()
+            agency.name = "Township of Example"
+            context.insert(agency)
+
+            let request = CustodianSchemaV6.RecordsRequest()
+            request.uid = uid
+            request.title = "Road resurfacing contracts, 2025"
+            request.statusKey = "acknowledged"
+            request.submittedAt = submitted
+            request.statutoryDueAt = due
+            request.lastReplyAt = reply
+            request.registerID = "R-007"
+            request.importBatchID = batch
+            request.workspace = workspace
+            request.agency = agency
+            context.insert(request)
+
+            let attachment = CustodianSchemaV6.Attachment()
+            attachment.fileName = "Response.pdf"
+            attachment.relativePath = "ABC/Response.pdf"
+            attachment.byteCount = 2048
+            attachment.sha256 = String(repeating: "a", count: 64)
+            attachment.request = request
+            context.insert(attachment)
+
+            let email = CustodianSchemaV6.EmailMessage()
+            email.subject = "RE: OPRA request W123456"
+            email.messageID = "<abc@township.example>"
+            email.request = request
+            context.insert(email)
+
+            let appeal = CustodianSchemaV6.Appeal()
+            appeal.venueName = "Government Records Council"
+            appeal.docketNumber = "GRC 2026-001"
+            appeal.request = request
+            context.insert(appeal)
+
+            let note = CustodianSchemaV6.Note()
+            note.text = "Called the clerk."
+            note.request = request
+            context.insert(note)
+
+            let importBatch = CustodianSchemaV6.ImportBatch()
+            importBatch.uid = batch
+            importBatch.requestsAdded = 1
+            context.insert(importBatch)
+            try context.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let context = container.mainContext
+
+        // Everything written under V6 survives…
+        let request = try #require(try context.fetch(FetchDescriptor<RecordsRequest>()).first)
+        #expect(request.uid == uid)
+        #expect(request.statusKey == "acknowledged")
+        #expect(request.submittedAt == submitted)
+        #expect(request.statutoryDueAt == due)
+        #expect(request.effectiveDueDate == due)
+        #expect(request.lastReplyAt == reply)
+        #expect(request.registerID == "R-007")
+        #expect(request.importBatchID == batch)
+        #expect(request.workspace?.name == "Example County Roads")
+        #expect(request.agency?.name == "Township of Example")
+        #expect(request.attachmentList.first?.sha256 == String(repeating: "a", count: 64))
+        #expect(request.emailList.first?.messageID == "<abc@township.example>")
+        #expect(request.appealList.first?.docketNumber == "GRC 2026-001")
+        #expect(request.noteList.first?.text == "Called the clerk.")
+        #expect(try context.fetch(FetchDescriptor<ImportBatch>()).first?.requestsAdded == 1)
+
+        // …and the V7 additions arrive empty: the clock runs as before.
+        #expect(request.agencyReceivedAt == nil)
+        #expect(request.clockPauseList.isEmpty)
+        #expect(request.openClockPause == nil)
+        #expect(request.clockStartDate == submitted)
+        #expect(try context.fetch(FetchDescriptor<ClockPause>()).isEmpty)
+    }
 }

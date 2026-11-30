@@ -64,10 +64,34 @@ struct AssistantActivityEntry: Codable, Identifiable, Equatable {
     /// For an import: its batch, which Undo reverts as a whole.
     var importBatchID: UUID?
     var undoneAt: Date?
+    /// What the change did beyond the request's own fields: records
+    /// edited, added or removed elsewhere (with what Undo needs to bring
+    /// removed ones back) and settings changed. Absent in older logs.
+    var effects: AssistantChangeEffects?
 
     /// Whether Undo applies: a change that went through, not undone yet.
     var isUndoable: Bool {
-        isWrite && outcome == .succeeded && undoneAt == nil && (after != nil || importBatchID != nil)
+        isWrite && outcome == .succeeded && undoneAt == nil
+            && (after != nil || importBatchID != nil || !(effects?.isEmpty ?? true))
+    }
+
+    /// Ids of the records this change brought into being: rows it added
+    /// to the request, records it created elsewhere, and the request
+    /// itself when it created one.
+    var createdIDs: Set<String> {
+        var ids = Set(effects?.created ?? [])
+        if let before, let after { ids.formUnion(before.childIDsAdded(in: after)) }
+        if createdRequest, let uid = after?.uid { ids.insert(uid.uuidString) }
+        return ids
+    }
+
+    /// Ids of every record this change involved, including the request.
+    var involvedIDs: Set<String> {
+        var ids = effects?.involvedIDs ?? []
+        ids.formUnion(createdIDs)
+        if let uid = requestUID { ids.insert(uid.uuidString) }
+        if let before, let after { ids.formUnion(after.childIDsAdded(in: before)) }
+        return ids
     }
 }
 
@@ -129,7 +153,12 @@ final class AssistantActivityLog {
 
     /// Changes made in the last `interval`, for the rate limit.
     func writeCount(since date: Date) -> Int {
-        entries.prefix { $0.date >= date }.count(where: { $0.isWrite && $0.outcome != .refused })
+        writes(since: date, excluding: []).count
+    }
+
+    /// Changes made since `date` that count toward the rate limit.
+    func writes(since date: Date, excluding tools: Set<String>) -> [AssistantActivityEntry] {
+        entries.prefix { $0.date >= date }.filter { $0.isWrite && $0.outcome != .refused && !tools.contains($0.tool) }
     }
 
     func removeAll() {

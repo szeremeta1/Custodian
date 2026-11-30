@@ -116,6 +116,7 @@ extension CustodianAssistantToolbox {
         detail["dates"] = [
             "created": day(request.createdAt),
             "filed": day(request.submittedAt),
+            "agency_received": day(request.agencyReceivedAt),
             "statutory_due": day(request.statutoryDueAt),
             "extended_due": day(request.extendedDueAt),
             "deadline_override": day(request.overrideDueAt),
@@ -128,6 +129,19 @@ extension CustodianAssistantToolbox {
             "last_reply": day(request.lastReplyAt),
             "follow_up_override": day(request.followUpOverrideAt),
             "archived": day(request.archivedAt),
+        ]
+        detail["register_id"] = .string(request.registerID)
+        detail["clock"] = [
+            "stopped": .bool(request.openClockPause != nil),
+            "stops": .array(request.clockPauseList.sorted { $0.startedOn < $1.startedOn }.map { pause in
+                [
+                    "id": .string(pause.assistantID),
+                    "stopped": day(pause.startedOn),
+                    "restarted": day(pause.endedOn),
+                    "reason": untrusted(pause.reason),
+                    "business_days_added": .int(pause.businessDaysAdded),
+                ]
+            }),
         ]
         detail["fees"] = [
             "paid": money(settlement.paid),
@@ -164,6 +178,9 @@ extension CustodianAssistantToolbox {
                 "bytes": .int(Int(attachment.byteCount)),
                 "added": day(attachment.addedAt),
                 "text": .string(attachment.ocrState.rawValue),
+                "sha256": .string(attachment.sha256),
+                "original_file_name": .string(attachment.originalFileName),
+                "needs_review": .bool(attachment.needsReview),
             ]
         })
         detail["emails"] = .array(request.emailsByDate.map { email in
@@ -174,10 +191,14 @@ extension CustodianAssistantToolbox {
                 "to": .string(email.recipients),
                 "date": day(email.sentAt ?? email.addedAt),
                 "direction": .string(email.directionRaw),
+                "message_id": .string(email.messageID),
+                "sha256": .string(email.sha256),
             ]
         })
         detail["appeals"] = .array(request.appealList.sorted { $0.createdAt < $1.createdAt }.map { appeal in
             [
+                "id": .string(appeal.assistantID),
+                "venue_id": .string(appeal.venueID),
                 "venue": .string(appeal.displayVenueName),
                 "status": .string(appeal.statusRaw),
                 "outcome": .string(appeal.outcomeRaw),
@@ -185,10 +206,14 @@ extension CustodianAssistantToolbox {
                 "filing_deadline": day(appeal.filingDeadline),
                 "filed": day(appeal.filedOn),
                 "docket": .string(appeal.docketNumber),
+                "decided": day(appeal.decidedOn),
+                "decision_summary": untrusted(appeal.decisionSummary),
+                "notes": untrusted(appeal.notes),
             ]
         })
         detail["exemptions"] = .array(request.exemptionList.map { claim in
-            ["code": .string(claim.code), "name": .string(claim.displayName), "outcome": .string(claim.outcomeRaw), "claimed": day(claim.claimedOn)]
+            ["id": .string(claim.assistantID), "code": .string(claim.code), "name": .string(claim.displayName),
+             "outcome": .string(claim.outcomeRaw), "claimed": day(claim.claimedOn), "appeal_id": .optional(claim.appeal?.assistantID)]
         })
         detail["notice"] = Self.untrustedNotice
         return .object(detail)
