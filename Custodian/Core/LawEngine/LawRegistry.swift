@@ -29,6 +29,18 @@ nonisolated struct LawRegistry: Sendable {
         LawRegistry(laws: [
             NewJerseyOPRA(),
             FederalFOIA(),
+            // Northeast
+            ConnecticutFOIA(),
+            DelawareFOIA(),
+            DistrictOfColumbiaFOIA(),
+            MaineFOAA(),
+            MarylandPIA(),
+            MassachusettsPRL(),
+            NewHampshireRTK(),
+            NewYorkFOIL(),
+            PennsylvaniaRTKL(),
+            RhodeIslandAPRA(),
+            VermontPRA(),
             // West
             AlaskaPRA.executiveAgencies,
             AlaskaPRA.otherAgencies,
