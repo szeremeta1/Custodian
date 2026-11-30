@@ -291,15 +291,24 @@ with no statutory clock, twenty weekdays after the last contact; a manual
 
 Schema V4 added tracking fields to `RecordsRequest` for a records-register
 sync that has since been taken out of the app. The fields stay in the
-schema so every existing library opens unchanged. `registerID` (a
-request's own reference number, unique when set), `recipient`, `topic`
-and `identifiers` are still written through `update_request` and searched;
+schema so every existing library opens unchanged. `registerID` holds the
+request's reference number (see below); `recipient`, `topic` and
+`identifiers` are still written through `update_request` and searched;
 `channelDetail`, `lastReplyAt` and `agencyStatedDueAt` still show on the
 tracking card. `requestTypeRaw`, `requestKindRaw`, `registerStatusNote`,
 `fileReferences`, `relatedRegisterIDs`, `registerSyncedStatusKey` and
 `registerSyncedAt` are kept as stored but nothing writes or shows them;
 `RequestSnapshot` still carries them so an assistant undo restores a
 request completely.
+
+A request's **reference number** is the user's own name for it ("R-042"),
+stored in `registerID` and unique without regard to case.
+`ReferenceNumbering` (`Core/Services`) is the pure rule: new requests
+continue the library's most used prefix at its widest width, and a
+library with no numbered requests gets none. `RequestWorkflowService`
+assigns it in `createRequest` and `duplicate`, and `setReferenceNumber`
+refuses a number another request uses; the New Request sheet, the
+inspector and the assistant tools (`reference_number`) all go through it.
 
 ## Appeals
 

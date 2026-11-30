@@ -82,7 +82,7 @@ enum AssistantToolCatalog {
 
     static let requestArgument: (name: String, schema: JSONValue) = ("request", [
         "type": "string",
-        "description": "The request: its id (from search_requests), its R-number (\"R-042\") or its confirmation number.",
+        "description": "The request: its id (from search_requests), its reference number (\"R-042\") or its confirmation number.",
     ])
 
     static func date(_ description: String) -> JSONValue {
@@ -131,7 +131,7 @@ enum AssistantToolCatalog {
             description: "Finds public-records requests (OPRA, FOIA and others) by text and filters. Returns summaries with ids, status, agency, filed and due dates and how overdue each is, a page at a time; pass next_cursor back as cursor for more. Archived requests are left out unless include_archived is true." + untrustedNote,
             kind: .read,
             properties: [
-                ("text", string("Words to look for in titles, request text, agencies, confirmation and R-numbers, documents and emails.")),
+                ("text", string("Words to look for in titles, request text, agencies, confirmation and reference numbers, documents and emails.")),
                 ("workspace", string("A workspace id or name.")),
                 ("status", ["type": "array", "items": ["type": "string"], "description": "Status keys or names, e.g. [\"submitted\", \"extension-granted\"]."]),
                 ("agency", string("An agency id or name.")),
@@ -259,7 +259,7 @@ enum AssistantToolCatalog {
                 ("confirmation_number", string("The agency's receipt, tracking or confirmation number.")),
                 ("records_requested", string("The records asked for: the request text.")),
                 ("contacts", string("Who it went to (an address, portal or person).")),
-                ("register_id", string("Its records-register number (\"R-211\"); must not be in use.")),
+                ("reference_number", string("Your own reference number for it (\"R-211\"); must not be in use. Left out, it takes the library's next number when the library numbers its requests; \"\" for none.")),
                 ("agency_received_date", date("When the agency received it, if later than filed_date; the statutory clock starts then.")),
                 ("tags", ["type": "array", "items": ["type": "string"], "description": "Tag names; new ones are created."]),
                 ("allow_duplicate", ["type": "boolean", "description": "File it even though it looks like a duplicate."]),
@@ -270,7 +270,7 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "update_request",
             title: "Update a request",
-            description: "Changes a request's record: only the fields you pass. Also corrects the filed date, the agency-received date, the last reply, the register number, the agency, a draft's law, the venue and FOIA facts. Use set_status, record_response, record_reply, grant_extension, set_follow_up, pause_clock and move_to_workspace for those steps. Pass null to clear a date.",
+            description: "Changes a request's record: only the fields you pass. Also corrects the filed date, the agency-received date, the last reply, the reference number, the agency, a draft's law, the venue and FOIA facts. Use set_status, record_response, record_reply, grant_extension, set_follow_up, pause_clock and move_to_workspace for those steps. Pass null to clear a date.",
             kind: .write,
             properties: [
                 requestArgument,
@@ -289,7 +289,7 @@ enum AssistantToolCatalog {
                 ("deadline_override", ["type": ["string", "null"], "format": "date", "description": "Sets the due date by hand (wins over statutory and extended dates), YYYY-MM-DD, or null to go back to the computed one."]),
                 ("commercial_use", ["type": "boolean", "description": "Whether the records are for commercial use."]),
                 ("tags", ["type": "array", "items": ["type": "string"], "description": "The complete new list of tags."]),
-                ("register_id", string("Its records-register number (\"R-211\"), or \"\" to clear. Must not be another request's.")),
+                ("reference_number", string("Your own reference number for it (\"R-211\"), or \"\" to clear. Must not be another request's.")),
                 ("filed_date", date("Corrects the day it was filed; the statutory due date is worked out again. The status doesn't change.")),
                 ("agency_received_date", ["type": ["string", "null"], "format": "date", "description": "When the agency received it (YYYY-MM-DD), or null. When set, the statutory clock runs from it."]),
                 ("last_reply_date", ["type": ["string", "null"], "format": "date", "description": "The agency's last reply (YYYY-MM-DD), or null. record_reply sets it as it logs the reply."]),

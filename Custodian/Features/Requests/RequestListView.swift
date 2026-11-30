@@ -67,6 +67,7 @@ struct RequestListView: View {
                 daysOverdue: daysOverdue,
                 agencyName: request.agency?.displayName ?? request.municipality,
                 statusOrder: statusOrder[request.statusKey] ?? Int.max,
+                referenceNumber: request.registerID,
                 title: request.displayTitle
             )
         }
@@ -245,6 +246,9 @@ struct RequestRowView: View {
                 .lineLimit(2)
 
             HStack(spacing: 6) {
+                if !request.registerID.isEmpty {
+                    ReferenceNumberChip(number: request.registerID)
+                }
                 if let agency = request.agency {
                     Text(agency.displayName)
                         .font(.caption)

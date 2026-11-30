@@ -5,8 +5,8 @@
 //
 //  Sort orders for request lists. Pure ordering over values the caller
 //  supplies (deadline assessments, status order), so it is testable
-//  without views. Requests missing the sorted-on value (no due date, not
-//  yet submitted) always sort last, in either direction —
+//  without views. Requests missing the sorted-on value (no due date, no
+//  reference number, not yet submitted) always sort last, in either direction —
 //  as Finder does with empty columns.
 //
 
@@ -18,6 +18,12 @@ nonisolated enum RequestSortKey: String, CaseIterable, Identifiable, Sendable {
     case daysOverdue = "days-overdue"
     case agency
     case status
+    case referenceNumber = "reference-number"
+
+    /// Raw values earlier builds stored, mapped to today's keys.
+    static func stored(_ raw: String) -> RequestSortKey? {
+        RequestSortKey(rawValue: raw) ?? (raw == "register-number" ? .referenceNumber : nil)
+    }
 
     var id: String { rawValue }
 
@@ -28,6 +34,7 @@ nonisolated enum RequestSortKey: String, CaseIterable, Identifiable, Sendable {
         case .daysOverdue: "Days Overdue"
         case .agency: "Agency"
         case .status: "Status"
+        case .referenceNumber: "Reference No."
         }
     }
 
@@ -35,7 +42,7 @@ nonisolated enum RequestSortKey: String, CaseIterable, Identifiable, Sendable {
     /// submissions, soonest deadlines, most overdue, A to Z.
     var defaultAscending: Bool {
         switch self {
-        case .dateSubmitted, .daysOverdue: false
+        case .dateSubmitted, .daysOverdue, .referenceNumber: false
         case .dueDate, .agency, .status: true
         }
     }
@@ -49,6 +56,8 @@ nonisolated struct RequestSortValues: Sendable {
     var daysOverdue: Int?
     var agencyName: String
     var statusOrder: Int
+    /// The request's reference number; empty when it has none.
+    var referenceNumber: String = ""
     var title: String
 }
 
@@ -82,6 +91,8 @@ nonisolated struct RequestSorter: Sendable, Equatable {
             Self.compareOptional(lhs.dueDate, rhs.dueDate, ascending: ascending)
         case .daysOverdue:
             Self.compareOptional(lhs.daysOverdue, rhs.daysOverdue, ascending: ascending)
+        case .referenceNumber:
+            Self.compareNames(lhs.referenceNumber, rhs.referenceNumber, ascending: ascending)
         case .status:
             lhs.statusOrder == rhs.statusOrder ? nil : (lhs.statusOrder < rhs.statusOrder) == ascending
         case .agency:
@@ -99,6 +110,7 @@ nonisolated struct RequestSorter: Sendable, Equatable {
         }
     }
 
+    /// Natural order ("R-9" before "R-10"), blanks last either way.
     private static func compareNames(_ lhs: String, _ rhs: String, ascending: Bool) -> Bool? {
         switch (lhs.isEmpty, rhs.isEmpty) {
         case (true, true): return nil

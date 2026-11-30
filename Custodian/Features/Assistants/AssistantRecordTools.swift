@@ -76,7 +76,7 @@ extension AssistantToolCatalog {
             properties: [
                 requestArgument,
                 ("attachment", string("The attachment's or email's id from get_request.")),
-                ("to_request", string("The request to move it to: an id, an R-number or a confirmation number.")),
+                ("to_request", string("The request to move it to: an id, an reference number or a confirmation number.")),
             ],
             required: ["attachment", "to_request"]
         ),

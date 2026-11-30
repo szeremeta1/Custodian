@@ -169,11 +169,11 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         return try? context.fetch(descriptor).first
     }
 
-    /// Finds a request by its id, R-number ("R-042") or confirmation
+    /// Finds a request by its id, reference number ("R-042") or confirmation
     /// number, within the assistant's scope.
     func resolveRequest(_ reference: String, _ scope: AssistantScope) throws -> RecordsRequest {
         let reference = reference.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !reference.isEmpty else { throw AssistantToolError.invalid("request is required: an id, an R-number or a confirmation number.") }
+        guard !reference.isEmpty else { throw AssistantToolError.invalid("request is required: an id, an reference number or a confirmation number.") }
         var found: RecordsRequest?
         if let uid = UUID(uuidString: reference) {
             found = request(withID: uid)

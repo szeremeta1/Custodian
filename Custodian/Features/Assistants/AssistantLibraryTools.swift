@@ -147,7 +147,7 @@ extension AssistantToolCatalog {
                       description: "Files a document from the Inbox or review tray on a request, moves it back to the Inbox (request null), or, with confirm: true, confirms where an import put it, as the Documents section does. An .eml file filed on a request becomes correspondence.",
                       kind: .write,
                       properties: [("attachment", string("The document's id from list_documents or get_request.")),
-                                   ("request", stringOrNull("The request to file it on (id, R-number or confirmation number), or null for the Inbox.")),
+                                   ("request", stringOrNull("The request to file it on (id, reference number or confirmation number), or null for the Inbox.")),
                                    ("confirm", ["type": "boolean", "description": "true: keep it where it is and clear Needs Review."])],
                       required: ["attachment"]),
         AssistantTool(name: "rerun_text_recognition", title: "Re-run text recognition",

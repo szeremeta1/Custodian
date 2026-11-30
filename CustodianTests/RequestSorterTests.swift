@@ -102,14 +102,29 @@ struct RequestSorterTests {
         #expect(AppSettings(store: store).requestSorter == RequestSorter(key: .dueDate, ascending: true))
     }
 
-    @Test("A remembered sort this build no longer offers falls back to the default")
+    @Test("An older build's R-number sort comes back as the reference number sort; an unknown key falls back")
     @MainActor
-    func retiredKeyFallsBack() {
+    func storedKeys() {
         let suite = "CustodianTests-\(UUID().uuidString)"
         let store = UserDefaults(suiteName: suite) ?? .standard
         defer { store.removePersistentDomain(forName: suite) }
         store.set("register-number", forKey: "requestSortKey")
         store.set(true, forKey: "requestSortAscending")
+        #expect(AppSettings(store: store).requestSorter == RequestSorter(key: .referenceNumber, ascending: true))
+        store.set("no-such-key", forKey: "requestSortKey")
         #expect(AppSettings(store: store).requestSorter == RequestSorter(key: RequestSorter.default.key, ascending: true))
+    }
+
+    @Test("Reference numbers sort naturally, not as text, with unnumbered requests last")
+    func referenceNumber() {
+        let rows = [
+            RequestSortValues(submittedAt: nil, dueDate: nil, daysOverdue: nil, agencyName: "", statusOrder: 0, referenceNumber: "R-10", title: "b"),
+            RequestSortValues(submittedAt: nil, dueDate: nil, daysOverdue: nil, agencyName: "", statusOrder: 0, referenceNumber: "", title: "a"),
+            RequestSortValues(submittedAt: nil, dueDate: nil, daysOverdue: nil, agencyName: "", statusOrder: 0, referenceNumber: "R-9", title: "c"),
+        ]
+        let ascending = RequestSorter(key: .referenceNumber, ascending: true).sorted(rows) { $0 }.map(\.title)
+        #expect(ascending == ["c", "b", "a"])
+        let descending = RequestSorter(key: .referenceNumber, ascending: false).sorted(rows) { $0 }.map(\.title)
+        #expect(descending == ["b", "c", "a"])
     }
 }

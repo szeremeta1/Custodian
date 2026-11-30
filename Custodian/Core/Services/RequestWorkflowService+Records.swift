@@ -130,23 +130,36 @@ extension RequestWorkflowService {
         save(context, undoName: "Change Last Reply")
     }
 
-    // MARK: Register number
+    // MARK: Reference number
 
-    /// Gives a request its records-register number ("R-211"), or clears
-    /// it with an empty string. Numbers are unique: one already used by
-    /// another request is refused.
-    func setRegisterID(_ request: RecordsRequest, to id: String, context: ModelContext) throws {
-        let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty {
-            let uid = request.uid
-            let others = (try? context.fetch(FetchDescriptor<RecordsRequest>(predicate: #Predicate { $0.uid != uid }))) ?? []
-            if let other = others.first(where: { $0.registerID.caseInsensitiveCompare(trimmed) == .orderedSame }) {
-                throw RecordCorrectionError(message: "\(trimmed) is already the register number of “\(other.displayTitle)”.")
-            }
+    /// Gives a request its reference number ("R-211"), or clears it with
+    /// an empty string. Numbers are unique: one already used by another
+    /// request is refused.
+    func setReferenceNumber(_ request: RecordsRequest, to number: String, context: ModelContext) throws {
+        let trimmed = number.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed != request.registerID else { return }
+        if let other = requestUsing(referenceNumber: trimmed, except: request, context: context) {
+            throw RecordCorrectionError(message: "\(trimmed) is already the reference number of “\(other.displayTitle)”.")
         }
         request.registerID = trimmed
         request.updatedAt = .now
-        save(context, undoName: "Change Register Number")
+        save(context, undoName: "Change Reference Number")
+    }
+
+    /// The request already using `number`, other than `request`; nil for
+    /// an empty number.
+    func requestUsing(referenceNumber number: String, except request: RecordsRequest? = nil, context: ModelContext) -> RecordsRequest? {
+        let key = number.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return nil }
+        let all = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
+        return all.first { $0.uid != request?.uid && ReferenceNumbering.isTaken(key, among: [$0.registerID]) }
+    }
+
+    /// The number a new request would get next, or nil when the library
+    /// doesn't number its requests.
+    func nextReferenceNumber(context: ModelContext) -> String? {
+        let all = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
+        return ReferenceNumbering.next(after: all.map(\.registerID))
     }
 
     // MARK: Stopping the clock

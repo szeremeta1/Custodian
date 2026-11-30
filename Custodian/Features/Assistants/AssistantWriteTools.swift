@@ -42,9 +42,9 @@ extension CustodianAssistantToolbox {
         let text = try arguments.string("records_requested") ?? ""
         let contacts = try arguments.string("contacts") ?? ""
         let tags = try arguments.stringArray("tags")?.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } ?? []
-        let registerID = try arguments.string("register_id")?.trimmingCharacters(in: .whitespaces) ?? ""
-        if !registerID.isEmpty, let other = allRequests().first(where: { $0.registerID.caseInsensitiveCompare(registerID) == .orderedSame }) {
-            throw AssistantToolError(code: "register_id_taken", message: "\(registerID) is already the register number of “\(other.displayTitle)”.",
+        let referenceNumber = try arguments.string("reference_number")?.trimmingCharacters(in: .whitespaces)
+        if let referenceNumber, let other = allRequests().first(where: { ReferenceNumbering.isTaken(referenceNumber, among: [$0.registerID]) }) {
+            throw AssistantToolError(code: "reference_number_taken", message: "\(referenceNumber) is already the reference number of “\(other.displayTitle)”.",
                                      details: ["request": .string(other.uid.uuidString)])
         }
         let received = try arguments.date("agency_received_date")
@@ -88,7 +88,7 @@ extension CustodianAssistantToolbox {
                 context.insert(created)
                 return created
             }()
-            let request = workflow.createRequest(title: title, in: workspace, agency: agency, context: context)
+            let request = workflow.createRequest(title: title, in: workspace, agency: agency, referenceNumber: referenceNumber, context: context)
             workflow.editDetails(of: request, undoName: "New Request", context: context) { request in
                 if let lawID { request.lawID = lawID }
                 if let method { request.submissionMethod = method }
@@ -104,7 +104,6 @@ extension CustodianAssistantToolbox {
                 workflow.markSubmitted(request, on: filed, method: method ?? request.submissionMethod, confirmationNumber: confirmation, context: context)
             }
             if let received { workflow.setAgencyReceivedDate(request, to: received, context: context) }
-            if !registerID.isEmpty { try workflow.setRegisterID(request, to: registerID, context: context) }
             return (result(request), request)
         }
     }
@@ -178,21 +177,21 @@ extension CustodianAssistantToolbox {
     }
 
     /// The record fields update_request can correct, beyond the plain
-    /// text ones: the register number, the filed and received dates, the
+    /// text ones: the reference number, the filed and received dates, the
     /// last reply, the agency, the law, the venue and FOIA facts.
     private func recordCorrections(_ arguments: AssistantArguments, _ request: RecordsRequest) throws -> (preview: [Change], apply: () throws -> Void) {
         var preview: [Change] = []
         var steps: [() throws -> Void] = []
 
-        if arguments.has("register_id") {
-            let value = (try arguments.string("register_id") ?? "").trimmingCharacters(in: .whitespaces)
+        if arguments.has("reference_number") {
+            let value = (try arguments.string("reference_number") ?? "").trimmingCharacters(in: .whitespaces)
             if value != request.registerID {
-                if !value.isEmpty, let other = allRequests().first(where: { $0.uid != request.uid && $0.registerID.caseInsensitiveCompare(value) == .orderedSame }) {
-                    throw AssistantToolError(code: "register_id_taken", message: "\(value) is already the register number of “\(other.displayTitle)”.",
+                if let other = allRequests().first(where: { $0.uid != request.uid && ReferenceNumbering.isTaken(value, among: [$0.registerID]) }) {
+                    throw AssistantToolError(code: "reference_number_taken", message: "\(value) is already the reference number of “\(other.displayTitle)”.",
                                              details: ["request": .string(other.uid.uuidString)])
                 }
-                preview.append(Change(field: "register_id", before: request.registerID, after: value))
-                steps.append { [self] in try workflow.setRegisterID(request, to: value, context: context) }
+                preview.append(Change(field: "reference_number", before: request.registerID, after: value))
+                steps.append { [self] in try workflow.setReferenceNumber(request, to: value, context: context) }
             }
         }
         if arguments.has("filed_date") {

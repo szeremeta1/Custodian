@@ -27,10 +27,9 @@ Assistants can do what you can do.
   and with it the app's iCloud and push entitlements. Release builds that
   carry either are refused.
 - **The hidden records-register and corrections code.** The register
-  sync, the Hub folder, Apply Corrections File…, the R-number chips and
-  sort, and the switch that turned them on are gone. Nothing in a library
-  is removed: the fields they wrote stay in the database, and a request's
-  reference number can still be set by an assistant.
+  sync, the Hub folder, Apply Corrections File… and the switch that turned
+  them on are gone. Nothing in a library is removed: the fields they
+  wrote stay in the database.
 
 **This release changes stored data. Back up first (Settings → Storage &
 Sync → Back Up Now…).** The upgrade is automatic and only adds fields
@@ -38,6 +37,13 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
 
 ### Added
 
+- **Reference numbers.** Every request can carry your own number
+  ("R-042"), separate from the agency's confirmation number. It shows as
+  a chip in the request list and on the tracking card, is edited in the
+  New Request sheet and the inspector, sorts naturally (Sort → Reference
+  No.), is searchable, and is unique. Once your library numbers its
+  requests, new ones take the next number. R-numbers already in a library
+  appear unchanged.
 - **Assistants match the app.** Every button, menu item and setting now
   has an assistant tool that does the same, or a stated reason it's yours
   alone (deleting requests or workspaces, backups, app lock,

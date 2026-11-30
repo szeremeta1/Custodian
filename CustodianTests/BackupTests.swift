@@ -161,7 +161,7 @@ struct BackupTests {
         let target = AppSettings(store: try #require(UserDefaults(suiteName: "BackupTests-\(UUID().uuidString)")))
         snapshot.apply(to: target)
         #expect(target.requesterName == "Pat Example")
-        #expect(target.requestSorter == RequestSorter(key: RequestSorter.default.key, ascending: true))
+        #expect(target.requestSorter == RequestSorter(key: .referenceNumber, ascending: true))
     }
 
     @Test("Backup → inspect → stage → apply round-trips database, attachments, and settings")
