@@ -280,6 +280,22 @@ imported mail not yet filed on a request, which waits in the Inbox. See
 Text in PDFs is read from their text layer; scans and images go through
 on-device text recognition (Vision). Either way the text feeds search.
 
+### Acrobat PDF portfolios
+
+Some agencies send a "PDF portfolio": a file whose only page says *For
+the best experience, open this PDF portfolio in Acrobat X…*, with the real
+documents hidden inside. Custodian unpacks these when you attach or import
+them. The document becomes one ordinary PDF of everything inside, in the
+portfolio's order, with a bookmark for each document (open the sidebar in
+Preview to jump between them). Files inside that aren't documents, such as
+spreadsheets, are added to the same request as files of their own. The
+original portfolio is kept: right-click the document and choose **Show
+Original Portfolio in Finder**.
+
+Portfolios filed before Custodian could do this show a banner at the top
+of Documents. Click **Unpack…** to convert them all; the originals are
+kept the same way.
+
 ## Search and the command palette
 
 ⌘K opens the palette from anywhere: type, use ↑/↓, press Return. The

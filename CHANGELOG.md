@@ -3,6 +3,20 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
+## Unreleased
+
+### Added
+
+- **Acrobat PDF portfolios open everywhere.** A portfolio (the PDF that
+  only says "open this PDF portfolio in Acrobat X") is unpacked when you
+  attach or import it: it becomes one ordinary PDF of the documents
+  inside, in the portfolio's order, with a bookmark for each, and other
+  files inside (spreadsheets, Word files) join the same request. The
+  original is kept beside it (right-click → Show Original Portfolio in
+  Finder). Imports match on the text of the documents inside, not the
+  cover. Documents offers to unpack portfolios already in the library.
+  No schema change.
+
 ## 1.3 (build 8) — 2026-11-30
 
 A Setup Assistant for new libraries, and importing from anywhere.
