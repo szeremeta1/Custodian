@@ -125,12 +125,11 @@ repository or in CI.
 
 ## Troubleshooting
 
-- **Export fails over iCloud or push entitlements.** The Developer ID profile
-  must include the iCloud container `iCloud.aszeremeta.CustodianApp` on team
-  `7WMQ9ZV6V8`. Register the container for the App ID at
-  developer.apple.com (Identifiers → aszeremeta.CustodianApp → iCloud), or,
-  if iCloud sync isn't wanted, remove the iCloud capability from the target
-  in a separate commit.
+- **"The app carries iCloud or push entitlements."** Custodian is local
+  only since 1.3.1 (CloudKit's account-change reset emptied a library on
+  2026-11-30). Remove the iCloud or Push capability that came back into
+  `Custodian.entitlements`; never re-add it. The App Group needs no
+  provisioning profile, so a Developer ID export needs none either.
 - **"SUPublicEDKey … is not the keychain's key."** The keychain holds a
   different key than the one the app trusts. Restore the right key from the
   backup; never "fix" it by changing `SUPublicEDKey` once a release is out.

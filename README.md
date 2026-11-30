@@ -294,9 +294,8 @@ download or feed is refused.
 1. Clone the repository and open `Custodian.xcodeproj` in Xcode 27.
 2. Select the `Custodian` scheme and a "My Mac" destination.
 3. In Signing & Capabilities, choose your own team (the project names the
-   maintainer's). The target still carries the iCloud capability from
-   earlier releases, though the app no longer uses it; without a team that
-   owns `iCloud.aszeremeta.CustodianApp`, remove the capability.
+   maintainer's). The app uses no iCloud or push capability, so no
+   provisioning profile is needed.
 4. Run (⌘R). Development builds never update themselves.
 
 Without a development team, build and test from the command line with
@@ -344,8 +343,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design document.
 - Offline-first: the app contains no analytics or telemetry. Its only
   network use is the software update check (the signed update feed on
   GitHub, fetched by Sparkle's sandboxed downloader; it sends no system
-  profile and nothing about your requests) and the opt-in iCloud sync
-  described below, plus the federal agency directory refresh (Settings →
+  profile and nothing about your requests), plus the federal agency directory refresh (Settings →
   Agencies), a read-only download of FOIA.gov's public agency list that
   runs only when you press Refresh. Turn automatic checks off in Settings and Custodian only
   checks when you ask. Opening an agency's web portal or composing an email
@@ -359,8 +357,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design document.
   Custodian only through a local port on this Mac (no network listener);
   what an assistant does with what it reads is up to that assistant and
   its provider.
-- iCloud sync is opt-in and off by default. Leave it off and Custodian
-  stays purely local.
+- No iCloud sync: the library never leaves the Mac except in backups you
+  make.
 
 ## Testing
 

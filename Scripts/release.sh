@@ -63,6 +63,8 @@ check_release_signatures() {
   [[ ! $entitlements =~ 'get-task-allow' ]] || { print -u2 "The app carries get-task-allow (a development signature)."; exit 1; }
   [[ $entitlements =~ "aszeremeta\.CustodianApp-spks" ]] || { print -u2 "The app lacks Sparkle's installer mach-lookup exception."; exit 1; }
   [[ $entitlements =~ "$team\.aszeremeta\.CustodianApp<" ]] || { print -u2 "The app lacks its App Group; assistants couldn't reach it."; exit 1; }
+  # The library is local only: CloudKit's account-change reset once emptied it (2026-11-30).
+  [[ ! $entitlements =~ 'icloud|aps-environment' ]] || { print -u2 "The app carries iCloud or push entitlements; the library must never sync through CloudKit."; exit 1; }
   local helper=$(codesign -d --entitlements - --xml "$app/Contents/MacOS/custodian-mcp" 2>/dev/null)
   [[ ! $helper =~ 'get-task-allow' ]] || { print -u2 "custodian-mcp carries get-task-allow (a development signature)."; exit 1; }
 }
@@ -104,7 +106,6 @@ if ! $resume; then
 	<key>method</key><string>developer-id</string>
 	<key>teamID</key><string>$team</string>
 	<key>signingStyle</key><string>automatic</string>
-	<key>iCloudContainerEnvironment</key><string>Production</string>
 </dict>
 </plist>
 PLIST

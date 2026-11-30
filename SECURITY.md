@@ -39,8 +39,8 @@ api.data.gov key, kept in the Keychain). Two other things use the network:
 the software update check, which Sparkle's sandboxed downloader service
 makes (it fetches the signed update feed from GitHub, sends no system
 profile, and runs daily only if automatic checks are on in Settings →
-General), and the optional iCloud sync, carried out by the system's
-CloudKit service. Opening an agency portal or composing an email hands off
+General). Custodian has no iCloud sync and no iCloud or push entitlements.
+Opening an agency portal or composing an email hands off
 to the browser or mail app.
 
 **Data at rest.** The library (SwiftData store, attachments, settings) lives
@@ -55,10 +55,10 @@ command are blocked. The lock is an interface gate, not encryption: anyone
 with access to the user account and the container's files can read the
 data without the app.
 
-**iCloud sync.** Off by default. When it is turned on, the library is
-mirrored to the user's private CloudKit database in the container
-`iCloud.aszeremeta.CustodianApp` and is subject to the user's iCloud account
-protections (including Advanced Data Protection, if enabled).
+**No iCloud sync.** Removed in 1.3.1: CloudKit mirroring deletes the local
+library when it decides the iCloud account changed, which emptied a real
+library on 2026-11-30. The app carries no iCloud or push entitlements, and
+`Scripts/release.sh` refuses a build that does.
 
 **Backups.** Settings → Storage & Sync → Back Up Now… writes one zip with
 the database, attachments and settings. The zip is **not encrypted**:
