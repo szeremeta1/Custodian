@@ -29,6 +29,34 @@ nonisolated struct FederalAgencyRecord: Codable, Sendable, Identifiable, Hashabl
     var notes: String
     var source: String
 
+    // Directory v2 (FOIA.gov agency components). Every field below is
+    // optional in the JSON so a v1 file still decodes.
+
+    /// FOIA.gov's component identifier (a UUID string); empty when the
+    /// record wasn't matched to FOIA.gov.
+    var foiaGovID: String = ""
+    /// The component's request form on FOIA.gov, when FOIA.gov can file
+    /// to it; empty when the agency takes requests only elsewhere.
+    var foiaGovRequestURL: String = ""
+    /// True when the agency accepts no mail or email (DHS since 2026).
+    var portalOnly: Bool = false
+    /// FOIA Public Liaison: name, phone and email in one line.
+    var publicLiaison: String = ""
+    var readingRoomURL: String = ""
+    /// Where administrative appeals go, when that differs from intake.
+    var appealContact: String = ""
+    /// The appeal window the agency's regulation grants, in days, when
+    /// it says more than the statutory 90; nil means the 90-day floor.
+    var appealWindowDays: Int?
+    /// The agency's FOIA regulations, e.g. "28 C.F.R. Part 16".
+    var regulationCitation: String = ""
+    /// Median days to process, from the agency's latest annual report.
+    var medianDaysSimple: Double?
+    var medianDaysComplex: Double?
+    var medianDaysExpedited: Double?
+    /// Fiscal year the medians describe.
+    var processingDataYear: String = ""
+
     /// Component names are NOT unique across departments — four departments
     /// call their FOIA office "Office of the Secretary" — so identity must
     /// include the parent.
@@ -41,6 +69,76 @@ nonisolated struct FederalAgencyRecord: Codable, Sendable, Identifiable, Hashabl
     /// "FBI · U.S. Department of Justice" — list row subtitle.
     var subtitle: String {
         parentOrganization.isEmpty ? "Independent agency" : parentOrganization
+    }
+
+    var foiaGovURL: URL? { WebAddress.url(from: foiaGovRequestURL) }
+
+    init(
+        name: String,
+        abbreviation: String = "",
+        parentOrganization: String = "",
+        submissionEmail: String = "",
+        portalURL: String = "",
+        website: String = "",
+        phone: String = "",
+        fax: String = "",
+        mailingAddress: String = "",
+        preferredSubmissionMethod: String = SubmissionMethod.portal.rawValue,
+        notes: String = "",
+        source: String = ""
+    ) {
+        self.name = name
+        self.abbreviation = abbreviation
+        self.parentOrganization = parentOrganization
+        self.submissionEmail = submissionEmail
+        self.portalURL = portalURL
+        self.website = website
+        self.phone = phone
+        self.fax = fax
+        self.mailingAddress = mailingAddress
+        self.preferredSubmissionMethod = preferredSubmissionMethod
+        self.notes = notes
+        self.source = source
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, abbreviation, parentOrganization, submissionEmail, portalURL
+        case website, phone, fax, mailingAddress, preferredSubmissionMethod
+        case notes, source, foiaGovID, foiaGovRequestURL, portalOnly
+        case publicLiaison, readingRoomURL, appealContact, appealWindowDays
+        case regulationCitation, medianDaysSimple, medianDaysComplex
+        case medianDaysExpedited, processingDataYear
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func text(_ key: CodingKeys) throws -> String {
+            try c.decodeIfPresent(String.self, forKey: key) ?? ""
+        }
+        name = try c.decode(String.self, forKey: .name)
+        abbreviation = try text(.abbreviation)
+        parentOrganization = try text(.parentOrganization)
+        submissionEmail = try text(.submissionEmail)
+        portalURL = try text(.portalURL)
+        website = try text(.website)
+        phone = try text(.phone)
+        fax = try text(.fax)
+        mailingAddress = try text(.mailingAddress)
+        preferredSubmissionMethod = try text(.preferredSubmissionMethod)
+        notes = try text(.notes)
+        source = try text(.source)
+        foiaGovID = try text(.foiaGovID)
+        foiaGovRequestURL = try text(.foiaGovRequestURL)
+        portalOnly = try c.decodeIfPresent(Bool.self, forKey: .portalOnly) ?? false
+        publicLiaison = try text(.publicLiaison)
+        readingRoomURL = try text(.readingRoomURL)
+        appealContact = try text(.appealContact)
+        appealWindowDays = try c.decodeIfPresent(Int.self, forKey: .appealWindowDays)
+        regulationCitation = try text(.regulationCitation)
+        medianDaysSimple = try c.decodeIfPresent(Double.self, forKey: .medianDaysSimple)
+        medianDaysComplex = try c.decodeIfPresent(Double.self, forKey: .medianDaysComplex)
+        medianDaysExpedited = try c.decodeIfPresent(Double.self, forKey: .medianDaysExpedited)
+        processingDataYear = try text(.processingDataYear)
     }
 }
 
