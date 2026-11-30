@@ -24,199 +24,204 @@
 
 ## Overview
 
-Custodian is a native macOS application for managing public records requests
-under the New Jersey Open Public Records Act (OPRA) and the federal Freedom
-of Information Act (FOIA). It is architected so further jurisdictions
-(PA RTKL, NY FOIL, …) are additions, not rewrites.
-
-It is offline-first, sandboxed, and built entirely on Apple frameworks:
-SwiftUI, SwiftData, Swift Charts, Vision, PDFKit, UserNotifications, and
-LocalAuthentication. The one third-party dependency is
-[Sparkle](https://sparkle-project.org), for software updates.
-
-Custodian is free software under the GNU General Public License, version 3
-or later.
+Custodian is a native macOS app for filing and tracking public records
+requests. It knows the federal Freedom of Information Act (FOIA) and the
+public-records law of every state and the District of Columbia, starting
+with New Jersey's Open Public Records Act (OPRA), where it goes deepest.
+Each law is a provider in a law engine, so a new jurisdiction is an
+addition, not a rewrite.
 
 Custodian tracks each request from draft to resolution, computes the
 statutory clock for the governing law, drafts the letters, files the
 responses and correspondence, and shows the whole practice at a glance.
 
+It is offline-first, sandboxed, and built on Apple frameworks: SwiftUI,
+SwiftData, Swift Charts, Vision, PDFKit, UserNotifications, App Intents
+and LocalAuthentication. The one third-party dependency is
+[Sparkle](https://sparkle-project.org), for software updates. Custodian is
+free software under the GNU General Public License, version 3 or later.
+
+This README describes `main`. The [latest release](https://github.com/szeremeta1/Custodian/releases/latest)
+can trail it; [CHANGELOG.md](CHANGELOG.md) marks what isn't released yet.
+
 ## Features
 
-### Requests & deadlines
+### Requests and deadlines
 
-- **Requests** — full lifecycle tracking: draft → submitted → acknowledged →
-  extension → response → resolution (completed, no responsive records,
-  denied, withdrawn) → appealed/litigation, with a configurable status
-  catalog and an automatic chronological timeline that stays correctly
-  ordered even for backdated, historical requests.
-- **Deadline engine** — OPRA's seven-business-day clock computed with New
-  Jersey's legal holiday calendar (including NJ's third-Friday Juneteenth and
-  weekend observation shifts), extension and manual-override support,
-  overdue highlighting, countdowns, and scheduled macOS notifications.
-- **OPRA 2024 reform (P.L. 2024, c. 16)** — the statutory extension tracks
-  are first-class: 14 business days for redaction, 21 for records in
-  storage, 14 for commercial requests, each computed from the submission
-  date on the NJ calendar. The extension sheet records when the custodian's
-  notice arrived; notice after the original seven-day window is flagged on
-  the timeline and in the inspector as deemed-denial evidence. The request
-  editor lints drafts against the new specificity rules — correspondence
-  requests (named people/titles + subject + discrete time period), camera
-  footage (specific incident or date and window), the anonymous-request
-  appeal tradeoff, and commercial certification — before they go out.
-- **Correspondence tripwire** — filing an .eml (or OCR finishing on a
-  scanned letter) scans incoming mail for "still interested" checks,
-  scope-narrowing demands, and administrative-closure threats. A hit logs
-  a flagged timeline event, fires an immediate notification, and a seeded
-  Still-Interested Response template (objecting to sub-30-working-day
-  windows and demanding an estimated completion date) answers it.
-- **Exemption ledger** — record each exemption an agency cites (curated
-  catalogs for OPRA and FOIA (b)(1)–(b)(9), free-form for the rest) on the
-  request; claims link automatically to the appeal that challenges them
-  and settle when the decision is recorded. The dashboard rolls up how
-  often each exemption is cited and your personal win rate challenging it.
-- **Appeals** — challenge a denial in either OPRA venue: the Government
-  Records Council (no fixed window) or the Superior Court of New Jersey
-  (45-day limitations period under *Mason v. Hoboken*, tracked as a
-  calendar-day filing countdown in the list, detail card, Up Next, and
-  notifications). Draft the GRC denial-of-access complaint from a seeded
-  template, mark the appeal filed with its docket number, record the
-  decision, and move the request forward — every step on the timeline.
-- **Generator** — turns templates into finished request letters and
-  certifications (standard OPRA letter, commercial-use certification,
-  criminal-conviction certification under N.J.S.A. 47:1A-2.2, follow-up),
-  with live preview, PDF export, email hand-off, and filing back onto the
-  request.
-- **Fee-waiver assistant** — the FOIA fee-waiver template walks the DOJ
-  six-factor public-interest test point by point, and a Special Service
-  Charge Challenge template demands the written itemization that the 2024
-  presumption of reasonableness cannot survive without.
-- **Email** — compose through Apple Mail, Outlook, or the system default;
-  file correspondence by dragging `.eml` messages onto a request.
-- **Agencies & contacts** — reusable directory of custodians, municipalities,
-  and counties, with separate phone and fax lines (fax remains a first-class
-  OPRA submission channel).
-- **Search** — ⌘K command palette and a full Search section covering
-  requests, agencies, contacts, attachments (including OCR text), emails,
-  notes, and templates, with structured filters.
-- **Keyboard** — ⌘N new request, ⌘K search everything, ⌘1–⌘9 for the
-  sidebar sections, Delete and Space where you'd expect them; the full
-  list is in the [user guide](Docs/USER-GUIDE.md#keyboard-shortcuts).
-- **Apple Intelligence** — on-device, free, private (nothing leaves the
-  Mac), and automatically hidden on Macs without it: autofill request
-  fields from a plain-English description, draft follow-ups for overdue
-  requests, refine generated letters, and auto-map spreadsheet columns
-  during import. Every AI affordance is marked with the `sparkles` symbol.
+- **Requests.** The whole lifecycle: draft, submitted, acknowledged,
+  extension, response, resolution (completed, no responsive records,
+  denied, withdrawn, closed), appealed and litigation, with a status
+  catalog you can rename, recolor and extend, and a timeline that stays in
+  date order even for requests you log after the fact.
+- **Deadline engine.** Every law's response clock, in business, working or
+  calendar days on that jurisdiction's own holiday calendar, with
+  extensions, manual overrides, overdue highlighting, countdowns and macOS
+  notifications. Overdue, due this week and days late come from one
+  service, so the dashboard, the list, Reports and notifications always
+  agree.
+- **Stopping and correcting the clock.** **Record Tolling…** when an agency
+  stops the clock on grounds its law allows (FOIA, Virginia and a few
+  other states); **Stop Clock…** and
+  **Restart Clock…** for any law (the days stopped move the due date out);
+  **Correct Filed Date…** and **Set Received Date…** when the clock should
+  run from a different day; **Record Reply…** for acknowledgements, fee
+  notices and other interim replies.
+- **OPRA as amended by P.L. 2024, c. 16.** The statutory extension tracks
+  (14 business days for a commercial or Daniel's Law request, up to 21
+  business days from the notice for records in storage), with notice that
+  arrives after the original seven business days flagged as deemed-denial
+  evidence. The request editor checks drafts against the 2024 specificity
+  rules (correspondence and text-message requests, camera footage, the
+  anonymous-request appeal tradeoff, commercial certification) before they
+  go out.
+- **Draft checks for every law.** Each provider lints the draft in the
+  request editor: a named agency, a described record, overbreadth, date
+  ranges, and the law's own rules, such as residency where only citizens
+  may ask.
+- **Correspondence tripwire.** Filing an `.eml` (or text recognition
+  finishing on a scanned letter) scans incoming mail for "still
+  interested" checks, demands to narrow the request and threats of
+  administrative closure. A hit logs a flagged timeline event, notifies
+  you, and a seeded Still-Interested Response template answers it.
+- **Exemption ledger.** Record each exemption an agency cites (catalogs
+  for every law, plus free-form entries); claims link to the appeal that
+  challenges them and settle when the decision is recorded. The dashboard
+  shows how often each exemption is cited and how often you beat it.
+- **Appeals.** Every law's appeal venues with their filing windows: for
+  OPRA, the Government Records Council and the Superior Court (both 45
+  days); for FOIA, the agency appeal, OGIS mediation and district court.
+  Draft the GRC complaint or FOIA appeal from a template, mark it filed
+  with its docket number, record the decision, and go on to the next venue
+  without losing the first.
+- **Archive.** Hide a request without deleting it (⌃⌘A). It leaves every
+  list, figure, chart, report and reminder, and comes back unchanged.
+- **Official links.** The request inspector links each law's statute,
+  portals, forms, guidance and appeal bodies.
 
-### Law engine (OPRA / FOIA)
+### Law engine
 
-Everything jurisdiction-specific (deadlines, terminology, validation rules,
-forms, appeal venues and guidance) lives in `PublicRecordsLaw` providers.
-Two ship today: NJ OPRA and federal FOIA. OPRA and FOIA requests live side
-by side — per workspace, per agency, per request — with the right clock,
-letters, and appeal routes for each.
+Everything jurisdiction-specific (deadlines, holiday calendars,
+terminology, extension tracks, tolling, appeal venues, exemption catalogs,
+practice notes and draft checks) lives in `PublicRecordsLaw` providers.
+Requests under different laws live side by side, per workspace, agency or
+request, each with the right clock.
 
 | | NJ OPRA | Federal FOIA |
 | --- | --- | --- |
-| Response clock | 7 business days, NJ legal holiday calendar | 20 working days, OPM federal holiday calendar |
-| Juneteenth | Third Friday in June | June 19 |
-| Extension | 2024 statutory tracks: 14 business days (redaction), 21 (storage), 14 (commercial) | One-time 10-working-day "unusual circumstances" extension, via the existing extension flow |
-| Appeal venues | Government Records Council (no fixed window); Superior Court (45-day limitations period) | Agency administrative appeal (90-day statutory floor); OGIS mediation; federal district court (no fixed deadline) |
-| Exemption catalog | OPRA categories | (b)(1)–(b)(9) |
+| Response clock | 7 business days, NJ State holiday calendar | 20 working days, federal holiday calendar |
+| Extension | 14 business days (commercial, Daniel's Law); up to 21 business days from the notice (records in storage) | 10 working days for unusual circumstances; tolling for a request for information or a fee question |
+| Appeal venues | Government Records Council and Superior Court, each 45 days | Agency appeal (Custodian counts 90 calendar days from the letter, and shows the agency's own rule when the directory has it); OGIS mediation; district court |
+| Exemption catalog | OPRA's categories, including those added in 2024 | (b)(1)–(b)(9) |
 
-- **Federal FOIA** — requester fee categories with statutory letter
-  language, expedited-processing requests with certified justification, a
-  "Referred to Another Agency" status for inter-agency referrals, and
-  appeal venues whose notes explain the unsettled 6-year analogy for
-  district court rather than pretending precision. Research brief with
-  sources: [Docs/FOIA.md](Docs/FOIA.md).
-- **Federal agency directory** — all 409 federal FOIA offices from
-  FOIA.gov's agency list, bundled as data and imported only through an
-  explicit "Add Federal Agencies…" browser: intake email and address,
-  portal or FOIA.gov request form, public liaison, median processing days
-  and, for 319, the agency's own appeal window and office from its FOIA
-  regulations. Each record cites its source and retrieval date;
-  portal-only intake (all of DHS since January 2026) is flagged. An
-  opt-in **Refresh from FOIA.gov** in Settings updates it. Picking a
-  federal agency automatically makes the request a FOIA request.
-- **Filing Helper** — each answer FOIA.gov and agency portals ask for,
-  with its own Copy button, plus buttons that open the agency's FOIA.gov
-  form, its portal or a new email. Nothing is submitted for you.
+**Every state and DC.** Fifty states and the District of Columbia have
+their own provider; a law with two clocks is listed twice (Alaska, Idaho,
+Minnesota and Montana). Where a law sets no fixed deadline ("promptly",
+"a reasonable time"), Custodian says so rather than invent one. Each has a sourced research brief in
+[Docs/Jurisdictions](Docs/Jurisdictions), with anything not confirmed from
+a primary source marked unverified, and the full table is in
+[Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 
-### Documents & OCR
+- **Federal FOIA.** Fee categories with statutory letter language,
+  expedited processing with a certified justification, a Referred to
+  Another Agency status, fee limits when an agency misses its deadline,
+  and appeal notes that say where the law is unsettled. Research brief:
+  [Docs/FOIA.md](Docs/FOIA.md).
+- **Federal agency directory.** 409 federal FOIA offices from FOIA.gov's
+  agency list, bundled with the app and added only through **Add Federal
+  Agencies…**: intake email and address, portal or FOIA.gov request form,
+  public liaison, median processing days and, for 319 of them, the
+  agency's own appeal window and office. Portal-only intake is flagged. An
+  opt-in **Refresh from FOIA.gov** in Settings → Agencies updates it.
+  Picking a federal agency makes the request a FOIA request.
+- **Filing Helper.** Each answer FOIA.gov and agency portals ask for, with
+  its own Copy button, and buttons that open the agency's FOIA.gov form,
+  its portal or a new email. Nothing is submitted for you.
 
-- **Documents** — a visual library of every document obtained through
-  requests: real Quick Look thumbnails, workspace and kind filters,
-  space-bar preview, and a context-menu jump back to the owning request.
-  Emails stay with their request's correspondence.
-- **Attachments** — copy-in or reference-in-place storage, Quick Look,
-  drag & drop, and automatic text extraction (PDFKit text layers + Vision
-  OCR for scans) feeding universal search.
+### Letters
 
-### Dashboard & reports
+- **Generator.** Turns templates into finished letters with a live
+  preview, PDF export, email hand-off and filing back onto the request.
+  Ten built-in templates: the OPRA request, the commercial-use and
+  criminal-conviction certifications, an OPRA follow-up, the GRC
+  complaint, a Special Service Charge challenge, and the FOIA request,
+  administrative appeal, fee-waiver request (walking DOJ's six factors)
+  and Still-Interested response. Write your own, with `{{TOKEN}}`
+  placeholders, for any other law.
+- **Email.** Compose through Apple Mail, Outlook or your default mail
+  app; file correspondence by dragging `.eml` messages onto a request.
 
-- **Dashboard** — open/due/overdue counts, response-time, denial and appeal
-  rates, fees paid, monthly volume, and top agencies in native Swift Charts,
-  with a status legend, hover-to-inspect charts, and per-metric detail
-  captions (median response, outstanding fees, outcome mix).
-- **Reports** — summary, by-agency, fee-ledger, and monthly reports, each
-  exportable as CSV and PDF; the summary report also exports Excel-CSV,
-  JSON, and Markdown.
+### Documents
 
-### Workspaces
+- **Documents.** Every document obtained through your requests, with
+  Quick Look thumbnails, workspace and kind filters, space-bar preview and
+  a review tray (Needs Review, Inbox, Imported Today) for imported files.
+- **Attachments.** Copied in or linked where they are, with drag and drop
+  and text extraction (PDF text layers, Vision for scans) feeding search.
+- **Acrobat PDF portfolios.** A PDF that only says "open this portfolio in
+  Acrobat" is unpacked into one ordinary PDF of the documents inside, with
+  a bookmark for each; the original is kept beside it.
 
-- **Workspaces** — organize requests into matters (police incident,
-  litigation, municipal requests, …) with instant switching from the
-  sidebar; requests can be moved between workspaces at any stage. Each
-  workspace has a default governing law.
+### Getting started and importing
 
-### Import & backup
+- **Setup Assistant.** Seven short, skippable steps on a new library, or
+  **Explore with Sample Data** to try Custodian on invented requests that
+  you remove in one click.
+- **Import** (File → Import…, ⇧⌘I, a drop on the window or Dock icon,
+  Open With, or the Shortcuts action **Import into Custodian**).
+  Spreadsheets (CSV, TSV, Excel, JSON, pasted tables) with recognised
+  columns, translated status wording, agencies matched across spellings
+  and a dry run before anything is written. Files, folders, zip archives
+  and saved mail, each filed on the request it belongs to with the reason
+  shown. Importing the same thing twice makes no duplicates, and **File →
+  Import History** reverts any import.
+- **Export.** File → Export Requests… (⇧⌘E) writes CSV, Excel-flavored
+  CSV, JSON or Markdown, for everything or one workspace, and reads back
+  in.
 
-- **Import** — CSV and JSON with a column-mapping UI, auto-guessed (or
-  AI-suggested) mappings, and full historical fidelity: submitted, due,
-  and completed dates, fees paid, and statuses all land with correctly
-  backdated timelines and parseable statistics.
-- **Backup & restore** — Settings → Storage & Sync backs the whole library
-  (database, attachments, settings) up into a single zip, and restores from
-  one: the restore is staged, applied on relaunch before the store opens,
-  and the replaced data is kept in a PreRestore safety folder. Hand-made
-  copies of the container restore the same way.
-- **iCloud sync** — the iCloud capability is live: the app signs with
-  CloudKit entitlements for the container `iCloud.aszeremeta.CustodianApp`,
-  and the schema is fully CloudKit-compatible (all relationships optional,
-  defaults everywhere, no unique constraints). Flip **Settings → Storage &
-  Sync → Sync with iCloud** and relaunch to enable mirroring; leave it off
-  and Custodian stays purely local. If CloudKit is ever unavailable (no
-  account signed in, network issues at first setup), the app logs the
-  downgrade and opens the local store — sync is strictly additive.
+### Dashboard, reports and workspaces
 
-### Security & app lock
+- **Dashboard.** Up Next, open, due and overdue counts, response times,
+  denial and appeal rates, fees, monthly volume, status mix, top agencies
+  and exemptions cited, in Swift Charts you can hover.
+- **Reports.** Request Summary, By Agency, Fee Ledger and Monthly
+  Activity, each as CSV and PDF, for all workspaces, one, or none.
+- **Workspaces.** Group requests by matter (an incident, a lawsuit, a
+  town), each with its own default law; drag requests between them.
 
-- Sandboxed container and hardened runtime, with FileVault for data at
-  rest, plus an app lock gated by Touch ID / account password.
+### Mac conventions
+
+- One window in three columns with an inspector, menu commands for every
+  request action, ⌘1–⌘9 for the sidebar, ⌘K to search everything,
+  right-click menus, multi-select, drag and drop, Undo and Redo, Quick
+  Look on Space, and state restored on relaunch. Every shortcut is listed
+  in the [user guide](Docs/USER-GUIDE.md#keyboard-shortcuts).
+- **Apple Intelligence**, on Macs that have it: autofill a request from a
+  plain-English description, draft follow-ups, refine letters and suggest
+  import columns. On-device, free and private; hidden elsewhere. Every AI
+  control carries the `sparkles` symbol.
 
 ### AI assistants (MCP)
 
-- **Assistants** — Claude, Codex and any other MCP client can read your
-  requests, deadlines, agencies and documents, and (if you allow it)
-  record responses, fees, extensions, notes and status changes. Off by
-  default and read only until you choose otherwise; optionally limited to
-  chosen workspaces, or with every change waiting for your approval.
-  Window → Assistant Activity logs every call with one-click Undo.
-  Custodian never sends, files or pays anything. See
-  [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md).
+Claude, Codex and any other assistant that speaks the Model Context
+Protocol can read your requests, deadlines, agencies and documents and,
+if you allow it, do what you can do in the app: record responses, fees,
+replies and extensions, file documents (up to 200 MB each), start
+appeals, import, and keep agencies and templates. Off by default, read
+only until you choose otherwise, optionally limited to chosen workspaces
+or to changes you approve one by one. **Window → Assistant Activity**
+logs every call with Undo. Assistants never send, file, pay or delete a
+request or workspace. See [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md), and
+[Docs/MCP-PARITY.md](Docs/MCP-PARITY.md) for the action-by-action list.
 
-### Import and export
+### Backup and security
 
-- **File → Import Requests from CSV…** reads a spreadsheet saved as CSV
-  (or a JSON file), guesses which column is the title, agency, filed date,
-  due date, status, confirmation number and notes, shows how many requests
-  are new, and imports them with a backdated timeline. Importing the same
-  file again never makes duplicates: a row is skipped when its confirmation
-  number, or its title with the same agency and filed date, is already in
-  Custodian.
-- **File → Export Requests…** writes CSV (plain or Excel-flavored), JSON or
-  Markdown, for everything or one workspace.
+- **Backup and restore.** Settings → Storage & Sync → **Back Up Now…**
+  saves the whole library (database, attachments, settings) as one zip;
+  **Restore from Backup…** stages it, applies it on the next launch
+  before the library opens, and keeps the replaced data in a
+  `PreRestore` folder.
+- **App lock.** Touch ID or your account password, on top of the sandbox
+  and FileVault.
 
 ## Screenshots
 
@@ -265,6 +270,16 @@ inspector.
 text recognition feeding search.
 
 </td>
+    <td width="50%">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Docs/Screenshots/import-review-dark.png">
+  <img alt="The import review: what a spreadsheet will add, update or skip before anything is written" src="Docs/Screenshots/import-review.png">
+</picture>
+
+**Import** — a dry run of every row before anything is written.
+
+</td>
   </tr>
 </table>
 
@@ -275,7 +290,7 @@ To regenerate them, run `Scripts/capture-screenshots.sh` (see
 
 - macOS 15 or later (deployment target 15.0)
 - Apple Intelligence features need a Mac and macOS version that support the
-  FoundationModels framework (macOS 26+); they are hidden elsewhere
+  FoundationModels framework (macOS 26 or later); they are hidden elsewhere
 - Xcode 27 to build (Swift 6 language mode, default MainActor isolation)
 
 ## Install
@@ -287,7 +302,7 @@ and drag Custodian to Applications.
 **Updates.** Custodian updates itself through Sparkle. **Settings → General →
 Software Update** chooses between checking automatically (daily) and
 checking only when you choose **Custodian → Check for Updates…**, and
-whether a found update installs on its own. Every update is signed twice:
+whether a found update installs on its own. Every update is signed twice,
 with the project's Developer ID (and notarized by Apple) and with its
 EdDSA update key, and the update feed itself is signed, so a tampered
 download or feed is refused.
@@ -297,9 +312,7 @@ download or feed is refused.
 1. Clone the repository and open `Custodian.xcodeproj` in Xcode 27.
 2. Select the `Custodian` scheme and a "My Mac" destination.
 3. In Signing & Capabilities, choose your own team (the project names the
-   maintainer's). The iCloud capability needs a team that owns the container
-   `iCloud.aszeremeta.CustodianApp`; without it, remove the iCloud capability
-   or change the container identifier, and leave iCloud sync off.
+   maintainer's). The App Group is team-prefixed, so it follows your team.
 4. Run (⌘R). Development builds never update themselves.
 
 Without a development team, build and test from the command line with
@@ -308,20 +321,25 @@ ad-hoc signing (the exact command is in
 with `-demoData` open an in-memory library of invented records instead of
 yours.
 
-**First launch.** The app seeds the fifteen built-in statuses, ten
-templates (six for OPRA, four for FOIA), and a starter workspace. Set your requester identity in
-**Settings → General** so generated letters fill in automatically.
+**First launch.** On an empty library the Setup Assistant opens: your name
+and address for letters, the law you usually file under, storage,
+workspaces, bringing in what you have, and reminders. Custodian also seeds
+the fifteen built-in statuses, the ten built-in templates and a starter
+workspace.
 
 ## Documentation
 
 | Document | What it covers |
 | --- | --- |
-| [Docs/USER-GUIDE.md](Docs/USER-GUIDE.md) | Every screen, the request lifecycle, appeals, settings, keyboard shortcuts |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, engines, data model, services, and the reasons behind them |
+| [Docs/USER-GUIDE.md](Docs/USER-GUIDE.md) | Every screen, the request lifecycle, appeals, import, settings, keyboard shortcuts |
 | [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md) | Connecting Claude, Codex and other AI assistants; what they can do; Activity and Undo |
-| [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md) | Adding a public-records law as a provider |
+| [Docs/MCP-PARITY.md](Docs/MCP-PARITY.md) | Every app action and the assistant tool that does the same (generated) |
+| [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md) | Every law Custodian ships, and how to add one |
+| [Docs/Jurisdictions/](Docs/Jurisdictions) | The sourced research brief behind each state's provider |
 | [Docs/FOIA.md](Docs/FOIA.md) | The sourced research brief behind the federal FOIA provider |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, engines, data model, services, and the reasons behind them |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Building, testing, the demo library, commit and schema conventions |
+| [Docs/RELEASING.md](Docs/RELEASING.md) | How a release is built, signed, notarized and published |
 | [SECURITY.md](SECURITY.md) | Reporting problems; what the app protects and what it doesn't |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, by version |
 | [Branding/BRAND.md](Branding/BRAND.md) | Icon, logo kit, palette, typography |
@@ -334,43 +352,43 @@ services, over two pure engines (law and deadline), over a versioned
 SwiftData schema. Views never mutate lifecycle state directly and never
 compute deadlines; `RequestWorkflowService` is the only writer for
 lifecycle transitions, and every transition appends a timeline event.
-Swift 6 with default MainActor isolation; concurrency is opt-in through
-actors (`AttachmentStore`, `VisionOCRProvider`, `BackupService`).
-
-The AI, OCR, and generation features sit behind protocol seams
-(`RequestIntelligenceProviding`, `OCRProviding`, `DocumentComposing`).
+Every import goes through one `ImportEngine`, and AI assistants reach the
+app through a small helper and a local port, never the store. Swift 6
+with default MainActor isolation; concurrency is opt-in through actors.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the design document.
 
-## Data & privacy
+## Data and privacy
 
-- Offline-first: the app contains no analytics or telemetry. Its only
-  network use is the software update check (the signed update feed on
-  GitHub, fetched by Sparkle's sandboxed downloader; it sends no system
-  profile and nothing about your requests) and the opt-in iCloud sync
-  described below, plus the federal agency directory refresh (Settings →
-  Agencies), a read-only download of FOIA.gov's public agency list that
-  runs only when you press Refresh. Turn automatic checks off in Settings and Custodian only
-  checks when you ask. Opening an agency's web portal or composing an email
-  hands off to your browser or mail app.
-- Sandboxed container with the hardened runtime; file access is limited to
-  what you choose.
-- Data at rest is protected by the app container and FileVault, with an
-  optional app lock (Touch ID / account password).
+- **Offline-first.** No analytics, telemetry or crash reporting. Custodian
+  goes online for two things only:
+  - **Software updates.** Sparkle's sandboxed downloader fetches the
+    signed update feed from GitHub, daily if automatic checks are on in
+    Settings → General, otherwise only when you choose Check for Updates….
+    It sends no system profile and nothing about your requests.
+  - **Refresh from FOIA.gov** (Settings → Agencies), a read-only download
+    of FOIA.gov's public agency list that runs only when you press it and
+    sends nothing but an API key.
+- Opening an agency's web portal or composing an email hands off to your
+  browser or mail app.
+- **Sandboxed** with the hardened runtime; file access is limited to what
+  you choose.
+- Your library stays on this Mac, in the app's container, protected by
+  FileVault and the optional app lock.
 - Apple Intelligence runs on-device; nothing leaves the Mac.
 - AI assistants are off by default. When you turn them on, they reach
   Custodian only through a local port on this Mac (no network listener);
   what an assistant does with what it reads is up to that assistant and
   its provider.
-- iCloud sync is opt-in and off by default. Leave it off and Custodian
-  stays purely local.
 
 ## Testing
 
-Tests use Swift Testing and cover the engines, parsing, seeding,
-migrations, backup and restore, the register sync, dashboard and report
-metrics, search, and the workflow service against in-memory stores. Under
-XCTest the app opens an empty in-memory library, never a real one.
+Tests use Swift Testing and cover the deadline and law engines (every
+provider's clock, calendar, tiers and draft checks), parsing, import and
+export, seeding, on-disk migrations, backup and restore, dashboard and
+report metrics, search, the workflow service, PDF portfolios, the federal
+directory, and every assistant tool and gate, against in-memory stores.
+Under XCTest the app opens an empty in-memory library, never a real one.
 
 ```
 xcodebuild -project Custodian.xcodeproj -scheme Custodian -destination 'platform=macOS' test
@@ -384,21 +402,17 @@ xcodebuild -project Custodian.xcodeproj -scheme Custodian -destination 'platform
   PRODUCT_BUNDLE_IDENTIFIER=org.example.custodian-ci CODE_SIGN_IDENTITY=- test
 ```
 
-The suite has 261 tests in 61 suites, all passing with Xcode 27 on macOS 27
-(`grep -r "@Test" CustodianTests | wc -l` counts the declarations).
+The suite has TEST_COUNT, all passing with Xcode 27 on macOS 27.
 
 ## Roadmap
 
-Drawn from the design documents; none of these is scheduled.
+Ideas, none of them scheduled.
 
-- Additional jurisdictions (PA RTKL, NY FOIL), each one conforming
-  `PublicRecordsLaw` type plus seed data.
+- Built-in letter templates for the state laws.
+- Outlook `.msg` import, and a Share extension for Finder and Mail.
 - Multi-window support: one `AppState` per window over one shared
   environment.
-- Smarter implementations behind the existing seams (OCR, document
-  composition), and cloud model providers on the generic `AIProvider`
-  transport.
-- An inverted search index, if the corpus outgrows in-memory scanning.
+- An inverted search index, if libraries outgrow in-memory scanning.
 - Application-level encryption at rest, if a requirement demands it
   (`PersistenceController` is the seam).
 
@@ -407,35 +421,38 @@ Drawn from the design documents; none of these is scheduled.
 ```
 Custodian/
 ├── Custodian/                  App target
-│   ├── App/                    CustodianApp · AppEnvironment · AppState · AppCommands
+│   ├── App/                    CustodianApp · AppEnvironment · AppState · AppCommands ·
+│   │                           SidebarDestinations · NavigationRestoration · ImportIntent
 │   ├── Core/
-│   │   ├── LawEngine/          PublicRecordsLaw · NewJerseyOPRA · FederalFOIA · LawRegistry
-│   │   ├── DeadlineEngine/     BusinessDayCalculator · DeadlineEngine · holiday providers · FollowUpPolicy
-│   │   ├── Models/             SwiftData schema (V1–V4) and @Model types
-│   │   ├── Persistence/        PersistenceController · SeedService · preview data · DemoLibrary (DEBUG)
-│   │   ├── Services/           Workflow · DeadlineAgenda · Attachments · SecurityScopedAccess · OCR ·
-│   │   │                       Notifications · Email · Export · Import · Search · Backup · Generator ·
-│   │   │                       PDF · Tripwire · AppLock · AI · Register (RecordsRegister, RegisterSyncService)
+│   │   ├── LawEngine/          PublicRecordsLaw · LawRegistry · NewJerseyOPRA · FederalFOIA ·
+│   │   │                       Northeast/ · States/ (the South) · Midwest/ · West/
+│   │   ├── DeadlineEngine/     BusinessDayCalculator · DeadlineEngine · tolling · holiday
+│   │   │                       providers · Northeast/ · Midwest/ · West/ · FollowUpPolicy
+│   │   ├── Models/             SwiftData schema (V1–V7) and @Model types
+│   │   ├── Persistence/        PersistenceController · SeedService · DemoLibrary (DEBUG)
+│   │   ├── Services/           Workflow · DeadlineAgenda · Attachments · OCR · PDF portfolios ·
+│   │   │                       Notifications · Email · Export · Search · Backup · Generator ·
+│   │   │                       Federal directory · Filing Helper · Updates · AI ·
+│   │   │                       Import/ (ImportEngine) · Assistants/ (MCP)
 │   │   └── Utilities/          CSV · ColorHex · Formatters · MoneyInput · WebAddress
-│   ├── Features/               SwiftUI views by feature (Requests, Documents, Dashboard, Search,
-│   │                           Reports, ImportExport, Agencies, Contacts, Templates, Forms,
-│   │                           Generator, Workspaces, Settings, Security, Root, Shared)
+│   ├── Features/               SwiftUI views by feature (Root, Requests, Documents, Dashboard,
+│   │                           Search, Reports, Import, ImportExport, Setup, Assistants,
+│   │                           Agencies, Contacts, Templates, Forms, Generator, Workspaces,
+│   │                           Settings, Security, Shared)
 │   ├── Resources/              FederalAgencies.json (409 federal FOIA offices from FOIA.gov)
 │   └── Assets.xcassets/        App icon, accent color
+├── CustodianAssistantBridge/   custodian-mcp, the helper assistants start
+├── Shared/                     The wire format shared by the app and the helper
 ├── CustodianTests/             Swift Testing suites
 ├── Custodian.xcodeproj/
-├── Custodian.entitlements
 ├── Branding/                   Icon, header, logo kit, banner, palette, BRAND.md, render scripts
-├── Docs/                       USER-GUIDE · JURISDICTIONS · RELEASING · FOIA research brief ·
-│                               releases/ (release notes) · Screenshots/
+├── Docs/                       USER-GUIDE · ASSISTANTS · MCP-PARITY · JURISDICTIONS ·
+│                               Jurisdictions/ · FOIA · RELEASING · releases/ · Screenshots/
 ├── Scripts/                    release.sh · publish.sh · sparkle-key.sh · capture-screenshots.sh ·
-│                               window-id.swift
+│                               mcp-parity-doc.py · federal-directory/
 ├── .github/                    Issue and PR templates · Tests workflow (manual)
-├── ARCHITECTURE.md
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-├── SECURITY.md
-└── README.md
+├── ARCHITECTURE.md · CHANGELOG.md · CONTRIBUTING.md · SECURITY.md
+└── LICENSE · THIRD-PARTY-NOTICES.md
 ```
 
 ## Branding
@@ -465,7 +482,3 @@ tracking requests, not legal advice; check deadlines that matter against
 the statute.
 
 Third-party notices: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-## Acknowledgements
-
-None.
