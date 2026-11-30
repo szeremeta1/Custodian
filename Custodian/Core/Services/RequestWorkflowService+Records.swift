@@ -1,0 +1,335 @@
+//
+//  RequestWorkflowService+Records.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  Corrections to a request's record that aren't lifecycle steps: the day
+//  it was filed or received, the agency's interim replies, its register
+//  number, stopping and restarting the statutory clock, its agency and
+//  law, and moving files on and off it. The inspector, the Request menu
+//  and assistants all come here, so the timeline and deadlines follow
+//  the same way whoever makes the change.
+//
+
+import Foundation
+import SwiftData
+import UniformTypeIdentifiers
+
+/// An agency's reply that doesn't settle the request. Raw values are what
+/// assistants pass; never change one.
+nonisolated enum InterimReplyKind: String, CaseIterable, Identifiable, Sendable {
+    case acknowledgement
+    case feeNotice = "fee-notice"
+    case clarification
+    case extensionNotice = "extension-notice"
+    case other
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .acknowledgement: "Acknowledgement"
+        case .feeNotice: "Fee Notice"
+        case .clarification: "Clarification Request"
+        case .extensionNotice: "Extension Notice"
+        case .other: "Reply"
+        }
+    }
+}
+
+/// Why a correction couldn't be made, in words for the user.
+nonisolated struct RecordCorrectionError: Error, LocalizedError, Sendable {
+    var message: String
+    var errorDescription: String? { message }
+}
+
+extension RequestWorkflowService {
+    // MARK: Filed and received dates
+
+    /// Corrects the day a request was filed and works its statutory due
+    /// date out again. Unlike Mark Submitted it leaves the status alone:
+    /// it fixes the record, it isn't a new step.
+    func correctFiledDate(_ request: RecordsRequest, to date: Date, context: ModelContext) {
+        let previous = request.submittedAt
+        request.submittedAt = date
+        recomputeStatutoryDue(request)
+        request.updatedAt = .now
+        appendEvent(
+            .custom, to: request, title: "Filed Date Corrected",
+            detail: "Filed \(Formatters.date.string(from: date))"
+                + (previous.map { " (was \(Formatters.date.string(from: $0)))" } ?? "")
+                + ". Response due \(request.statutoryDueAt.map { Formatters.date.string(from: $0) } ?? "unknown")."
+        )
+        SeedService.repairCreatedEventOrder(of: request)
+        save(context, undoName: "Correct Filed Date")
+        rescheduleNotifications(context: context)
+    }
+
+    /// Records (or with nil clears) the day the agency received the
+    /// request. The statutory clock runs from it when it's set.
+    func setAgencyReceivedDate(_ request: RecordsRequest, to date: Date?, context: ModelContext) {
+        request.agencyReceivedAt = date
+        recomputeStatutoryDue(request)
+        request.updatedAt = .now
+        appendEvent(
+            .custom, to: request,
+            title: date == nil ? "Received Date Cleared" : "Received by Agency",
+            detail: (date.map { "Received \(Formatters.date.string(from: $0)). " } ?? "")
+                + "Response due \(request.statutoryDueAt.map { Formatters.date.string(from: $0) } ?? "unknown")."
+        )
+        save(context, undoName: "Change Received Date")
+        rescheduleNotifications(context: context)
+    }
+
+    /// The statutory due date from the day the clock starts, plus the
+    /// business days any finished clock stop added.
+    func recomputeStatutoryDue(_ request: RecordsRequest) {
+        guard let start = request.clockStartDate,
+              let due = deadlineEngine.statutoryDueDate(forSubmissionOn: start, lawID: request.lawID) else {
+            request.statutoryDueAt = nil
+            return
+        }
+        let paused = request.clockPauseList.reduce(0) { $0 + ($1.isOpen ? 0 : $1.businessDaysAdded) }
+        request.statutoryDueAt = deadlineEngine.shifting(due, byBusinessDays: paused, lawID: request.lawID)
+    }
+
+    // MARK: Interim replies
+
+    /// Records a reply that doesn't settle the request (an
+    /// acknowledgement, a fee notice, a clarification): moves the last
+    /// reply date and logs it. An acknowledgement of a submitted request
+    /// also marks it acknowledged, as the status menu would.
+    func recordReply(
+        _ request: RecordsRequest,
+        kind: InterimReplyKind,
+        on date: Date,
+        summary: String = "",
+        context: ModelContext
+    ) {
+        if request.lastReplyAt.map({ $0 < date }) ?? true {
+            request.lastReplyAt = date
+        }
+        request.updatedAt = .now
+        if kind == .acknowledgement {
+            if request.acknowledgedAt == nil { request.acknowledgedAt = date }
+            if request.statusKey == BuiltInStatus.submitted.rawValue {
+                request.statusKey = BuiltInStatus.acknowledged.rawValue
+            }
+            appendEvent(.acknowledged, to: request, detail: summary, occurredAt: date)
+        } else {
+            appendEvent(.responseReceived, to: request, title: kind.displayName, detail: summary, occurredAt: date)
+        }
+        save(context, undoName: "Record Reply")
+        rescheduleNotifications(context: context)
+    }
+
+    /// Sets (or with nil clears) the last reply date by hand.
+    func setLastReplyDate(_ request: RecordsRequest, to date: Date?, context: ModelContext) {
+        request.lastReplyAt = date
+        request.updatedAt = .now
+        save(context, undoName: "Change Last Reply")
+    }
+
+    // MARK: Register number
+
+    /// Gives a request its records-register number ("R-211"), or clears
+    /// it with an empty string. Numbers are unique: one already used by
+    /// another request is refused.
+    func setRegisterID(_ request: RecordsRequest, to id: String, context: ModelContext) throws {
+        let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            let uid = request.uid
+            let others = (try? context.fetch(FetchDescriptor<RecordsRequest>(predicate: #Predicate { $0.uid != uid }))) ?? []
+            if let other = others.first(where: { $0.registerID.caseInsensitiveCompare(trimmed) == .orderedSame }) {
+                throw RecordCorrectionError(message: "\(trimmed) is already the register number of “\(other.displayTitle)”.")
+            }
+        }
+        request.registerID = trimmed
+        request.updatedAt = .now
+        save(context, undoName: "Change Register Number")
+    }
+
+    // MARK: Stopping the clock
+
+    /// Stops the statutory clock: no deadline runs, counts or reminds
+    /// until it restarts. One stop at a time.
+    @discardableResult
+    func pauseClock(_ request: RecordsRequest, on date: Date, reason: String, context: ModelContext) throws -> ClockPause {
+        guard request.openClockPause == nil else {
+            throw RecordCorrectionError(message: "The clock on “\(request.displayTitle)” is already stopped.")
+        }
+        let pause = ClockPause(startedOn: date, reason: reason)
+        pause.request = request
+        context.insert(pause)
+        request.updatedAt = .now
+        appendEvent(.custom, to: request, title: "Clock Stopped", detail: reason, occurredAt: date)
+        save(context, undoName: "Stop Clock")
+        rescheduleNotifications(context: context)
+        return pause
+    }
+
+    /// Restarts a stopped clock. The business days it was stopped move
+    /// the statutory and extended due dates out by as much; a manual
+    /// override stays as the user set it.
+    func resumeClock(_ request: RecordsRequest, on date: Date, context: ModelContext) throws {
+        guard let pause = request.openClockPause else {
+            throw RecordCorrectionError(message: "The clock on “\(request.displayTitle)” isn't stopped.")
+        }
+        guard deadlineEngine.calendar.startOfDay(for: date) >= deadlineEngine.calendar.startOfDay(for: pause.startedOn) else {
+            throw RecordCorrectionError(message: "The clock can't restart before it stopped (\(Formatters.date.string(from: pause.startedOn))).")
+        }
+        let days = deadlineEngine.businessDaysPaused(from: pause.startedOn, to: date, lawID: request.lawID)
+        pause.endedOn = date
+        pause.businessDaysAdded = days
+        if let statutory = request.statutoryDueAt {
+            request.statutoryDueAt = deadlineEngine.shifting(statutory, byBusinessDays: days, lawID: request.lawID)
+        }
+        if let extended = request.extendedDueAt {
+            request.extendedDueAt = deadlineEngine.shifting(extended, byBusinessDays: days, lawID: request.lawID)
+        }
+        request.updatedAt = .now
+        let due = request.effectiveDueDate.map { " Response now due \(Formatters.date.string(from: $0))." } ?? ""
+        appendEvent(
+            .custom, to: request, title: "Clock Restarted",
+            detail: "Stopped \(days == 1 ? "1 business day" : "\(days) business days").\(due)",
+            occurredAt: date
+        )
+        save(context, undoName: "Restart Clock")
+        rescheduleNotifications(context: context)
+    }
+
+    // MARK: Agency and law
+
+    /// Gives a request another agency. A newly assigned agency contributes
+    /// its venue defaults, and its law governs a draft (picking the FBI
+    /// makes it a FOIA request); after submission the law that computed
+    /// the deadline is part of the record and the method it was sent by
+    /// stays as it was.
+    func changeAgency(of request: RecordsRequest, to agency: Agency?, context: ModelContext) {
+        guard agency?.persistentModelID != request.agency?.persistentModelID else { return }
+        request.agency = agency
+        if let agency {
+            let recordedMethod = request.submissionMethodRaw
+            request.adoptAgencyDefaults(from: agency)
+            if request.submittedAt != nil {
+                request.submissionMethodRaw = recordedMethod
+            }
+        }
+        if request.submittedAt == nil {
+            let newLawID: String
+            if let agencyLaw = agency?.defaultLawID, !agencyLaw.isEmpty {
+                newLawID = agencyLaw
+            } else {
+                newLawID = request.workspace?.defaultLawID ?? NewJerseyOPRA.lawID
+            }
+            applyLaw(newLawID, to: request)
+        }
+        request.updatedAt = .now
+        save(context, undoName: "Change Agency")
+    }
+
+    /// Changes a draft's law. A submitted request keeps the law its
+    /// deadline was computed under.
+    func changeLaw(of request: RecordsRequest, to lawID: String, context: ModelContext) throws {
+        guard request.submittedAt == nil else {
+            throw RecordCorrectionError(message: "A submitted request keeps the law its deadline was computed under.")
+        }
+        applyLaw(lawID, to: request)
+        request.updatedAt = .now
+        save(context, undoName: "Change Law")
+    }
+
+    private func applyLaw(_ lawID: String, to request: RecordsRequest) {
+        guard request.lawID != lawID else { return }
+        request.lawID = lawID
+        // FOIA-only facts don't belong on requests governed by other laws.
+        if lawID != FederalFOIA.lawID {
+            request.feeCategoryRaw = ""
+            request.expeditedRequested = false
+        }
+    }
+
+    // MARK: Files handed over whole
+
+    /// Files a file Custodian already holds in a scratch folder (an
+    /// assistant's upload) on a request: moved into the store, never read
+    /// into memory, fingerprinted with the hash already worked out, then
+    /// unpacked if it's a portfolio and queued for text recognition. An
+    /// .eml file is filed as correspondence. Ends the undo history, like
+    /// any file step. Returns the attachment or email it made, or nil when
+    /// it couldn't be stored (the timeline says why).
+    func attachStagedFile(
+        at url: URL,
+        fileName: String,
+        sha256: String,
+        to request: RecordsRequest,
+        context: ModelContext
+    ) async -> (any PersistentModel)? {
+        defer { context.clearUndoHistory() }
+        if (fileName as NSString).pathExtension.lowercased() == "eml" {
+            guard let data = try? Data(contentsOf: url) else { return nil }
+            try? FileManager.default.removeItem(at: url)
+            return await linkEmail(data: data, fileName: fileName, to: request, context: context)
+        }
+        do {
+            let stored = try await attachmentStore.adoptFile(
+                at: url, fileName: fileName,
+                contentType: UTType(filenameExtension: (fileName as NSString).pathExtension)
+            )
+            let attachment = makeAttachment(from: stored)
+            attachment.sha256 = sha256
+            attachment.request = request
+            context.insert(attachment)
+            appendEvent(.attachmentAdded, to: request, detail: stored.fileName)
+            await unpackPortfolioAfterAttaching(attachment, on: request, context: context)
+            save(context)
+            return attachment
+        } catch {
+            appendEvent(.custom, to: request, title: "Attachment Failed", detail: "\(fileName): \(error.localizedDescription)")
+            save(context)
+            return nil
+        }
+    }
+
+    // MARK: Renaming and setting aside
+
+    /// Renames an attachment as Custodian shows it. The file on disk keeps
+    /// its name, so links into the store never break.
+    func renameAttachment(_ attachment: Attachment, to name: String, context: ModelContext) {
+        let old = attachment.fileName
+        guard old != name else { return }
+        if attachment.originalFileName.isEmpty { attachment.originalFileName = old }
+        attachment.fileName = name
+        if let request = attachment.request {
+            request.updatedAt = .now
+            appendEvent(.custom, to: request, title: "Attachment Renamed", detail: "“\(old)” is now “\(name)”.")
+        }
+        save(context, undoName: "Rename Attachment")
+    }
+
+    /// Removes an attachment but keeps its file aside so the removal can
+    /// be undone. Returns where the file waits (nil for a linked file,
+    /// whose original was never Custodian's to keep).
+    func removeAttachmentKeepingFile(_ attachment: Attachment, context: ModelContext) async -> String? {
+        let path = attachment.relativePath
+        if let request = attachment.request {
+            request.updatedAt = .now
+            appendEvent(.custom, to: request, title: "Attachment Removed", detail: attachment.fileName)
+        }
+        releaseLinkedFiles(of: [attachment])
+        deleteEndingUndoHistory(attachment, context: context)
+        return await attachmentStore.setAside(relativePath: path)
+    }
+
+    /// Removes an email but keeps its original aside, like
+    /// `removeAttachmentKeepingFile`.
+    func removeEmailKeepingFile(_ email: EmailMessage, context: ModelContext) async -> String? {
+        let path = email.storedFileRelativePath
+        if let request = email.request {
+            request.updatedAt = .now
+            appendEvent(.custom, to: request, title: "Email Removed", detail: email.displaySubject)
+        }
+        deleteEndingUndoHistory(email, context: context)
+        return await attachmentStore.setAside(relativePath: path)
+    }
+}

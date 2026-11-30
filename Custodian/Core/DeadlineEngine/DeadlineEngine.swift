@@ -151,8 +151,15 @@ struct DeadlineEngine {
         }
     }
 
-    /// Assessment for a request, using its effective due date and the status
-    /// catalog's judgment of whether the clock is running.
+    /// Whether a request's response deadline is running: its status has a
+    /// deadline, and its clock isn't stopped. The one rule every badge,
+    /// count, list and reminder uses.
+    func deadlineRuns(for request: RecordsRequest, statusCatalog: StatusCatalog) -> Bool {
+        statusCatalog.deadlineApplies(to: request.statusKey) && request.openClockPause == nil
+    }
+
+    /// Assessment for a request, using its effective due date and whether
+    /// its deadline is running (`deadlineRuns`).
     func assessment(
         for request: RecordsRequest,
         statusCatalog: StatusCatalog,
@@ -160,10 +167,28 @@ struct DeadlineEngine {
     ) -> DeadlineAssessment {
         assess(
             dueDate: request.effectiveDueDate,
-            deadlineApplies: statusCatalog.deadlineApplies(to: request.statusKey),
+            deadlineApplies: deadlineRuns(for: request, statusCatalog: statusCatalog),
             lawID: request.lawID,
             asOf: now
         )
+    }
+
+    // MARK: Stopped clocks
+
+    /// The business days a clock stopped on `start` and restarted on `end`
+    /// lost: business days after `start` up to and including `end`, on the
+    /// law's holiday calendar. Zero when `end` isn't after `start`.
+    func businessDaysPaused(from start: Date, to end: Date, lawID: String) -> Int {
+        let provider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
+        let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
+        return max(calculator.businessDays(from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)), 0)
+    }
+
+    /// `date` moved `count` business days later on the law's calendar.
+    func shifting(_ date: Date, byBusinessDays count: Int, lawID: String) -> Date {
+        guard count > 0 else { return date }
+        let provider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
+        return BusinessDayCalculator(calendar: calendar, holidayProvider: provider).addingBusinessDays(count, to: date)
     }
 
     /// The deadline to file an appeal, measured from the denial date under

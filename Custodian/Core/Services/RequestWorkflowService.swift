@@ -57,12 +57,12 @@ nonisolated enum ResponseOutcome: String, CaseIterable, Identifiable, Sendable {
 
 @MainActor
 final class RequestWorkflowService {
-    private let deadlineEngine: DeadlineEngine
-    private let statusCatalog: StatusCatalog
-    private let notifications: NotificationService
-    private let settings: AppSettings
-    private let attachmentStore: AttachmentStore
-    private let ocr: OCRCoordinator
+    let deadlineEngine: DeadlineEngine
+    let statusCatalog: StatusCatalog
+    let notifications: NotificationService
+    let settings: AppSettings
+    let attachmentStore: AttachmentStore
+    let ocr: OCRCoordinator
     /// Unpacks Acrobat PDF portfolios as they're attached.
     let portfolios: PortfolioUnpacker
     /// The in-flight notification rebuild; superseded (cancelled) by each
@@ -626,7 +626,7 @@ final class RequestWorkflowService {
                 attachment.request = request
                 context.insert(attachment)
                 appendEvent(.attachmentAdded, to: request, detail: stored.fileName)
-                await unpackPortfolio(attachment, on: request, context: context)
+                await unpackPortfolioAfterAttaching(attachment, on: request, context: context)
             } catch {
                 appendEvent(.custom, to: request, title: "Attachment Failed",
                             detail: "\(url.lastPathComponent): \(error.localizedDescription)")
@@ -812,7 +812,7 @@ final class RequestWorkflowService {
             attachment.request = request
             context.insert(attachment)
             appendEvent(.attachmentAdded, to: request, detail: stored.fileName)
-            await unpackPortfolio(attachment, on: request, context: context)
+            await unpackPortfolioAfterAttaching(attachment, on: request, context: context)
         } catch {
             appendEvent(.custom, to: request, title: "Attachment Failed",
                         detail: "\(fileName): \(error.localizedDescription)")
@@ -825,7 +825,7 @@ final class RequestWorkflowService {
     /// the documents inside (the portfolio is kept beside it), and files
     /// inside that aren't documents join the request. Then text
     /// recognition is queued for all of it.
-    private func unpackPortfolio(_ attachment: Attachment, on request: RecordsRequest, context: ModelContext) async {
+    func unpackPortfolioAfterAttaching(_ attachment: Attachment, on request: RecordsRequest, context: ModelContext) async {
         let outcome = await portfolios.unpackIfPortfolio(attachment, context: context)
         switch outcome {
         case .unpacked(let documents, let others):
@@ -888,7 +888,7 @@ final class RequestWorkflowService {
     }
 
     /// Closes sandbox access to linked files that are going away.
-    private func releaseLinkedFiles(of attachments: [Attachment]) {
+    func releaseLinkedFiles(of attachments: [Attachment]) {
         for bookmark in attachments.compactMap(\.bookmarkData) {
             attachmentStore.releaseReferencedFile(bookmarkData: bookmark)
         }
@@ -954,7 +954,7 @@ final class RequestWorkflowService {
     }
 
     /// The live record with this identity, or nil once it's gone.
-    private func existing<Model: PersistentModel>(
+    func existing<Model: PersistentModel>(
         _ type: Model.Type,
         _ identifier: PersistentIdentifier,
         in context: ModelContext
@@ -989,7 +989,7 @@ final class RequestWorkflowService {
         let requests = ((try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []).unarchived
         let leadDays = settings.notifyDueSoon ? settings.dueSoonLeadDays : 0
         var reminders: [DeadlineReminder] = requests.compactMap { request in
-            guard statusCatalog.deadlineApplies(to: request.statusKey),
+            guard deadlineEngine.deadlineRuns(for: request, statusCatalog: statusCatalog),
                   let due = request.effectiveDueDate else { return nil }
             return DeadlineReminder(
                 uid: request.uid,
@@ -1033,7 +1033,7 @@ final class RequestWorkflowService {
         return attachment
     }
 
-    private func appendEvent(
+    func appendEvent(
         _ kind: TimelineEventKind,
         to request: RecordsRequest,
         title: String = "",
@@ -1056,7 +1056,7 @@ final class RequestWorkflowService {
     /// when the record had been changed in an earlier undoable step.
     /// Pausing undo registration isn't enough to avoid that; with the undo
     /// manager detached, SwiftData takes no undo snapshots at all.
-    private func deleteEndingUndoHistory(_ model: some PersistentModel, context: ModelContext) {
+    func deleteEndingUndoHistory(_ model: some PersistentModel, context: ModelContext) {
         let undoManager = context.undoManager
         context.undoManager = nil
         context.delete(model)
@@ -1066,7 +1066,7 @@ final class RequestWorkflowService {
     }
 
     /// Saves, naming the step on the Edit menu ("Undo Change Status").
-    private func save(_ context: ModelContext, undoName: String? = nil) {
+    func save(_ context: ModelContext, undoName: String? = nil) {
         try? context.saveForUndo()
         // Naming is only valid inside an open undo group; outside one (no
         // window, or a step that registered nothing) the menu stays "Undo".

@@ -183,6 +183,99 @@ actor AttachmentStore {
         )
     }
 
+    /// Takes a file Custodian already holds in a scratch folder (an
+    /// assistant's upload) into the store by moving it, never copying:
+    /// a 200 MB file costs no second 200 MB, and nothing is read into
+    /// memory. Falls back to a streamed copy when the move can't happen.
+    func adoptFile(at sourceURL: URL, fileName: String, contentType: UTType?) throws -> StoredFile {
+        let relativeDirectory = UUID().uuidString
+        let destinationDirectory = baseURL.appending(path: relativeDirectory, directoryHint: .isDirectory)
+        let destination = destinationDirectory.appending(path: fileName)
+        do {
+            try FileManager.default.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
+            do {
+                try FileManager.default.moveItem(at: sourceURL, to: destination)
+            } catch {
+                try FileManager.default.copyItem(at: sourceURL, to: destination)
+                try? FileManager.default.removeItem(at: sourceURL)
+            }
+        } catch {
+            throw AttachmentStoreError.copyFailed(underlying: error)
+        }
+        let size = (try? destination.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        return StoredFile(
+            fileName: fileName,
+            relativePath: "\(relativeDirectory)/\(fileName)",
+            contentTypeIdentifier: contentType?.identifier ?? "",
+            byteCount: Int64(size),
+            bookmarkData: nil
+        )
+    }
+
+    // MARK: Set aside (assistants' removals)
+
+    /// Where files removed by an assistant wait, so the removal can be
+    /// undone. Hidden, inside the store, so a backup carries them too.
+    nonisolated static let setAsideFolder = ".Removed"
+
+    /// Moves a stored file's folder aside instead of deleting it, and
+    /// returns the path it now has (relative to the store). Nil when the
+    /// file isn't in the store (a linked file, or one already gone).
+    func setAside(relativePath: String) -> String? {
+        guard !relativePath.isEmpty, relativePath.contains("/") else { return nil }
+        let file = url(forRelativePath: relativePath)
+        let folder = file.deletingLastPathComponent()
+        guard FileManager.default.fileExists(atPath: folder.path) else { return nil }
+        let token = UUID().uuidString
+        let heldFolder = baseURL.appending(path: Self.setAsideFolder, directoryHint: .isDirectory)
+            .appending(path: token, directoryHint: .isDirectory)
+        do {
+            try FileManager.default.createDirectory(at: heldFolder, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: folder, to: heldFolder.appending(path: folder.lastPathComponent))
+        } catch {
+            logger.error("Couldn't set aside \(relativePath, privacy: .public): \(error)")
+            return nil
+        }
+        return "\(Self.setAsideFolder)/\(token)/\(relativePath)"
+    }
+
+    /// Puts a set-aside file back where it was. False when it's gone.
+    func bringBack(heldPath: String, to relativePath: String) -> Bool {
+        let held = url(forRelativePath: heldPath).deletingLastPathComponent()
+        let destination = url(forRelativePath: relativePath).deletingLastPathComponent()
+        guard FileManager.default.fileExists(atPath: held.path) else { return false }
+        do {
+            if FileManager.default.fileExists(atPath: destination.path) { return true }
+            try FileManager.default.moveItem(at: held, to: destination)
+            try? FileManager.default.removeItem(at: held.deletingLastPathComponent())
+            return true
+        } catch {
+            logger.error("Couldn't bring back \(relativePath, privacy: .public): \(error)")
+            return false
+        }
+    }
+
+    /// Whether a set-aside file is still waiting.
+    nonisolated func isHeld(_ heldPath: String) -> Bool {
+        FileManager.default.fileExists(atPath: url(forRelativePath: heldPath).path)
+    }
+
+    /// Deletes set-aside files older than `age`: removals that can no
+    /// longer be undone. The removal itself was the user's (or their
+    /// assistant's) explicit act; this only empties the bin.
+    func purgeSetAside(olderThan age: TimeInterval, now: Date = .now) {
+        let root = baseURL.appending(path: Self.setAsideFolder, directoryHint: .isDirectory)
+        guard let tokens = try? FileManager.default.contentsOfDirectory(
+            at: root, includingPropertiesForKeys: [.creationDateKey], options: []
+        ) else { return }
+        for token in tokens {
+            let created = (try? token.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? now
+            if now.timeIntervalSince(created) > age {
+                try? FileManager.default.removeItem(at: token)
+            }
+        }
+    }
+
     // MARK: PDF portfolios
 
     /// The folder, beside an unpacked portfolio's readable PDF, that keeps
