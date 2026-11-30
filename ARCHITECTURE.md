@@ -311,6 +311,21 @@ PDFKit text layer first, Vision `RecognizeTextRequest` for scans and
 images, plain reads for text/EML — behind the `OCRProviding` seam so an
 AI-enhanced provider can replace it.
 
+Acrobat PDF portfolios (a cover page plus the real documents as embedded
+files) are unpacked as they arrive. `PDFPortfolio` (pure, Core Graphics +
+PDFKit) reads the catalog's `/Collection` and `/EmbeddedFiles` name tree
+in the portfolio's own `/Sort` order and builds one ordinary PDF with a
+bookmark per document. `PortfolioUnpacker` (built in `AppEnvironment`,
+used by `RequestWorkflowService.attachFiles`/`attachData` and the import
+engine's filing) swaps the attachment's file for that PDF in place and
+keeps the portfolio, byte for byte, at `UUID/Original Portfolio/filename`
+in the same folder, so removal, revert and backup treat the two as one.
+Files inside that can't be pages become attachments of their own. The
+attachment keeps the original's SHA-256, so the same portfolio is still
+recognized as already filed. No schema change: the kept original is
+found by its path. The Documents library offers a one-time pass for
+portfolios filed before this.
+
 `SearchService` scans fetched models in memory (title, request text, tags,
 agency fields, OCR text, email bodies, notes, templates) — instant at
 personal-library scale, and the single choke point where an inverted index

@@ -63,6 +63,8 @@ final class RequestWorkflowService {
     private let settings: AppSettings
     private let attachmentStore: AttachmentStore
     private let ocr: OCRCoordinator
+    /// Unpacks Acrobat PDF portfolios as they're attached.
+    let portfolios: PortfolioUnpacker
     /// The in-flight notification rebuild; superseded (cancelled) by each
     /// newer reschedule so rebuilds apply in order.
     private var rescheduleTask: Task<Void, Never>?
@@ -73,7 +75,8 @@ final class RequestWorkflowService {
         notifications: NotificationService,
         settings: AppSettings,
         attachmentStore: AttachmentStore,
-        ocr: OCRCoordinator
+        ocr: OCRCoordinator,
+        portfolios: PortfolioUnpacker
     ) {
         self.deadlineEngine = deadlineEngine
         self.statusCatalog = statusCatalog
@@ -81,6 +84,7 @@ final class RequestWorkflowService {
         self.settings = settings
         self.attachmentStore = attachmentStore
         self.ocr = ocr
+        self.portfolios = portfolios
     }
 
     // MARK: Creation
@@ -622,7 +626,7 @@ final class RequestWorkflowService {
                 attachment.request = request
                 context.insert(attachment)
                 appendEvent(.attachmentAdded, to: request, detail: stored.fileName)
-                ocr.enqueue(attachment)
+                await unpackPortfolio(attachment, on: request, context: context)
             } catch {
                 appendEvent(.custom, to: request, title: "Attachment Failed",
                             detail: "\(url.lastPathComponent): \(error.localizedDescription)")
@@ -808,13 +812,36 @@ final class RequestWorkflowService {
             attachment.request = request
             context.insert(attachment)
             appendEvent(.attachmentAdded, to: request, detail: stored.fileName)
-            ocr.enqueue(attachment)
+            await unpackPortfolio(attachment, on: request, context: context)
         } catch {
             appendEvent(.custom, to: request, title: "Attachment Failed",
                         detail: "\(fileName): \(error.localizedDescription)")
         }
         save(context)
         context.clearUndoHistory()
+    }
+
+    /// A new attachment that is an Acrobat PDF portfolio becomes a PDF of
+    /// the documents inside (the portfolio is kept beside it), and files
+    /// inside that aren't documents join the request. Then text
+    /// recognition is queued for all of it.
+    private func unpackPortfolio(_ attachment: Attachment, on request: RecordsRequest, context: ModelContext) async {
+        let outcome = await portfolios.unpackIfPortfolio(attachment, context: context)
+        switch outcome {
+        case .unpacked(let documents, let others):
+            let contents = documents == 1 ? "1 document" : "\(documents) documents"
+            let extra = others.isEmpty ? "" : (others.count == 1 ? " and 1 other file" : " and \(others.count) other files")
+            appendEvent(.custom, to: request, title: "PDF Portfolio Unpacked",
+                        detail: "\(attachment.fileName): \(contents)\(extra). The original portfolio is kept.")
+            for other in others { appendEvent(.attachmentAdded, to: request, detail: other.fileName) }
+        case .failed(let reason):
+            appendEvent(.custom, to: request, title: "PDF Portfolio Not Unpacked",
+                        detail: "\(attachment.fileName): \(reason)")
+        case .notPortfolio:
+            break
+        }
+        ocr.enqueue(attachment)
+        for other in outcome.addedAttachments { ocr.enqueue(other) }
     }
 
     func removeAttachment(_ attachment: Attachment, context: ModelContext) async {

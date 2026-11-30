@@ -183,6 +183,66 @@ actor AttachmentStore {
         )
     }
 
+    // MARK: PDF portfolios
+
+    /// The folder, beside an unpacked portfolio's readable PDF, that keeps
+    /// the portfolio exactly as it arrived.
+    nonisolated static let portfolioOriginalFolder = "Original Portfolio"
+
+    /// Where the original of an unpacked portfolio is kept: in the same
+    /// folder as the readable PDF, so removing the attachment (its folder)
+    /// takes both, and a backup (the whole store) keeps both. Nil for a
+    /// file stored without a folder of its own.
+    nonisolated func portfolioOriginalURL(forRelativePath relativePath: String) -> URL? {
+        guard relativePath.contains("/") else { return nil }
+        let file = url(forRelativePath: relativePath)
+        return file.deletingLastPathComponent()
+            .appending(path: Self.portfolioOriginalFolder, directoryHint: .isDirectory)
+            .appending(path: file.lastPathComponent)
+    }
+
+    /// Swaps a stored portfolio for its readable PDF and returns the new
+    /// size. The original is copied aside first and the readable PDF then
+    /// replaces the file in one step, so an interruption at any point
+    /// leaves the portfolio (or its copy) in place. Nothing is deleted.
+    func replacePortfolio(atRelativePath relativePath: String, withReadablePDF data: Data) throws -> Int64 {
+        guard let original = portfolioOriginalURL(forRelativePath: relativePath) else {
+            throw AttachmentStoreError.sourceUnreadable(url(forRelativePath: relativePath))
+        }
+        let file = url(forRelativePath: relativePath)
+        let fileManager = FileManager.default
+        do {
+            if !fileManager.fileExists(atPath: original.path) {
+                try fileManager.createDirectory(at: original.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try fileManager.copyItem(at: file, to: original)
+            }
+            let staged = file.deletingLastPathComponent().appending(path: ".unpacking-\(UUID().uuidString).pdf")
+            try data.write(to: staged, options: .atomic)
+            _ = try fileManager.replaceItemAt(file, withItemAt: staged)
+        } catch {
+            throw AttachmentStoreError.copyFailed(underlying: error)
+        }
+        return Int64(data.count)
+    }
+
+    /// Stores the readable PDF of a portfolio that isn't in the store (a
+    /// linked file), with a copy of the original kept beside it. The
+    /// linked file itself is left exactly as it is.
+    func storeUnpackedPortfolio(original source: URL, readablePDF data: Data, fileName: String) throws -> StoredFile {
+        let accessing = source.startAccessingSecurityScopedResource()
+        defer { if accessing { source.stopAccessingSecurityScopedResource() } }
+        let stored = try store(data: data, fileName: fileName, contentType: .pdf)
+        guard let original = portfolioOriginalURL(forRelativePath: stored.relativePath) else { return stored }
+        do {
+            try FileManager.default.createDirectory(at: original.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: source, to: original)
+        } catch {
+            removeFile(atRelativePath: stored.relativePath)
+            throw AttachmentStoreError.copyFailed(underlying: error)
+        }
+        return stored
+    }
+
     // MARK: Removal & bookkeeping
 
     /// Removes a stored file (and its UUID folder). Missing files are ignored.

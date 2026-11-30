@@ -310,6 +310,14 @@ extension ImportEngine {
                     filed.append(attachment)
                     batch.documentsAdded += 1
                     if attachment.needsReview { batch.needsReview += 1 }
+                    // A portfolio is filed as the documents inside it.
+                    for other in await workflow.portfolios.unpackIfPortfolio(attachment, context: context).addedAttachments {
+                        if let request { addEvent(.attachmentAdded, detail: other.fileName, to: request, batch: batch, context: context) }
+                        present.insert(other.sha256)
+                        filed.append(other)
+                        batch.documentsAdded += 1
+                        if other.needsReview { batch.needsReview += 1 }
+                    }
                 }
                 present.insert(item.sha256)
                 if let request, let accepted = decisions.acceptedSuggestions[item.id] {

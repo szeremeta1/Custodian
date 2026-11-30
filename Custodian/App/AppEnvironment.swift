@@ -25,6 +25,8 @@ final class AppEnvironment {
     let agenda: DeadlineAgendaService
     let attachmentStore: AttachmentStore
     let ocr: OCRCoordinator
+    /// Turns Acrobat PDF portfolios into PDFs every app can show.
+    let portfolios: PortfolioUnpacker
     let notifications: NotificationService
     let email: EmailService
     let appLock: AppLockService
@@ -88,13 +90,16 @@ final class AppEnvironment {
         self.ai = ai
         self.updates = updates
         self.intelligence = intelligence
+        let portfolios = PortfolioUnpacker(store: attachmentStore, ocr: ocr)
+        self.portfolios = portfolios
         let workflow = RequestWorkflowService(
             deadlineEngine: deadlineEngine,
             statusCatalog: statusCatalog,
             notifications: notifications,
             settings: settings,
             attachmentStore: attachmentStore,
-            ocr: ocr
+            ocr: ocr,
+            portfolios: portfolios
         )
         self.workflow = workflow
         self.importEngine = ImportEngine(
