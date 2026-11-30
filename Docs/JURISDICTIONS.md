@@ -2,7 +2,10 @@
 
 Custodian keeps everything jurisdiction-specific in **law providers**: one
 type per public-records law, conforming to `PublicRecordsLaw`
-(`Custodian/Core/LawEngine/PublicRecordsLaw.swift`). These ship today:
+(`Custodian/Core/LawEngine/PublicRecordsLaw.swift`). Custodian ships the
+federal FOIA and every state and the District of Columbia; a law with two
+clocks is registered twice, with two ids. "No fixed deadline" means the
+statute sets none, so Custodian computes no due date for it.
 
 | Provider | `id` | Clock | Holiday calendar |
 | --- | --- | --- | --- |
@@ -59,15 +62,19 @@ type per public-records law, conforming to `PublicRecordsLaw`
 | `SouthDakotaOpenRecords` | `us-sd-open-records` | 10 business days | `RuleBasedHolidayProvider.southDakota` |
 | `WisconsinPublicRecordsLaw` | `us-wi-prl` | No fixed deadline ("as soon as practicable") | `RuleBasedHolidayProvider.wisconsin` |
 
-The Western providers live in `Custodian/Core/LawEngine/West/` and their
-calendars in `Custodian/Core/DeadlineEngine/West/`; each state's sourced
-research brief is `Docs/Jurisdictions/<ST>.md`. The Northeast and Midwest
-providers and calendars live in the matching `Northeast/` and `Midwest/`
-folders.
+Providers are grouped by region: `Custodian/Core/LawEngine/Northeast/`,
+`States/` (the South), `Midwest/` and `West/`. The Northeast, Midwest and
+Western calendars live in the matching folders under
+`Custodian/Core/DeadlineEngine/`; each Southern provider carries its own
+calendar as a static `holidays`. Shared draft checks are in
+`CommonRequestChecks` and the regional helpers (`NortheastLawChecks`,
+`MidwestLawChecks`, `WesternLawChecks`). Each state's sourced research
+brief is `Docs/Jurisdictions/<ST>.md`, with anything not confirmed from a
+primary source marked unverified.
 
-Adding any other law means writing
-one provider (and usually one holiday calendar), registering it, and
-seeding its templates. Deadlines, the extension sheet, the exemption
+Adding another law (a territory, a city ordinance, a foreign statute)
+means writing one provider (and usually one holiday calendar),
+registering it, and optionally seeding templates. Deadlines, the extension sheet, the exemption
 ledger, appeal venues, the request linter and the governing-law pickers
 all read the provider, so most of the app needs no change.
 
@@ -92,7 +99,8 @@ Write down, with sources, before writing code:
 is traced to the statute, a regulation, or agency guidance, and the
 genuinely unsettled points (such as the district-court window) are
 described as unsettled rather than given false precision. Put the new brief
-next to it, e.g. `Docs/EXAMPLE-STATE.md`.
+next to the state briefs, e.g. `Docs/Jurisdictions/EX.md`, and mark
+anything you couldn't confirm from a primary source UNVERIFIED.
 
 ## 2. The holiday calendar
 
@@ -107,8 +115,11 @@ nonisolated protocol HolidayProvider: Sendable {
 ```
 
 Reuse `FederalHolidayProvider` if the state follows the federal calendar.
-Otherwise add `Custodian/Core/DeadlineEngine/ExampleStateHolidayProvider.swift`
-using the helpers in the protocol extension (`makeDate`, `nthWeekday`,
+Otherwise the usual route is a `RuleBasedHolidayProvider` rule table, as
+every state calendar is (see `DeadlineEngine/Northeast/` for examples);
+its `regionName` must be unique, because the business-day cache is keyed
+by it. For rules a table can't express, write a `HolidayProvider` using
+the helpers in the protocol extension (`makeDate`, `nthWeekday`,
 `lastWeekday`, `observedDate`, `easterSunday`). Return dates normalized to
 the start of day, and handle observations that cross a year boundary (New
 Year's Day on a Saturday observed on December 31): compute the surrounding
@@ -217,13 +228,16 @@ that ends on a weekend or legal holiday runs to the next business day.
 
 Add the provider to `LawRegistry.standard()`
 (`Custodian/Core/LawEngine/LawRegistry.swift`), the single registration
-point:
+point, in its region's block:
 
 ```swift
 static func standard() -> LawRegistry {
     LawRegistry(laws: [
         NewJerseyOPRA(),
         FederalFOIA(),
+        // Northeast
+        ConnecticutFOIA(),
+        …
         ExampleStatePRA(),
     ])
 }
@@ -231,9 +245,10 @@ static func standard() -> LawRegistry {
 
 Governing-law pickers list `lawRegistry.all` in registration order.
 
-## 5. Seed its templates
+## 5. Seed its templates (optional)
 
-Built-in templates live in `SeedService.templateSpecs`
+Only OPRA and FOIA have built-in templates so far; any law works with the
+user's own. Built-in templates live in `SeedService.templateSpecs`
 (`Custodian/Core/Persistence/SeedService.swift`). Add specs with a stable
 `identifier` (prefixed with the law, e.g. `us-ex-pra-standard-request`),
 the `kind`, the body with `{{TOKEN}}` placeholders, and
@@ -256,11 +271,6 @@ or default to OPRA. Check each when adding a law:
   to `NewJerseyOPRA.lawID` when no workspace default applies, and
   `RecordsRequest.lawID` and `Workspace.defaultLawID` default to it in the
   schema. A new law is chosen through a workspace's or agency's default.
-- **Records register.** `RecordsRegister.lawID(for:)`
-  (`Custodian/Core/Services/Register/RecordsRegister.swift`) maps register
-  rows to OPRA, FOIA or "other" by agency name. Rows for the new
-  jurisdiction stay "other" (no statutory clock) until a rule is added
-  there, with a test.
 - **Federal agency directory.** Only for federal laws:
   `Custodian/Resources/FederalAgencies.json` and `FederalAgencyDirectory`.
 
@@ -282,11 +292,11 @@ and keep it green.
 
 ## 8. Document it
 
-- README: add the law to the Overview and to the comparison table under
-  "Law engine".
-- `ARCHITECTURE.md`: mention the provider under "The two engines".
+- This page: a row in the table above.
+- README: only if the summary under "Law engine" changes (a new kind of
+  jurisdiction, say).
 - `CHANGELOG.md`: an entry under Unreleased.
-- The research brief from step 1 in `Docs/`.
+- The research brief from step 1 in `Docs/Jurisdictions/`.
 
 ## What not to do
 
