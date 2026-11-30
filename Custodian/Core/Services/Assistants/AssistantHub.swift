@@ -109,7 +109,7 @@ final class AssistantHub {
 
     /// Asks the user about changes in "approve changes" mode. Installed by
     /// the app; with none, such changes are declined.
-    @ObservationIgnored weak var approver: (any AssistantChangeApprover)?
+    @ObservationIgnored var approver: (any AssistantChangeApprover)?
     @ObservationIgnored private(set) weak var toolbox: (any AssistantToolbox)?
 
     /// Whether the port is open for assistants right now.
@@ -394,15 +394,22 @@ final class AssistantHub {
         if let blocker = undoBlocker(for: entry) {
             throw AssistantToolError(code: "cannot_undo", message: blocker)
         }
+        // Undoing a creation removes the request: assistants never delete,
+        // so only the user can, from the Activity window. Archiving it
+        // (archive_request) is the assistant's way to set it aside.
+        if entry.createdRequest {
+            throw AssistantToolError(
+                code: "cannot_undo",
+                message: "Assistants can't remove a request. Ask the user to undo it in Custodian → Window → Assistant Activity, or archive it with archive_request."
+            )
+        }
         guard let after = entry.after, let request = request(uid: after.uid),
               toolbox?.request(withID: request.uid) != nil else {
             throw AssistantToolError.outOfScope("That request is outside the workspaces assistants may use.")
         }
-        let preview = entry.createdRequest
-            ? [AssistantChange(field: "request", before: "created", after: "deleted")]
-            : entry.changes.map { AssistantChange(field: $0.field, before: $0.after, after: $0.before) }
+        let preview = entry.changes.map { AssistantChange(field: $0.field, before: $0.after, after: $0.before) }
         return AssistantPreparedChange(
-            request: entry.createdRequest ? nil : request,
+            request: request,
             summary: "Undo: \(entry.summary)",
             preview: preview,
             perform: { [weak self] in
