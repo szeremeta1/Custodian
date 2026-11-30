@@ -20,10 +20,8 @@ nonisolated enum ImportDateParser {
     ]
 
     /// One formatter per format, built once: a large sheet parses
-    /// thousands of dates. `nonisolated(unsafe)` because DateFormatter
-    /// isn't Sendable, but these are configured once here and only ever
-    /// used to parse, which DateFormatter does thread-safely (macOS 10.9+).
-    nonisolated(unsafe) private static let formatters: [DateFormatter] = dateFormats.map { format in
+    /// thousands of dates. Configured here and only ever used to parse.
+    private static let formatters: [DateFormatter] = dateFormats.map { format in
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = format
