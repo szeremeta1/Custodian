@@ -1,0 +1,433 @@
+//
+//  AssistantWriteTools.swift
+//  Custodian
+//  SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  The tools that change things. Each one validates its arguments as the
+//  matching sheet would, describes the change for the approval panel, and
+//  then makes it through `RequestWorkflowService`, the same calls the app's
+//  own sheets make, so the timeline, deadlines and reminders follow. None
+//  of them deletes anything, sends anything or pays anything.
+//
+
+import Foundation
+import SwiftData
+
+extension CustodianAssistantToolbox {
+    private typealias Change = AssistantChange
+
+    private func result(_ request: RecordsRequest, _ extra: [String: JSONValue] = [:]) -> JSONValue {
+        var object = extra
+        object["request"] = requestSummary(request)
+        return .object(object)
+    }
+
+    // MARK: create_request
+
+    func prepareCreateRequest(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let title = try arguments.requiredString("title")
+        let agencyName = try arguments.requiredString("agency")
+        let existingAgency = try? resolveAgency(agencyName)
+        let workspace = try arguments.string("workspace").map { try resolveWorkspace($0, scope) }
+        if workspace == nil, !scope.allowsNoWorkspace {
+            throw AssistantToolError.outOfScope("Assistants may only add requests to the workspaces the user allowed; name one with workspace.")
+        }
+        let lawID = try arguments.string("law").map(lawID(for:))
+        let method = try arguments.choice("submission_method", from: Dictionary(uniqueKeysWithValues: SubmissionMethod.allCases.map { ($0.rawValue, $0) }))
+        let filed = try arguments.date("filed_date")
+        if let filed, deadlineEngine.calendar.startOfDay(for: filed) > deadlineEngine.calendar.startOfDay(for: now()) {
+            throw AssistantToolError.invalid("filed_date can't be in the future; leave it out to keep the request a draft.")
+        }
+        let confirmation = try arguments.string("confirmation_number")?.trimmingCharacters(in: .whitespaces) ?? ""
+        let text = try arguments.string("records_requested") ?? ""
+        let contacts = try arguments.string("contacts") ?? ""
+        let tags = try arguments.stringArray("tags")?.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } ?? []
+        let allowDuplicate = try arguments.bool("allow_duplicate") ?? false
+        let duplicateReason = try arguments.string("duplicate_reason")?.trimmingCharacters(in: .whitespaces) ?? ""
+
+        let candidate = DuplicateRequestGuard.Candidate(
+            key: "new",
+            title: title,
+            agencyKey: existingAgency?.assistantID ?? agencyName,
+            confirmationNumber: confirmation,
+            date: filed ?? now()
+        )
+        let found = duplicates(of: candidate, windowDays: DuplicateRequestGuard.defaultWindowDays, scope: scope)
+        if !found.isEmpty {
+            guard allowDuplicate else {
+                throw AssistantToolError(
+                    code: "likely_duplicate",
+                    message: "This looks like a request already in Custodian. Check likely_duplicates; if it really is a new request, call again with allow_duplicate: true and a duplicate_reason.",
+                    details: ["likely_duplicates": .array(found)]
+                )
+            }
+            guard !duplicateReason.isEmpty else {
+                throw AssistantToolError.invalid("allow_duplicate needs a duplicate_reason saying why this isn't a duplicate.")
+            }
+        }
+
+        var preview: [Change] = [
+            Change(field: "title", before: "", after: title),
+            Change(field: "agency", before: "", after: existingAgency?.displayName ?? "\(agencyName) (new agency)"),
+            Change(field: "workspace", before: "", after: workspace?.displayName ?? "No Workspace"),
+        ]
+        if let filed { preview.append(Change(field: "filed_date", before: "", after: AssistantDates.dayString(filed))) }
+        if !confirmation.isEmpty { preview.append(Change(field: "confirmation_number", before: "", after: confirmation)) }
+        if !duplicateReason.isEmpty { preview.append(Change(field: "duplicate_reason", before: "", after: duplicateReason)) }
+
+        return AssistantPreparedChange(request: nil, summary: "Create “\(title)”", preview: preview) { [self] in
+            let agency = existingAgency ?? {
+                let created = Agency(name: agencyName)
+                context.insert(created)
+                return created
+            }()
+            let request = workflow.createRequest(title: title, in: workspace, agency: agency, context: context)
+            workflow.editDetails(of: request, undoName: "New Request", context: context) { request in
+                if let lawID { request.lawID = lawID }
+                if let method { request.submissionMethod = method }
+                request.requestText = text
+                request.recipient = contacts
+                if !confirmation.isEmpty { request.confirmationNumber = confirmation }
+                for name in tags { request.addTag(TagService.findOrCreate(named: name, context: context)) }
+            }
+            if !duplicateReason.isEmpty {
+                workflow.addMilestone(title: "Filed Despite Possible Duplicate", detail: duplicateReason, date: now(), to: request, context: context)
+            }
+            if let filed {
+                workflow.markSubmitted(request, on: filed, method: method ?? request.submissionMethod, confirmationNumber: confirmation, context: context)
+            }
+            return (result(request), request)
+        }
+    }
+
+    // MARK: update_request
+
+    func prepareUpdateRequest(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let textFields: [(argument: String, keyPath: ReferenceWritableKeyPath<RecordsRequest, String>)] = [
+            ("title", \.title), ("records_requested", \.requestText), ("confirmation_number", \.confirmationNumber),
+            ("assigned_to", \.assignedTo), ("records_received_summary", \.recordsReceivedSummary),
+            ("reference_url", \.referenceURLString), ("custodian_name", \.custodianName), ("recipient", \.recipient),
+            ("topic", \.topic), ("identifiers", \.identifiers),
+        ]
+        var edits: [(ReferenceWritableKeyPath<RecordsRequest, String>, String)] = []
+        var preview: [Change] = []
+        for field in textFields where arguments.has(field.argument) {
+            var value = try arguments.string(field.argument) ?? ""
+            if field.argument == "title" {
+                value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !value.isEmpty else { throw AssistantToolError.invalid("title can't be blank.") }
+            }
+            guard request[keyPath: field.keyPath] != value else { continue }
+            edits.append((field.keyPath, value))
+            preview.append(Change(field: field.argument, before: request[keyPath: field.keyPath], after: value))
+        }
+        let method = try arguments.choice("submission_method", from: Dictionary(uniqueKeysWithValues: SubmissionMethod.allCases.map { ($0.rawValue, $0) }))
+        if let method, method != request.submissionMethod {
+            preview.append(Change(field: "submission_method", before: request.submissionMethodRaw, after: method.rawValue))
+        }
+        let commercial = try arguments.bool("commercial_use")
+        if let commercial, commercial != request.isCommercialUse {
+            preview.append(Change(field: "commercial_use", before: request.isCommercialUse ? "yes" : "no", after: commercial ? "yes" : "no"))
+        }
+        let setsStatedDue = arguments.has("agency_stated_due_date")
+        let statedDue = try arguments.date("agency_stated_due_date")
+        if setsStatedDue {
+            preview.append(Change(field: "agency_stated_due_date", before: day(request.agencyStatedDueAt).stringValue ?? "", after: statedDue.map(AssistantDates.dayString) ?? ""))
+        }
+        let setsOverride = arguments.has("deadline_override")
+        let override = try arguments.date("deadline_override")
+        if setsOverride {
+            preview.append(Change(field: "deadline_override", before: day(request.overrideDueAt).stringValue ?? "", after: override.map(AssistantDates.dayString) ?? ""))
+        }
+        let tags = try arguments.stringArray("tags")?.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        if let tags {
+            preview.append(Change(field: "tags", before: request.tagList.map(\.displayName).joined(separator: ", "), after: tags.joined(separator: ", ")))
+        }
+        guard !preview.isEmpty else {
+            throw AssistantToolError.invalid("Nothing to change: pass at least one field with a new value.")
+        }
+
+        return AssistantPreparedChange(request: request, summary: "Update “\(request.displayTitle)”", preview: preview) { [self] in
+            workflow.editDetails(of: request, context: context) { request in
+                for (keyPath, value) in edits { request[keyPath: keyPath] = value }
+                if let method { request.submissionMethod = method }
+                if let commercial { request.isCommercialUse = commercial }
+                if setsStatedDue { request.agencyStatedDueAt = statedDue }
+                if let tags {
+                    request.tags = tags.map { TagService.findOrCreate(named: $0, context: context) }
+                }
+            }
+            if setsOverride {
+                workflow.overrideDeadline(request, to: override, context: context)
+            }
+            return (result(request), request)
+        }
+    }
+
+    // MARK: Status and responses
+
+    func prepareSetStatus(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let key = try statusKey(for: try arguments.requiredString("status"))
+        let date = try arguments.date("date") ?? now()
+        let note = try arguments.string("note") ?? ""
+        guard key != request.statusKey || key == BuiltInStatus.submitted.rawValue else {
+            throw AssistantToolError.invalid("The request is already \(statusCatalog.name(for: key)).")
+        }
+        var preview = [Change(field: "status", before: statusCatalog.name(for: request.statusKey), after: statusCatalog.name(for: key))]
+        if key == BuiltInStatus.submitted.rawValue {
+            guard arguments.has("date") else {
+                throw AssistantToolError.invalid("Marking a request submitted needs date: the day it was filed.")
+            }
+            preview.append(Change(field: "filed_date", before: day(request.submittedAt).stringValue ?? "", after: AssistantDates.dayString(date)))
+        }
+        return AssistantPreparedChange(request: request, summary: "Set “\(request.displayTitle)” to \(statusCatalog.name(for: key))", preview: preview) { [self] in
+            if key == BuiltInStatus.submitted.rawValue {
+                workflow.markSubmitted(request, on: date, method: request.submissionMethod, context: context)
+            } else {
+                workflow.changeStatus(request, to: key, note: note, on: date, context: context)
+            }
+            return (result(request), request)
+        }
+    }
+
+    func prepareRecordResponse(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        guard let outcome = try arguments.choice("outcome", from: Dictionary(uniqueKeysWithValues: ResponseOutcome.allCases.map { ($0.rawValue, $0) })) else {
+            throw AssistantToolError.invalid("outcome is required: complete, partial, no-records or denied.")
+        }
+        let date = try arguments.date("date") ?? now()
+        let summary = try arguments.string("summary") ?? ""
+        let received = try arguments.string("records_received")
+        let preview = [
+            Change(field: "status", before: statusCatalog.name(for: request.statusKey), after: statusCatalog.name(for: outcome.statusKey)),
+            Change(field: "response", before: "", after: "\(outcome.displayName) on \(AssistantDates.dayString(date))" + (summary.isEmpty ? "" : ": \(summary)")),
+        ]
+        return AssistantPreparedChange(request: request, summary: "Record a response (\(outcome.displayName)) on “\(request.displayTitle)”", preview: preview) { [self] in
+            workflow.recordResponse(request, outcome: outcome, summary: summary, on: date, context: context)
+            if let received, !received.isEmpty {
+                workflow.editDetails(of: request, undoName: "Record Response", context: context) { $0.recordsReceivedSummary = received }
+            }
+            return (result(request), request)
+        }
+    }
+
+    func prepareAddMilestone(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let title = try arguments.requiredString("title")
+        let date = try arguments.date("date") ?? now()
+        let detail = try arguments.string("detail") ?? ""
+        let preview = [Change(field: "timeline", before: "", after: "\(AssistantDates.dayString(date)): \(title)")]
+        return AssistantPreparedChange(request: request, summary: "Add “\(title)” to “\(request.displayTitle)”", preview: preview) { [self] in
+            workflow.addMilestone(title: title, detail: detail, date: date, to: request, context: context)
+            return (result(request), request)
+        }
+    }
+
+    // MARK: Fees
+
+    func prepareAddFee(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        guard let amount = try arguments.money("amount") else { throw AssistantToolError.invalid("amount is required, like \"25.00\".") }
+        guard let kind = try arguments.choice("kind", from: Dictionary(uniqueKeysWithValues: FeeKind.allCases.map { ($0.rawValue, $0) })) else {
+            throw AssistantToolError.invalid("kind is required: \(FeeKind.allCases.map(\.rawValue).joined(separator: ", ")).")
+        }
+        let note = try arguments.string("note") ?? ""
+        let preview = [Change(field: "fees", before: "", after: "\(kind.displayName): \(Formatters.currencyText(amount))" + (note.isEmpty ? "" : " (\(note))"))]
+        return AssistantPreparedChange(request: request, summary: "Add a \(kind.displayName.lowercased()) fee of \(Formatters.currencyText(amount)) to “\(request.displayTitle)”", preview: preview) { [self] in
+            let fee = workflow.addFee(amount: amount, kind: kind, note: note, to: request, context: context)
+            return (result(request, ["fee_id": .string(fee.assistantID)]), request)
+        }
+    }
+
+    func prepareMarkFeePaid(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let feeID = try arguments.requiredString("fee")
+        guard let fee = request.feeList.first(where: { $0.assistantID == feeID }) else {
+            throw AssistantToolError.notFound("No fee \(feeID) on this request. Fee ids are in get_request's fees.entries.")
+        }
+        guard fee.kind == .charged || fee.kind == .estimated else {
+            throw AssistantToolError.invalid("Only a charged (or estimated) fee can be marked paid; this one is \(fee.kind.displayName.lowercased()).")
+        }
+        let outstanding = request.feeSettlement.outstanding
+        guard fee.kind == .estimated || outstanding > 0 else {
+            throw AssistantToolError.invalid("Nothing is outstanding on this request: its charges are already paid or waived.")
+        }
+        let amount = fee.kind == .charged ? min(fee.amount, outstanding) : fee.amount
+        let note = try arguments.string("note") ?? ""
+        let paymentNote = ["Payment for \(fee.note.isEmpty ? "\(fee.kind.displayName.lowercased()) fee" : fee.note)", note].filter { !$0.isEmpty }.joined(separator: ". ")
+        let preview = [Change(field: "fees", before: "Outstanding \(Formatters.currencyText(outstanding))", after: "Paid \(Formatters.currencyText(amount))")]
+        return AssistantPreparedChange(request: request, summary: "Record a payment of \(Formatters.currencyText(amount)) on “\(request.displayTitle)”", preview: preview) { [self] in
+            let payment = workflow.addFee(amount: amount, kind: .paid, note: paymentNote, to: request, context: context)
+            return (result(request, ["fee_id": .string(payment.assistantID)]), request)
+        }
+    }
+
+    // MARK: Deadlines
+
+    func prepareGrantExtension(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let until = try arguments.requiredDate("until")
+        if let filed = request.submittedAt, deadlineEngine.calendar.startOfDay(for: until) <= deadlineEngine.calendar.startOfDay(for: filed) {
+            throw AssistantToolError.invalid("until must be after the day the request was filed (\(AssistantDates.dayString(filed))).")
+        }
+        let tiers = lawRegistry.law(id: request.lawID)?.extensionTiers ?? []
+        let tier = try arguments.string("tier").map { id in
+            guard let tier = tiers.first(where: { $0.id == id }) else {
+                throw AssistantToolError.invalid("Unknown extension tier “\(id)” for this law. Tiers: \(tiers.map(\.id).joined(separator: ", ")).")
+            }
+            return tier
+        }
+        let notice = try arguments.date("notice_date")
+        let note = try arguments.string("note") ?? ""
+        let preview = [
+            Change(field: "due_date", before: day(request.effectiveDueDate).stringValue ?? "", after: AssistantDates.dayString(until)),
+            Change(field: "status", before: statusCatalog.name(for: request.statusKey), after: statusCatalog.name(for: BuiltInStatus.extensionGranted.rawValue)),
+        ]
+        return AssistantPreparedChange(request: request, summary: "Record an extension to \(AssistantDates.dayString(until)) on “\(request.displayTitle)”", preview: preview) { [self] in
+            workflow.grantExtension(request, until: until, tier: tier, noticeOn: notice, note: note, context: context)
+            return (result(request, ["notice_was_late": .bool(request.extensionNoticeWasLate)]), request)
+        }
+    }
+
+    func prepareSetFollowUp(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        guard arguments.has("date") else { throw AssistantToolError.invalid("date is required: YYYY-MM-DD, or null to clear.") }
+        let date = try arguments.date("date")
+        let preview = [Change(
+            field: "follow_up_date",
+            before: day(deadlineEngine.followUpDate(for: request, statusCatalog: statusCatalog)).stringValue ?? "",
+            after: date.map(AssistantDates.dayString) ?? "computed"
+        )]
+        return AssistantPreparedChange(request: request, summary: date == nil ? "Clear the follow-up date on “\(request.displayTitle)”" : "Set a follow-up on “\(request.displayTitle)”", preview: preview) { [self] in
+            workflow.setFollowUpOverride(request, to: date, context: context)
+            return (result(request), request)
+        }
+    }
+
+    // MARK: Notes, files and correspondence
+
+    func prepareAddNote(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let text = try arguments.requiredString("text")
+        let preview = [Change(field: "notes", before: "", after: text)]
+        return AssistantPreparedChange(request: request, summary: "Add a note to “\(request.displayTitle)”", preview: preview) { [self] in
+            let note = workflow.addNote(text, to: request, context: context)
+            return (result(request, ["note_id": .string(note.assistantID)]), request)
+        }
+    }
+
+    /// File contents from `content_base64` or `raw_message`, or read from
+    /// `path` (the helper turns paths into contents, since the app's
+    /// sandbox can't open files the user didn't choose).
+    private func fileContents(_ arguments: AssistantArguments, inline: String, isText: Bool) throws -> (data: Data, name: String) {
+        if let encoded = try arguments.string(inline) {
+            let data: Data?
+            if isText {
+                data = Data(encoded.utf8)
+            } else {
+                data = Data(base64Encoded: encoded, options: .ignoreUnknownCharacters)
+            }
+            guard let data, !data.isEmpty else { throw AssistantToolError.invalid("\(inline) is empty or isn't valid\(isText ? "" : " base64").") }
+            return (data, try arguments.string("file_name") ?? "")
+        }
+        guard let path = try arguments.string("path") else {
+            throw AssistantToolError.invalid("Give path, or \(inline)\(isText ? "" : " with file_name").")
+        }
+        let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+        guard let data = try? Data(contentsOf: url) else {
+            throw AssistantToolError.invalid("Couldn't read \(path). Check that the file exists; if it does, send its contents as \(inline) instead.")
+        }
+        return (data, url.lastPathComponent)
+    }
+
+    func prepareAttachFile(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let file = try fileContents(arguments, inline: "content_base64", isText: false)
+        let name = (file.name as NSString).lastPathComponent.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, name != ".", name != ".." else {
+            throw AssistantToolError.invalid("file_name is required with content_base64, including its extension (\"letter.pdf\").")
+        }
+        guard file.data.count <= Self.maximumFileBytes else {
+            throw AssistantToolError.invalid("The file is \(ByteCountFormatter.string(fromByteCount: Int64(file.data.count), countStyle: .file)); assistants can attach files up to \(ByteCountFormatter.string(fromByteCount: Int64(Self.maximumFileBytes), countStyle: .file)).")
+        }
+        let preview = [Change(field: "attachments", before: "", after: "\(name) (\(ByteCountFormatter.string(fromByteCount: Int64(file.data.count), countStyle: .file)))")]
+        return AssistantPreparedChange(request: request, summary: "Attach “\(name)” to “\(request.displayTitle)”", preview: preview) { [self] in
+            let before = Set(request.attachmentList.map(\.persistentModelID)).union(request.emailList.map(\.persistentModelID))
+            await workflow.attachData(file.data, fileName: name, to: request, context: context)
+            let added = request.attachmentList.first { !before.contains($0.persistentModelID) }
+            let addedEmail = request.emailList.first { !before.contains($0.persistentModelID) }
+            guard added != nil || addedEmail != nil else {
+                throw AssistantToolError(code: "failed", message: "Custodian couldn't store the file; the request's timeline says why.")
+            }
+            return (result(request, [
+                "attachment_id": .optional(added?.assistantID ?? addedEmail?.assistantID),
+                "stored_as": "a copy inside Custodian (to link a file in place instead, the user drags it onto the request)",
+            ]), request)
+        }
+    }
+
+    func prepareFileCorrespondence(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let file = try fileContents(arguments, inline: "raw_message", isText: true)
+        guard file.data.count <= Self.maximumFileBytes else {
+            throw AssistantToolError.invalid("The message is too large to file.")
+        }
+        let parsed = EMLParser.parse(data: file.data)
+        guard !parsed.from.isEmpty || !parsed.subject.isEmpty || parsed.date != nil else {
+            throw AssistantToolError.invalid("That doesn't look like an email: there are no From, Subject or Date headers.")
+        }
+        let fileName: String = {
+            if file.name.lowercased().hasSuffix(".eml") { return file.name }
+            let base = parsed.subject.isEmpty ? "Message" : parsed.subject
+            let safe = String(base.map { "/:\\".contains($0) ? "-" : $0 }.prefix(80))
+            return safe + ".eml"
+        }()
+        let preview = [Change(field: "emails", before: "", after: "\(parsed.subject.isEmpty ? "(No Subject)" : parsed.subject) from \(parsed.from)")]
+        return AssistantPreparedChange(request: request, summary: "File the email “\(parsed.subject)” on “\(request.displayTitle)”", preview: preview) { [self] in
+            guard let message = await workflow.linkEmail(data: file.data, fileName: fileName, to: request, context: context) else {
+                throw AssistantToolError(code: "failed", message: "Custodian couldn't store the message; the request's timeline says why.")
+            }
+            // The message's file was stored: like any file step, the undo history ends.
+            context.clearUndoHistory()
+            return (result(request, ["email_id": .string(message.assistantID), "direction": .string(message.directionRaw)]), request)
+        }
+    }
+
+    // MARK: Workspace and archive
+
+    func prepareMove(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        guard arguments.has("workspace") else { throw AssistantToolError.invalid("workspace is required (a workspace id or name, or null for none).") }
+        let workspace = try arguments.string("workspace").map { try resolveWorkspace($0, scope) }
+        if workspace == nil, !scope.allowsNoWorkspace {
+            throw AssistantToolError.outOfScope("Assistants may only use the workspaces the user allowed; moving the request out of them isn't allowed.")
+        }
+        guard workspace?.persistentModelID != request.workspace?.persistentModelID else {
+            throw AssistantToolError.invalid("The request is already in \(workspace?.displayName ?? "no workspace").")
+        }
+        let preview = [Change(field: "workspace", before: request.workspace?.displayName ?? "No Workspace", after: workspace?.displayName ?? "No Workspace")]
+        return AssistantPreparedChange(request: request, summary: "Move “\(request.displayTitle)” to \(workspace?.displayName ?? "No Workspace")", preview: preview) { [self] in
+            workflow.move(request, to: workspace, context: context)
+            return (result(request), request)
+        }
+    }
+
+    func prepareArchive(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let unarchive = try arguments.bool("unarchive") ?? false
+        guard request.isArchived == unarchive else {
+            throw AssistantToolError.invalid(unarchive ? "The request isn't archived." : "The request is already archived.")
+        }
+        let preview = [Change(field: "archived", before: unarchive ? "yes" : "no", after: unarchive ? "no" : "yes")]
+        return AssistantPreparedChange(request: request, summary: "\(unarchive ? "Unarchive" : "Archive") “\(request.displayTitle)”", preview: preview) { [self] in
+            if unarchive {
+                workflow.unarchive([request], context: context)
+            } else {
+                workflow.archive([request], on: now(), context: context)
+            }
+            return (result(request), request)
+        }
+    }
+}

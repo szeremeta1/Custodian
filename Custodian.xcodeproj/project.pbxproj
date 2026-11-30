@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		68CAA80000000000000000B3 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 68CAA80000000000000000B2 /* Sparkle */; };
+		68CAA80000000000000000CD /* custodian-mcp in Embed Assistant Helper */ = {isa = PBXBuildFile; fileRef = 68CAA80000000000000000C3 /* custodian-mcp */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -18,11 +19,33 @@
 			remoteGlobalIDString = 68CAA6F52FFC87EF00938180;
 			remoteInfo = Custodian;
 		};
+		68CAA80000000000000000CA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 68CAA6EE2FFC87EF00938180 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 68CAA80000000000000000C4;
+			remoteInfo = "custodian-mcp";
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		68CAA80000000000000000CC /* Embed Assistant Helper */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				68CAA80000000000000000CD /* custodian-mcp in Embed Assistant Helper */,
+			);
+			name = "Embed Assistant Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		68CAA6F62FFC87EF00938180 /* Custodian.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Custodian.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		68CAA80000000000000000A2 /* CustodianTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CustodianTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		68CAA80000000000000000C3 /* custodian-mcp */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "custodian-mcp"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -34,6 +57,16 @@
 		68CAA80000000000000000A1 /* CustodianTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = CustodianTests;
+			sourceTree = "<group>";
+		};
+		68CAA80000000000000000C1 /* CustodianAssistantBridge */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CustodianAssistantBridge;
+			sourceTree = "<group>";
+		};
+		68CAA80000000000000000C2 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -50,6 +83,11 @@
 			files = (
 			);
 		};
+		68CAA80000000000000000C6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -57,6 +95,8 @@
 			isa = PBXGroup;
 			children = (
 				68CAA6F82FFC87EF00938180 /* Custodian */,
+				68CAA80000000000000000C1 /* CustodianAssistantBridge */,
+				68CAA80000000000000000C2 /* Shared */,
 				68CAA80000000000000000A1 /* CustodianTests */,
 				68CAA6F72FFC87EF00938180 /* Products */,
 			);
@@ -67,6 +107,7 @@
 			children = (
 				68CAA6F62FFC87EF00938180 /* Custodian.app */,
 				68CAA80000000000000000A2 /* CustodianTests.xctest */,
+				68CAA80000000000000000C3 /* custodian-mcp */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -81,11 +122,16 @@
 				68CAA6F22FFC87EF00938180 /* Sources */,
 				68CAA6F32FFC87EF00938180 /* Frameworks */,
 				68CAA6F42FFC87EF00938180 /* Resources */,
+				68CAA80000000000000000CC /* Embed Assistant Helper */,
 			);
 			buildRules = (
 			);
+			dependencies = (
+				68CAA80000000000000000CB /* PBXTargetDependency */,
+			);
 			fileSystemSynchronizedGroups = (
 				68CAA6F82FFC87EF00938180 /* Custodian */,
+				68CAA80000000000000000C2 /* Shared */,
 			);
 			name = Custodian;
 			packageProductDependencies = (
@@ -115,6 +161,26 @@
 			productName = CustodianTests;
 			productReference = 68CAA80000000000000000A2 /* CustodianTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		68CAA80000000000000000C4 /* custodian-mcp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 68CAA80000000000000000C7 /* Build configuration list for PBXNativeTarget "custodian-mcp" */;
+			buildPhases = (
+				68CAA80000000000000000C5 /* Sources */,
+				68CAA80000000000000000C6 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				68CAA80000000000000000C1 /* CustodianAssistantBridge */,
+				68CAA80000000000000000C2 /* Shared */,
+			);
+			name = "custodian-mcp";
+			productName = "custodian-mcp";
+			productReference = 68CAA80000000000000000C3 /* custodian-mcp */;
+			productType = "com.apple.product-type.tool";
 		};
 /* End PBXNativeTarget section */
 
@@ -150,6 +216,7 @@
 			targets = (
 				68CAA6F52FFC87EF00938180 /* Custodian */,
 				68CAA80000000000000000A3 /* CustodianTests */,
+				68CAA80000000000000000C4 /* custodian-mcp */,
 			);
 		};
 /* End PBXProject section */
@@ -178,6 +245,11 @@
 			files = (
 			);
 		};
+		68CAA80000000000000000C5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -185,6 +257,11 @@
 			isa = PBXTargetDependency;
 			target = 68CAA6F52FFC87EF00938180 /* Custodian */;
 			targetProxy = 68CAA80000000000000000A7 /* PBXContainerItemProxy */;
+		};
+		68CAA80000000000000000CB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 68CAA80000000000000000C4 /* custodian-mcp */;
+			targetProxy = 68CAA80000000000000000CA /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -317,7 +394,7 @@
 				CODE_SIGN_ENTITLEMENTS = Custodian.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 7WMQ9ZV6V8;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -332,7 +409,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = aszeremeta.CustodianApp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -353,7 +430,7 @@
 				CODE_SIGN_ENTITLEMENTS = Custodian.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 7WMQ9ZV6V8;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -368,7 +445,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = aszeremeta.CustodianApp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -386,11 +463,11 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 7WMQ9ZV6V8;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = aszeremeta.CustodianTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -406,11 +483,11 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 7WMQ9ZV6V8;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = aszeremeta.CustodianTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -418,6 +495,46 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Custodian.app/Contents/MacOS/Custodian";
+			};
+			name = Release;
+		};
+		68CAA80000000000000000C8 /* Debug configuration for PBXNativeTarget "custodian-mcp" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_COVERAGE_MAPPING = NO;
+				CLANG_ENABLE_CODE_COVERAGE = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = 7WMQ9ZV6V8;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = "aszeremeta.CustodianApp.assistant-bridge";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		68CAA80000000000000000C9 /* Release configuration for PBXNativeTarget "custodian-mcp" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_COVERAGE_MAPPING = NO;
+				CLANG_ENABLE_CODE_COVERAGE = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = 7WMQ9ZV6V8;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = "aszeremeta.CustodianApp.assistant-bridge";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
@@ -445,6 +562,14 @@
 			buildConfigurations = (
 				68CAA80000000000000000AA /* Debug configuration for PBXNativeTarget "CustodianTests" */,
 				68CAA80000000000000000AB /* Release configuration for PBXNativeTarget "CustodianTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		68CAA80000000000000000C7 /* Build configuration list for PBXNativeTarget "custodian-mcp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				68CAA80000000000000000C8 /* Debug configuration for PBXNativeTarget "custodian-mcp" */,
+				68CAA80000000000000000C9 /* Release configuration for PBXNativeTarget "custodian-mcp" */,
 			);
 			defaultConfigurationName = Release;
 		};

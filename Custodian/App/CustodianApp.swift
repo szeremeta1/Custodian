@@ -26,12 +26,17 @@ struct CustodianApp: App {
             _environment = State(initialValue: environment)
             _appState = State(initialValue: appState)
             DemoLibrary.applyLaunchNavigation(to: appState, environment: environment)
+            environment.assistants.approver = AssistantApprovalPresenter()
             return
         }
         #endif
         // Under XCTest the app is only a host for the test bundle: it must
         // never open (or migrate) a real library, nor write real defaults.
         let environment = AppEnvironment.isHostingTests ? AppEnvironment.testHost() : AppEnvironment.live()
+        if !AppEnvironment.isHostingTests {
+            // Asks the user about each change in "approve changes" mode.
+            environment.assistants.approver = AssistantApprovalPresenter()
+        }
         _environment = State(initialValue: environment)
     }
 
@@ -58,6 +63,14 @@ struct CustodianApp: App {
             InspectorCommands()
             AppCommands(appState: appState, appLock: environment.appLock, updates: environment.updates)
         }
+
+        // Window → Assistant Activity: what AI assistants did, with Undo.
+        Window("Assistant Activity", id: AssistantActivityView.windowID) {
+            AssistantActivityView()
+                .environment(environment)
+        }
+        .modelContainer(environment.modelContainer)
+        .defaultSize(width: 820, height: 560)
 
         Settings {
             SettingsView()

@@ -33,5 +33,9 @@
 	<true/>
 	<key>SUEnableDownloaderService</key>
 	<true/>
+	<!-- The App Group (also in Custodian.entitlements) under whose name the
+	     app publishes the port custodian-mcp talks to; see AssistantWire. -->
+	<key>CustodianAppGroup</key>
+	<string>$(TeamIdentifierPrefix)aszeremeta.CustodianApp</string>
 </dict>
 </plist>

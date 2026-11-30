@@ -321,6 +321,7 @@ imports back cleanly.
 | Statuses | Rename and recolor statuses, add your own, mark which count as open |
 | Storage & Sync | Attachment storage (copy in or reference in place), library location and size, Back Up Now…, Restore from Backup…, iCloud sync |
 | Email | Which mail app composes messages |
+| Assistants | Let AI assistants such as Claude read Custodian, and optionally record changes; which workspaces they see; setup for each assistant (see [ASSISTANTS.md](ASSISTANTS.md)) |
 | Security | Require Touch ID or your password to open Custodian; Lock Now |
 
 **Backups** are one zip with the database, attachments and settings. A
@@ -338,3 +339,13 @@ Description** in the request editor, **Draft Follow-Up** for unanswered
 requests, **Refine** in the Generator, and **Suggest Mapping** on import.
 They run on the Mac, cost nothing, and disappear on Macs without Apple
 Intelligence. Review everything they write before sending.
+
+## AI assistants
+
+Assistants that support MCP (Claude Desktop, Claude Code, Codex and
+others) can read your requests and, if you allow it, record responses,
+fees, notes and status changes. It's off until you turn it on in
+Settings → Assistants, and read-only until you choose otherwise. Every
+call shows in **Window → Assistant Activity**, where any change can be
+undone. Assistants never send email, pay fees or delete anything. See
+[ASSISTANTS.md](ASSISTANTS.md).
