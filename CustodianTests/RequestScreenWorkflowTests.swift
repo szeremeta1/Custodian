@@ -161,21 +161,3 @@ struct RequestScreenWorkflowTests {
         #expect(!request.eventList.contains { $0.title == "Called" })
     }
 }
-
-@Suite("Request screens: tracking card")
-@MainActor
-struct TrackingCardTests {
-    @Test("File references list each file once, in order, without blank lines")
-    func fileReferencesAreDistinct() {
-        let request = RecordsRequest(title: "Lot 12")
-        request.fileReferences = "Hub/R-042/reply.pdf\n\nHub/R-042/reply.pdf\r\n  mail:1234  \nHub/R-042/"
-        #expect(request.fileReferenceList == ["Hub/R-042/reply.pdf", "mail:1234", "Hub/R-042/"])
-    }
-
-    @Test("Related register rows drop blanks and repeats")
-    func relatedIDsAreDistinct() {
-        let request = RecordsRequest(title: "Lot 12")
-        request.relatedRegisterIDs = "R-099\nR-099\n\nR-101\n"
-        #expect(request.relatedRegisterIDList == ["R-099", "R-101"])
-    }
-}

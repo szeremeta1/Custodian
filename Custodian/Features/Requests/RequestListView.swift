@@ -67,7 +67,6 @@ struct RequestListView: View {
                 daysOverdue: daysOverdue,
                 agencyName: request.agency?.displayName ?? request.municipality,
                 statusOrder: statusOrder[request.statusKey] ?? Int.max,
-                registerID: request.registerID,
                 title: request.displayTitle
             )
         }
@@ -208,7 +207,7 @@ struct RequestListView: View {
         )
         return Menu {
             Picker("Sort By", selection: keyBinding) {
-                ForEach(RequestSortKey.allCases.filter { $0 != .registerNumber || settings.vesperPlumbing }) { key in
+                ForEach(RequestSortKey.allCases) { key in
                     Text(key.displayName).tag(key)
                 }
             }
@@ -246,9 +245,6 @@ struct RequestRowView: View {
                 .lineLimit(2)
 
             HStack(spacing: 6) {
-                if environment.settings.vesperPlumbing, !request.registerID.isEmpty {
-                    RegisterIDChip(registerID: request.registerID)
-                }
                 if let agency = request.agency {
                     Text(agency.displayName)
                         .font(.caption)

@@ -45,7 +45,6 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | File menu | Import requests or documents | `plan_import`, `import_requests`, `bulk_attach` |
 | File menu | Import history: revert an import | Not offered. Reverting an import removes requests and documents in bulk; the user does it from Import History (an assistant's own import can be undone there or in Assistant Activity). |
 | File menu | Export requests | `export_requests` |
-| File menu | Apply a corrections file | Not offered. Applies a signed register-corrections file the user chooses on disk; assistants make the same corrections with update_request. |
 | Reports | Report as PDF | `get_dashboard`, `export_requests` |
 | Dashboard | Overdue and due requests | `get_dashboard`, `list_deadlines`, `search_requests` |
 | Search | Search everything | `search_requests` |
@@ -59,7 +58,6 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Forms | Blank forms: add, delete | `add_form`, `remove_form`, `list_forms` |
 | Settings → General, Requester, Notifications, Documents | Everyday settings | `get_settings`, `update_settings` |
 | Settings → Statuses | Add, edit, delete statuses | `list_statuses`, `create_status`, `update_status`, `remove_status` |
-| Settings → Register | Register file and sync | `update_settings` (Choosing the register file or hub folder grants the sandbox access to it, which only a person can give. Assistants can turn automatic sync on or off (update_settings register_auto_sync).) |
 | Settings → Notifications | Reschedule notifications | `update_settings` (Maintenance with no data in it; every assistant change already reschedules reminders.) |
 | Settings → Storage & Sync | Back up and restore | Not offered. Backups are written where the user chooses, and restoring replaces the whole library. |
 | Settings → Agencies | Refresh the federal directory from FOIA.gov | Not offered. Going online and storing an API key in the Keychain are the user's decisions. |

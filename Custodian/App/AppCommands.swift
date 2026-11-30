@@ -61,18 +61,6 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("e", modifiers: [.command, .shift])
             .disabled(isLocked)
-
-            Divider()
-
-            // Author-only; absent unless the hidden flag is set.
-            if VesperPlumbing.isEnabled() {
-                Divider()
-
-                Button("Apply Corrections File…") {
-                    appState.isApplyCorrectionsPresented = true
-                }
-                .disabled(isLocked)
-            }
         }
 
         CommandGroup(after: .textEditing) {

@@ -7,8 +7,7 @@
 //  choices (requester details, reminders, appearance, how files are kept,
 //  the default law, the request list's order). Some settings stay the
 //  user's alone and are never offered here: assistant access itself, the
-//  app lock, the register file and hub folder (sandbox
-//  grants only a person can give), and updates.
+//  app lock, and updates.
 //
 
 import Foundation
@@ -128,11 +127,10 @@ struct AssistantSettingField {
         text("fee_contact_threshold", "Fees above this amount (dollars) prompt you to confirm with the agency first.", \.feeContactThreshold),
         AssistantSettingField(
             name: "request_sort", description: "The request list's order.",
-            kind: .choice(RequestSortKey.allCases.filter { $0 != .registerNumber }.map(\.rawValue)),
+            kind: .choice(RequestSortKey.allCases.map(\.rawValue)),
             read: { $0.requestSortKeyRaw }, assign: { $0.requestSortKeyRaw = $1 }
         ),
         flag("request_sort_ascending", "Whether the request list runs oldest (or soonest) first.", \.requestSortAscending),
-        flag("register_auto_sync", "Whether the records register file syncs by itself.", \.registerAutoSync),
         AssistantSettingField(
             name: "default_law", description: "The law new requests use when neither their agency nor workspace names one.",
             kind: .text,
@@ -171,7 +169,7 @@ extension CustodianAssistantToolbox {
         values["laws"] = .array(lawRegistry.all.map { .string($0.id) })
         return AssistantReadOutcome(
             result: ["settings": .object(values), "about": .object(about),
-                     "user_only": "Assistant access, the app lock, the register file and hub folder, backups and updates are changed only by the user, in Custodian → Settings."],
+                     "user_only": "Assistant access, the app lock, backups and updates are changed only by the user, in Custodian → Settings."],
             summary: "Read the settings",
             request: nil
         )

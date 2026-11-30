@@ -5,8 +5,8 @@
 //
 //  Sort orders for request lists. Pure ordering over values the caller
 //  supplies (deadline assessments, status order), so it is testable
-//  without views. Requests missing the sorted-on value (no due date, no
-//  R-number, not yet submitted) always sort last, in either direction —
+//  without views. Requests missing the sorted-on value (no due date, not
+//  yet submitted) always sort last, in either direction —
 //  as Finder does with empty columns.
 //
 
@@ -18,7 +18,6 @@ nonisolated enum RequestSortKey: String, CaseIterable, Identifiable, Sendable {
     case daysOverdue = "days-overdue"
     case agency
     case status
-    case registerNumber = "register-number"
 
     var id: String { rawValue }
 
@@ -29,7 +28,6 @@ nonisolated enum RequestSortKey: String, CaseIterable, Identifiable, Sendable {
         case .daysOverdue: "Days Overdue"
         case .agency: "Agency"
         case .status: "Status"
-        case .registerNumber: "R-Number"
         }
     }
 
@@ -37,7 +35,7 @@ nonisolated enum RequestSortKey: String, CaseIterable, Identifiable, Sendable {
     /// submissions, soonest deadlines, most overdue, A to Z.
     var defaultAscending: Bool {
         switch self {
-        case .dateSubmitted, .daysOverdue, .registerNumber: false
+        case .dateSubmitted, .daysOverdue: false
         case .dueDate, .agency, .status: true
         }
     }
@@ -51,14 +49,7 @@ nonisolated struct RequestSortValues: Sendable {
     var daysOverdue: Int?
     var agencyName: String
     var statusOrder: Int
-    var registerID: String
     var title: String
-
-    /// "R-019" → 19; nil for requests not in the register.
-    var registerNumber: Int? {
-        guard registerID.uppercased().hasPrefix("R-") else { return nil }
-        return Int(registerID.dropFirst(2))
-    }
 }
 
 nonisolated struct RequestSorter: Sendable, Equatable {
@@ -91,8 +82,6 @@ nonisolated struct RequestSorter: Sendable, Equatable {
             Self.compareOptional(lhs.dueDate, rhs.dueDate, ascending: ascending)
         case .daysOverdue:
             Self.compareOptional(lhs.daysOverdue, rhs.daysOverdue, ascending: ascending)
-        case .registerNumber:
-            Self.compareOptional(lhs.registerNumber, rhs.registerNumber, ascending: ascending)
         case .status:
             lhs.statusOrder == rhs.statusOrder ? nil : (lhs.statusOrder < rhs.statusOrder) == ascending
         case .agency:

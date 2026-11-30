@@ -36,11 +36,6 @@ struct SettingsView: View {
             StatusSettingsPane()
                 .tabItem { Label("Statuses", systemImage: "flag.2.crossed") }
                 .tag("statuses")
-            if environment.settings.vesperPlumbing {
-                RegisterSettingsPane()
-                    .tabItem { Label("Register", systemImage: "list.number") }
-                    .tag("register")
-            }
             AgencyDirectorySettingsPane()
                 .tabItem { Label("Agencies", systemImage: "building.columns") }
                 .tag("agencies")
@@ -559,113 +554,6 @@ private struct StorageSettingsPane: View {
         guard let contents = pendingRestore else { return }
         pendingRestore = nil
         Task { await environment.backup.discard(contents) }
-    }
-}
-
-// MARK: - Records register
-
-private struct RegisterSettingsPane: View {
-    @Environment(AppEnvironment.self) private var environment
-    @State private var isSyncing = false
-    @State private var lastReport: RegisterSyncReport?
-    @State private var errorMessage: String?
-
-    var body: some View {
-        @Bindable var settings = environment.settings
-
-        Form {
-            Section {
-                LabeledContent("Register file") {
-                    Text(environment.registerFileURL?.lastPathComponent ?? "Not chosen")
-                        .foregroundStyle(.secondary)
-                        .help(environment.registerFileURL?.path ?? "")
-                }
-                Button("Choose Register…") { chooseRegister() }
-                LabeledContent("Hub folder") {
-                    Text(environment.hubFolderURL?.path ?? "Not chosen")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .truncationMode(.middle)
-                }
-                Button("Choose Hub Folder…") { chooseHubFolder() }
-            } header: {
-                Text("Records Register")
-            } footer: {
-                Text("The register (REGISTER.csv) lists every request filed, one row per R-number. Syncing adds new rows, updates changed ones, and never duplicates. The Hub folder lets requests open their files.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section("Sync") {
-                Toggle("Sync when Custodian opens", isOn: $settings.registerAutoSync)
-                LabeledContent("Last sync") {
-                    Text(settings.lastRegisterSyncDate.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "Never")
-                }
-                if !settings.lastRegisterSyncSummary.isEmpty {
-                    Text(settings.lastRegisterSyncSummary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Button("Sync Now") { syncNow() }
-                    .disabled(isSyncing || settings.registerFileBookmark == nil)
-            }
-
-            if let report = lastReport, !report.unregisteredTitles.isEmpty {
-                Section("In Custodian but not in the register") {
-                    ForEach(report.unregisteredTitles, id: \.self) { title in
-                        Text(title)
-                    }
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .alert("Register", isPresented: Binding(
-            get: { errorMessage != nil },
-            set: { if !$0 { errorMessage = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(errorMessage ?? "")
-        }
-    }
-
-    private func chooseRegister() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.commaSeparatedText, .plainText]
-        panel.allowsMultipleSelection = false
-        panel.message = "Choose the records register (REGISTER.csv)"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            environment.settings.registerFileBookmark = try AppEnvironment.securityScopedBookmark(for: url)
-            syncNow()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    private func chooseHubFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.message = "Choose the Hub folder (the one containing “Investigations” and “Records requests”)"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            environment.settings.hubFolderBookmark = try AppEnvironment.securityScopedBookmark(for: url)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    private func syncNow() {
-        isSyncing = true
-        defer { isSyncing = false }
-        do {
-            lastReport = try environment.syncRecordsRegister()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
     }
 }
 
