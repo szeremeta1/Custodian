@@ -3,7 +3,18 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
-## Unreleased
+## 1.1.2 (build 6) — 2026-11-30
+
+Archiving, a safer CSV import, and a tidy-up. Some tools in 1.1.1 only made
+sense for one person's setup, and they are gone from what you see.
+
+### Removed
+
+- **Settings → Register** (register file, Hub folder, sync on launch, Sync
+  Now), **File → Apply Corrections File…**, the Sync Register button on the
+  dashboard, R-number chips and the R-Number sort. They were built to feed
+  one particular library and were of no use to anyone else. Nothing runs at
+  launch any more, and nothing is read from the Documents folder.
 
 ### Added
 
@@ -13,7 +24,35 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   report and reminder, keeps its status and history, and comes back
   unchanged with Unarchive. Undoable, and works on a multi-selection.
   Search still finds archived requests; exports and imports carry the
-  archive date. Schema V5 (one optional field, lightweight migration).
+  archive date. Your existing library upgrades automatically (a small,
+  one-field change to the store).
+- **File → Import Requests from CSV…** (the old Import…, renamed). Pick a
+  spreadsheet saved as CSV; Custodian recognises common columns (title,
+  agency, filed date, due date, status, confirmation number, notes), shows
+  how many requests are new before you import, and says afterwards how many
+  were skipped.
+- **Re-importing is safe.** A row is skipped when a request with the same
+  confirmation number (at the same agency), or the same title, agency and
+  filed date, is already in Custodian, so importing the same sheet twice, or
+  an overlapping one, never makes copies.
+- File → Export… is now **Export Requests…**. It already wrote CSV.
+
+### Changed
+
+- More column names are understood on import ("Filed Date", "Confirmation #",
+  "Case Number", "Receipt Number" and similar).
+
+## 1.1.1 (build 5) — 2026-11-30
+
+### Added
+
+- **Apply Corrections File…** (File menu). Applies a JSON list of edits to
+  existing requests (status, recorded responses, extensions, appeals, fees,
+  milestones, workspace moves, a few field edits) through the same code as
+  edits made in the app, logs every change to a report saved in the app's
+  Documents folder, skips edits already in place, and refuses the whole file
+  if a request in it can't be found. An `apply-corrections.json` left in the
+  Documents folder is applied once at launch and renamed `.applied`.
 
 ## 1.1 (build 4) — 2026-11-29
 

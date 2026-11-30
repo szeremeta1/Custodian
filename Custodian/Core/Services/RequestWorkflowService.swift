@@ -266,6 +266,7 @@ final class RequestWorkflowService {
         tier: ExtensionTier? = nil,
         noticeOn: Date? = nil,
         note: String = "",
+        on eventDate: Date = .now,
         context: ModelContext
     ) {
         request.extendedDueAt = date
@@ -284,7 +285,7 @@ final class RequestWorkflowService {
         if request.extensionNoticeWasLate {
             detail += " Notice arrived after the original response deadline — a deemed denial under P.L. 2024, c. 16."
         }
-        appendEvent(.extensionGranted, to: request, detail: detail)
+        appendEvent(.extensionGranted, to: request, detail: detail, occurredAt: eventDate)
         save(context, undoName: "Grant Extension")
         rescheduleNotifications(context: context)
     }
@@ -532,23 +533,35 @@ final class RequestWorkflowService {
         amount: Decimal,
         kind: FeeKind,
         note: String,
+        on date: Date = .now,
         to request: RecordsRequest,
         context: ModelContext
     ) -> FeeRecord {
-        let fee = FeeRecord(amount: amount, kind: kind, note: note)
+        let fee = FeeRecord(amount: amount, kind: kind, note: note, incurredAt: date)
         fee.request = request
         context.insert(fee)
         appendEvent(
             .feeRecorded,
             to: request,
-            detail: "\(kind.displayName): \(Formatters.currencyText(amount))"
+            detail: "\(kind.displayName): \(Formatters.currencyText(amount))",
+            occurredAt: date
         )
         save(context, undoName: "Add Fee")
         return fee
     }
 
-    func addMilestone(title: String, detail: String, date: Date, to request: RecordsRequest, context: ModelContext) {
-        appendEvent(.custom, to: request, title: title, detail: detail, occurredAt: date)
+    /// Adds a timeline milestone. `kind` defaults to a plain milestone; a
+    /// typed kind (response received, extension granted, …) is for
+    /// recording history that happened outside the app.
+    func addMilestone(
+        title: String,
+        detail: String,
+        date: Date,
+        kind: TimelineEventKind = .custom,
+        to request: RecordsRequest,
+        context: ModelContext
+    ) {
+        appendEvent(kind, to: request, title: title, detail: detail, occurredAt: date)
         save(context, undoName: "Add Milestone")
     }
 

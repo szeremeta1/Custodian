@@ -104,6 +104,11 @@ final class AppSettings {
     var assistantWorkspaceIDs: [String] { didSet { store.set(assistantWorkspaceIDs, forKey: "assistantWorkspaceIDs") } }
     var assistantAllowsNoWorkspace: Bool { didSet { store.set(assistantAllowsNoWorkspace, forKey: "assistantAllowsNoWorkspace") } }
 
+    // MARK: Corrections files
+    /// SHA-256 of every corrections file already applied (launch-time
+    /// auto-apply runs a given file once).
+    var appliedCorrectionsSHAs: [String] { didSet { store.set(appliedCorrectionsSHAs, forKey: "appliedCorrectionsSHAs") } }
+
     /// Pass a scratch `UserDefaults` suite in tests to avoid touching the
     /// user's real preferences.
     init(store: UserDefaults = .standard) {
@@ -136,6 +141,7 @@ final class AppSettings {
         assistantLimitsWorkspaces = store.bool(forKey: "assistantLimitsWorkspaces")
         assistantWorkspaceIDs = store.stringArray(forKey: "assistantWorkspaceIDs") ?? []
         assistantAllowsNoWorkspace = store.object(forKey: "assistantAllowsNoWorkspace") as? Bool ?? true
+        appliedCorrectionsSHAs = store.stringArray(forKey: "appliedCorrectionsSHAs") ?? []
     }
 
     // MARK: Typed accessors
@@ -150,13 +156,18 @@ final class AppSettings {
         set { attachmentStorageModeRaw = newValue.rawValue }
     }
 
-    /// The request list's sort order, remembered between launches.
+    /// The hidden author-only switch (see `VesperPlumbing`). Read straight
+    /// from the defaults each time; nothing in the UI sets it.
+    var vesperPlumbing: Bool { VesperPlumbing.isEnabled(store) }
+
+    /// The request list's sort order, remembered between launches. The
+    /// R-number key only exists with the plumbing switch on; without it a
+    /// remembered R-number sort falls back to the default order.
     var requestSorter: RequestSorter {
         get {
-            RequestSorter(
-                key: RequestSortKey(rawValue: requestSortKeyRaw) ?? RequestSorter.default.key,
-                ascending: requestSortAscending
-            )
+            var key = RequestSortKey(rawValue: requestSortKeyRaw) ?? RequestSorter.default.key
+            if key == .registerNumber, !vesperPlumbing { key = RequestSorter.default.key }
+            return RequestSorter(key: key, ascending: requestSortAscending)
         }
         set {
             requestSortKeyRaw = newValue.key.rawValue

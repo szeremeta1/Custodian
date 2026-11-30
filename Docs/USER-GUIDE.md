@@ -18,7 +18,6 @@ invented.
 - [Workspaces](#workspaces)
 - [Agencies and contacts](#agencies-and-contacts)
 - [Generator, templates and forms](#generator-templates-and-forms)
-- [Records register](#records-register)
 - [Import and export](#import-and-export)
 - [Settings](#settings)
 - [Apple Intelligence](#apple-intelligence)
@@ -61,8 +60,8 @@ and the standard SwiftUI command groups it installs).
 | --- | --- | --- |
 | ⌘N | New Request | File |
 | ⇧⌘N | New Workspace | File |
-| ⇧⌘I | Import… | File |
-| ⇧⌘E | Export… | File |
+| ⇧⌘I | Import Requests from CSV… | File |
+| ⇧⌘E | Export Requests… | File |
 | ⌘K | Search Everything… (command palette) | Edit |
 | ⌘1 | Dashboard | Go |
 | ⌘2 | All Requests | Go |
@@ -113,9 +112,6 @@ The dashboard is the whole practice at a glance:
 - **Needs Attention** and **Recently Resolved** lists, each with a Show All
   link.
 
-If a records register is set up, a **Sync Register** button appears in the
-toolbar.
-
 ## Requests
 
 ![All Requests](Screenshots/requests.png)
@@ -123,13 +119,13 @@ toolbar.
 **All Requests** lists every request; a workspace in the sidebar lists only
 its own. Each row shows the agency, the date, the status, a deadline badge
 (days left, due today, or days over), a follow-up badge when one is due,
-an R-number chip for register rows, and a paperclip count.
+and a paperclip count.
 
 Toolbar controls on the list:
 
 - **Workspace** — switch between all requests and one workspace.
-- **Sort** — Date Submitted, Due Date, Days Overdue, Agency, Status or
-  R-Number, ascending or descending (remembered).
+- **Sort** — Date Submitted, Due Date, Days Overdue, Agency, Status,
+  ascending or descending (remembered).
 - **Filter** — All, Open, Due This Week, Overdue, Follow-Up Due, Drafts,
   Closed.
 - **Filter requests** field — matches titles and agencies.
@@ -195,7 +191,7 @@ log history after the fact. The detail also holds:
 - **Tracking** — agency, channel, filing date, receipt number, statutory
   and agency-stated due dates, status, last reply and the follow-up date
   (set a date by hand from the calendar menu on that row, or go back to the
-  computed one). Register rows add R-numbers, related rows and Hub files.
+  computed one).
 - **Records Requested**, **Attachments** (drop files or click Add Files),
   **Correspondence** (drag `.eml` messages from Mail or Outlook), **Notes**,
   **Fees** and **Exemptions Cited**.
@@ -301,31 +297,20 @@ and can be duplicated; your own templates are edited in place, with
 `{{TOKEN}}` placeholders that the Generator fills (the editor lists them). **Forms** stores municipalities'
 official request forms as files, so each is added once.
 
-## Records register
-
-![Records register](Screenshots/register.png)
-
-If you keep a register of every request filed (`REGISTER.csv`, one row per
-R-number), point **Settings → Register** at it. Custodian creates a request
-per row (with a backdated timeline), adopts requests you entered by hand
-when the receipt number or venue, subject and date match, updates changed
-rows in place, and never overwrites a status you changed in Custodian.
-Choose the Hub folder too and each request's files open from its Tracking
-card. Sync runs at launch, from **Sync Now** in Settings, and from the
-dashboard's **Sync Register** button.
-
-The follow-up date is the business day after a request falls due (or after
-a later date the agency stated); for enquiries with no statutory clock it
-is twenty weekdays after the last contact. The **Follow-Up Due** list filter
-shows what to chase.
-
 ## Import and export
 
-**Import…** (⇧⌘I) reads CSV or JSON, previews the first rows, guesses the
-column mapping (or asks Apple Intelligence to), and imports into a
-workspace with dates, fees and statuses intact. From Excel, save the sheet
-as CSV first. **Export…** (⇧⌘E) writes CSV, Excel-flavored CSV, JSON or
-Markdown for all workspaces or one, optionally open requests only.
+**Import Requests from CSV…** (⇧⌘I) reads a spreadsheet saved as CSV (or a
+JSON file). Custodian guesses the columns (title, agency, filed date, due
+date, status, confirmation number, notes and more; or asks Apple
+Intelligence to), lets you change any of them, and tells you how many
+requests are new before anything is written. Importing the same file again
+is safe: a row is skipped when its confirmation number (at the same agency)
+or its title, agency and filed date is already in Custodian, and the result
+says how many were skipped. From Excel, save the sheet as CSV first.
+
+**Export Requests…** (⇧⌘E) writes CSV, Excel-flavored CSV, JSON or Markdown
+for all workspaces or one, optionally open requests only. A CSV you export
+imports back cleanly.
 
 ## Settings
 
@@ -334,7 +319,6 @@ Markdown for all workspaces or one, optionally open requests only.
 | General | Requester identity, the fee threshold letters quote ("contact me if fees exceed"), appearance, Software Update (check automatically or only when you choose Custodian → Check for Updates…, install automatically, Check Now) |
 | Deadlines | Deadline notifications (due soon, due today, overdue) and Reschedule All Notifications |
 | Statuses | Rename and recolor statuses, add your own, mark which count as open |
-| Register | Register file, Hub folder, sync on launch, Sync Now, last sync |
 | Storage & Sync | Attachment storage (copy in or reference in place), library location and size, Back Up Now…, Restore from Backup…, iCloud sync |
 | Email | Which mail app composes messages |
 | Security | Require Touch ID or your password to open Custodian; Lock Now |

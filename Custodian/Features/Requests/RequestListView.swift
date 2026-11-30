@@ -195,7 +195,7 @@ struct RequestListView: View {
         )
         return Menu {
             Picker("Sort By", selection: keyBinding) {
-                ForEach(RequestSortKey.allCases) { key in
+                ForEach(RequestSortKey.allCases.filter { $0 != .registerNumber || settings.vesperPlumbing }) { key in
                     Text(key.displayName).tag(key)
                 }
             }
@@ -233,7 +233,7 @@ struct RequestRowView: View {
                 .lineLimit(2)
 
             HStack(spacing: 6) {
-                if !request.registerID.isEmpty {
+                if environment.settings.vesperPlumbing, !request.registerID.isEmpty {
                     RegisterIDChip(registerID: request.registerID)
                 }
                 if let agency = request.agency {

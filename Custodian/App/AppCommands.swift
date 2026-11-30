@@ -44,17 +44,29 @@ struct AppCommands: Commands {
 
             Divider()
 
-            Button("Import…") {
+            Button("Import Requests from CSV…") {
                 appState.isImportPresented = true
             }
             .keyboardShortcut("i", modifiers: [.command, .shift])
             .disabled(isLocked)
 
-            Button("Export…") {
+            Button("Export Requests…") {
                 appState.isExportPresented = true
             }
             .keyboardShortcut("e", modifiers: [.command, .shift])
             .disabled(isLocked)
+
+            Divider()
+
+            // Author-only; absent unless the hidden flag is set.
+            if VesperPlumbing.isEnabled() {
+                Divider()
+
+                Button("Apply Corrections File…") {
+                    appState.isApplyCorrectionsPresented = true
+                }
+                .disabled(isLocked)
+            }
         }
 
         CommandGroup(after: .textEditing) {

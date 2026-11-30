@@ -190,26 +190,17 @@ letters, and appeal routes for each.
 - Sandboxed container and hardened runtime, with FileVault for data at
   rest, plus an app lock gated by Touch ID / account password.
 
-### Records register sync
+### Import and export
 
-*Added in 1.1.*
-
-- Point **Settings → Register** at the Hub's `REGISTER.csv` (one row per
-  request filed, keyed by R-number) and Custodian tracks every row end to
-  end: agency, channel and recipient, filing date, receipt/case number,
-  statutory due date (OPRA 7 business days, FOIA 20 working days; foreign
-  FOI and archive enquiries carry no US clock), the register's own status
-  wording, last reply, an agency-stated due date, and a follow-up date (the
-  business day after the deadline, or twenty weekdays after the last
-  contact for enquiries; settable by hand).
-- Sync is idempotent: new rows are added, changed rows updated in place,
-  replies logged once, statuses you change in Custodian are never
-  overwritten, and requests entered by hand before the register are adopted
-  (shared receipt, or same venue and subject within three days) instead of
-  duplicated.
-- Choose the Hub folder too and each request's Hub files open from its
-  Tracking card. The request list adds an R-number chip, a follow-up badge,
-  and a Follow-Up Due filter. Sync runs at launch.
+- **File → Import Requests from CSV…** reads a spreadsheet saved as CSV
+  (or a JSON file), guesses which column is the title, agency, filed date,
+  due date, status, confirmation number and notes, shows how many requests
+  are new, and imports them with a backdated timeline. Importing the same
+  file again never makes duplicates: a row is skipped when its confirmation
+  number, or its title with the same agency and filed date, is already in
+  Custodian.
+- **File → Export Requests…** writes CSV (plain or Excel-flavored), JSON or
+  Markdown, for everything or one workspace.
 
 ## Screenshots
 
@@ -230,7 +221,7 @@ shown is invented. Images follow your GitHub theme (light or dark).
   <img alt="All Requests with deadline and follow-up badges, and a request's tracking card" src="Docs/Screenshots/requests.png">
 </picture>
 
-**All Requests** — deadline, follow-up and R-number badges; filter, sort and
+**All Requests** — deadline and follow-up badges; filter, sort and
 group by workspace.
 
 </td>
@@ -256,17 +247,6 @@ inspector.
 
 **Documents** — every record obtained, with Quick Look thumbnails and
 text recognition feeding search.
-
-</td>
-    <td width="50%">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="Docs/Screenshots/register-dark.png">
-  <img alt="A records-register request with its R-number, related row, agency-stated due date and Hub files" src="Docs/Screenshots/register.png">
-</picture>
-
-**Records register** — rows synced from `REGISTER.csv` with R-numbers,
-follow-ups, related rows and Hub files.
 
 </td>
   </tr>
@@ -404,7 +384,7 @@ Drawn from the design documents; none of these is scheduled.
 ```
 Custodian/
 ├── Custodian/                  App target
-│   ├── App/                    CustodianApp · AppEnvironment (+Register) · AppState · AppCommands
+│   ├── App/                    CustodianApp · AppEnvironment · AppState · AppCommands
 │   ├── Core/
 │   │   ├── LawEngine/          PublicRecordsLaw · NewJerseyOPRA · FederalFOIA · LawRegistry
 │   │   ├── DeadlineEngine/     BusinessDayCalculator · DeadlineEngine · holiday providers · FollowUpPolicy

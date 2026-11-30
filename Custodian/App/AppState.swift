@@ -105,6 +105,8 @@ final class AppState {
     var isNewRequestPresented = false
     var isImportPresented = false
     var isExportPresented = false
+    /// File → Apply Corrections File… (the open panel, then a confirmation).
+    var isApplyCorrectionsPresented = false
     var workspaceBeingEdited: Workspace?
     var isCreatingWorkspace = false
     var isInspectorPresented = true

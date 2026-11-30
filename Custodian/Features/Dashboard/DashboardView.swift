@@ -205,7 +205,7 @@ struct DashboardView: View {
             // New Request lives in the sidebar toolbar (and ⌘N); repeating
             // it here left a lone duplicate. The detail toolbar carries the
             // one dashboard action that has no other home in view.
-            if environment.settings.registerFileBookmark != nil {
+            if environment.settings.vesperPlumbing, environment.settings.registerFileBookmark != nil {
                 ToolbarItem {
                     Button {
                         syncRegister()

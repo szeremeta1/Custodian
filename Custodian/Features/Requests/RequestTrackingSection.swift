@@ -23,11 +23,15 @@ struct RequestTrackingSection: View {
     @State private var followUpDraft = Date.now
     @State private var missingHubPath: String?
 
+    /// Register and Hub fields are the author's own; hidden unless the
+    /// `VesperPlumbing` flag is set.
+    private var plumbing: Bool { environment.settings.vesperPlumbing }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 DetailSectionHeader(title: "Tracking", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                if !request.registerID.isEmpty {
+                if plumbing, !request.registerID.isEmpty {
                     RegisterIDChip(registerID: request.registerID)
                         .help("Row \(request.registerID) of the records register")
                 }
@@ -46,7 +50,7 @@ struct RequestTrackingSection: View {
                     label("Status")
                     VStack(alignment: .leading, spacing: 3) {
                         StatusBadgeView(statusKey: request.statusKey)
-                        if !request.registerStatusNote.isEmpty {
+                        if plumbing, !request.registerStatusNote.isEmpty {
                             Text(request.registerStatusNote)
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
@@ -60,7 +64,7 @@ struct RequestTrackingSection: View {
                     label("Follow up")
                     followUpControl
                 }
-                if !relatedIDs.isEmpty {
+                if plumbing, !relatedIDs.isEmpty {
                     GridRow {
                         label("Builds on")
                         HStack(spacing: 6) {
@@ -76,13 +80,13 @@ struct RequestTrackingSection: View {
                         }
                     }
                 }
-                if !request.fileReferenceList.isEmpty {
+                if plumbing, !request.fileReferenceList.isEmpty {
                     GridRow {
                         label("Files & mail")
                         hubFiles
                     }
                 }
-                if !classification.isEmpty {
+                if plumbing, !classification.isEmpty {
                     row("Register", classification)
                 }
             }

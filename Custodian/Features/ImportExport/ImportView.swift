@@ -74,7 +74,7 @@ struct ImportView: View {
             Button("Done") { result = nil; dismiss() }
         } message: {
             if let result {
-                Text("\(result.created) request\(result.created == 1 ? "" : "s") imported\(result.skipped > 0 ? ", \(result.skipped) rows skipped (no title)" : "").")
+                Text(Self.summary(of: result))
             }
         }
         .alert("Import Failed", isPresented: Binding(
@@ -94,7 +94,7 @@ struct ImportView: View {
             Image(systemName: "square.and.arrow.down.on.square")
                 .font(.system(size: 40, weight: .light))
                 .foregroundStyle(.secondary)
-            Text("Import requests from a CSV or JSON file.")
+            Text("Import requests from a CSV file (or JSON). Importing the same file again never makes duplicates.")
                 .foregroundStyle(.secondary)
             Text("Exporting from Excel? Save the sheet as CSV first.")
                 .font(.caption)
@@ -114,6 +114,16 @@ struct ImportView: View {
             Section {
                 LabeledContent("File", value: fileName)
                 LabeledContent("Rows", value: "\(preview.rows.count)")
+                if mapping.columns[.title] != nil {
+                    let plan = ImportService.plan(preview: preview, mapping: mapping, context: modelContext)
+                    LabeledContent("Will import", value: "\(plan.new) new request\(plan.new == 1 ? "" : "s")")
+                    if plan.duplicates > 0 {
+                        LabeledContent("Already in Custodian", value: "\(plan.duplicates) (will be skipped)")
+                    }
+                    if plan.untitled > 0 {
+                        LabeledContent("No title", value: "\(plan.untitled) (will be skipped)")
+                    }
+                }
                 Picker("Into workspace", selection: $targetWorkspace) {
                     Text("None").tag(Workspace?.none)
                     ForEach(workspaces) { workspace in
@@ -163,6 +173,16 @@ struct ImportView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// "3 requests imported. 2 were already in Custodian and 1 had no title, so they were skipped."
+    static func summary(of result: ImportResult) -> String {
+        var text = "\(result.created) request\(result.created == 1 ? "" : "s") imported."
+        var skipped: [String] = []
+        if result.duplicates > 0 { skipped.append("\(result.duplicates) \(result.duplicates == 1 ? "was" : "were") already in Custodian") }
+        if result.untitled > 0 { skipped.append("\(result.untitled) had no title") }
+        if !skipped.isEmpty { text += " " + skipped.joined(separator: " and ") + ", so " + (result.skipped == 1 ? "it was" : "they were") + " skipped." }
+        return text
     }
 
     // MARK: Actions
