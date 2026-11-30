@@ -80,12 +80,12 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
         case .statusName: ["status", "state", "resolution", "outcome"]
         case .submittedDate: [
             "submitted", "date submitted", "submission date", "submitted at", "submitted on", "sent", "date sent",
-            "filed", "date filed", "filed on", "filing date", "requested", "date requested", "request date", "date",
+            "filed", "date filed", "filed date", "submitted date", "filed on", "filing date", "requested", "date requested", "request date", "date",
         ]
-        case .dueDate: ["due", "due date", "date due", "due at", "response due", "deadline"]
+        case .dueDate: ["due", "due date", "date due", "due at", "response due", "response date due", "deadline"]
         case .completedDate: ["completed", "date completed", "completedat", "closed", "date closed", "resolved", "resolution date", "received"]
         case .submissionMethod: ["method", "submission method", "submissionmethod", "submitted via", "delivery method"]
-        case .confirmationNumber: ["confirmation", "confirmation #", "confirmation number", "reference", "tracking", "tracking number"]
+        case .confirmationNumber: ["confirmation", "confirmation #", "confirmation number", "confirmation no", "case number", "case #", "receipt", "receipt number", "reference", "tracking", "tracking number"]
         case .assignedTo: ["assigned", "assigned to", "owner"]
         case .tags: ["tags", "labels", "categories"]
         case .feesPaid: ["fees", "fees paid", "fee", "cost", "amount paid"]
@@ -123,7 +123,74 @@ nonisolated struct ImportMapping: Sendable {
 
 nonisolated struct ImportResult: Sendable {
     var created = 0
+    /// Every row not imported: untitled rows plus duplicates.
     var skipped = 0
+    /// Rows left out because the library (or an earlier row of the same
+    /// file) already has that request.
+    var duplicates = 0
+    /// Rows left out for want of a title.
+    var untitled: Int { skipped - duplicates }
+}
+
+/// What importing a file would do right now, without doing it.
+nonisolated struct ImportPlan: Sendable {
+    var new = 0
+    var duplicates = 0
+    var untitled = 0
+}
+
+/// Recognises a request the library already has, so importing the same
+/// file twice (or a sheet that overlaps what's already tracked) never makes
+/// copies. A row is a duplicate when it carries a unique ID we already hold,
+/// or the same confirmation number (at the same agency, when both name
+/// one), or the same title, agency and filed date.
+nonisolated struct ImportDuplicateIndex {
+    private var uids = Set<UUID>()
+    private var confirmations: [String: Set<String>] = [:]
+    private var composites = Set<String>()
+
+    private static func norm(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    private static func day(_ date: Date?) -> String {
+        guard let date else { return "" }
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
+    }
+
+    /// Whether `row` is already present. With `remember`, a row that isn't
+    /// is recorded, so a repeat later in the same file is caught too.
+    mutating func isDuplicate(
+        uid: UUID?, title: String, agency: String, confirmation: String, filed: Date?, remember: Bool = true
+    ) -> Bool {
+        if let uid, uids.contains(uid) { return true }
+        let agencyKey = Self.norm(agency)
+        let confirmationKey = Self.norm(confirmation)
+        if !confirmationKey.isEmpty, let known = confirmations[confirmationKey],
+           known.contains(agencyKey) || known.contains("") || agencyKey.isEmpty {
+            return true
+        }
+        let composite = [Self.norm(title), agencyKey, Self.day(filed)].joined(separator: "\u{1F}")
+        if composites.contains(composite) { return true }
+        if remember {
+            if let uid { uids.insert(uid) }
+            if !confirmationKey.isEmpty { confirmations[confirmationKey, default: []].insert(agencyKey) }
+            composites.insert(composite)
+        }
+        return false
+    }
+
+    /// Seeds the index with what the library already holds.
+    mutating func add(_ request: RecordsRequest) {
+        _ = isDuplicate(
+            uid: request.uid,
+            title: request.displayTitle,
+            agency: request.agency?.name ?? request.municipality,
+            confirmation: request.confirmationNumber,
+            filed: request.submittedAt
+        )
+    }
 }
 
 nonisolated enum ImportServiceError: Error, LocalizedError {
@@ -216,6 +283,35 @@ enum ImportService {
         String(header.lowercased().unicodeScalars.filter(CharacterSet.alphanumerics.contains))
     }
 
+    // MARK: Plan
+
+    /// Counts how many rows would be new, already in the library, or
+    /// unusable (no title), so the preview can say so before anything is
+    /// written.
+    static func plan(preview: ImportPreview, mapping: ImportMapping, context: ModelContext) -> ImportPlan {
+        var plan = ImportPlan()
+        var index = ImportDuplicateIndex()
+        for request in (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? [] { index.add(request) }
+        for row in preview.rows {
+            guard let title = mapping.value(.title, in: row) else {
+                plan.untitled += 1
+                continue
+            }
+            if index.isDuplicate(
+                uid: mapping.value(.uid, in: row).flatMap(UUID.init(uuidString:)),
+                title: title,
+                agency: mapping.value(.agencyName, in: row) ?? mapping.value(.municipality, in: row) ?? "",
+                confirmation: mapping.value(.confirmationNumber, in: row) ?? "",
+                filed: mapping.value(.submittedDate, in: row).flatMap(parseDate)
+            ) {
+                plan.duplicates += 1
+            } else {
+                plan.new += 1
+            }
+        }
+        return plan
+    }
+
     // MARK: Apply
 
     static func apply(
@@ -237,10 +333,13 @@ enum ImportService {
             statusCatalog.definitions.map { ($0.name.lowercased(), $0.key) }
         ) { first, _ in first }
 
-        // The uid is the round-trip key: a row whose uid already exists in
-        // the store is a re-import of a request we have, not a new one.
-        let existingRequests = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
-        var knownUIDs = Set(existingRequests.map(\.uid))
+        // A row for a request we already have (same unique ID, same
+        // confirmation number, or same title, agency and filed date) is a
+        // re-import, not a new request.
+        var duplicateIndex = ImportDuplicateIndex()
+        for existing in (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? [] {
+            duplicateIndex.add(existing)
+        }
 
         for row in preview.rows {
             guard let title = mapping.value(.title, in: row), !title.isEmpty else {
@@ -248,13 +347,17 @@ enum ImportService {
                 continue
             }
 
-            var importedUID: UUID?
-            if let uidText = mapping.value(.uid, in: row), let uid = UUID(uuidString: uidText) {
-                guard knownUIDs.insert(uid).inserted else {
-                    result.skipped += 1
-                    continue
-                }
-                importedUID = uid
+            let importedUID = mapping.value(.uid, in: row).flatMap(UUID.init(uuidString:))
+            if duplicateIndex.isDuplicate(
+                uid: importedUID,
+                title: title,
+                agency: mapping.value(.agencyName, in: row) ?? mapping.value(.municipality, in: row) ?? "",
+                confirmation: mapping.value(.confirmationNumber, in: row) ?? "",
+                filed: mapping.value(.submittedDate, in: row).flatMap(parseDate)
+            ) {
+                result.skipped += 1
+                result.duplicates += 1
+                continue
             }
 
             let request = RecordsRequest(title: title, workspace: workspace)

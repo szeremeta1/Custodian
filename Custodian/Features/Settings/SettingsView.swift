@@ -22,8 +22,10 @@ struct SettingsView: View {
                 .tabItem { Label("Deadlines", systemImage: "bell.badge") }
             StatusSettingsPane()
                 .tabItem { Label("Statuses", systemImage: "flag.2.crossed") }
-            RegisterSettingsPane()
-                .tabItem { Label("Register", systemImage: "list.number") }
+            if environment.settings.vesperPlumbing {
+                RegisterSettingsPane()
+                    .tabItem { Label("Register", systemImage: "list.number") }
+            }
             StorageSettingsPane()
                 .tabItem { Label("Storage & Sync", systemImage: "externaldrive") }
             EmailSettingsPane()

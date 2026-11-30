@@ -143,13 +143,18 @@ final class AppSettings {
         set { attachmentStorageModeRaw = newValue.rawValue }
     }
 
-    /// The request list's sort order, remembered between launches.
+    /// The hidden author-only switch (see `VesperPlumbing`). Read straight
+    /// from the defaults each time; nothing in the UI sets it.
+    var vesperPlumbing: Bool { VesperPlumbing.isEnabled(store) }
+
+    /// The request list's sort order, remembered between launches. The
+    /// R-number key only exists with the plumbing switch on; without it a
+    /// remembered R-number sort falls back to the default order.
     var requestSorter: RequestSorter {
         get {
-            RequestSorter(
-                key: RequestSortKey(rawValue: requestSortKeyRaw) ?? RequestSorter.default.key,
-                ascending: requestSortAscending
-            )
+            var key = RequestSortKey(rawValue: requestSortKeyRaw) ?? RequestSorter.default.key
+            if key == .registerNumber, !vesperPlumbing { key = RequestSorter.default.key }
+            return RequestSorter(key: key, ascending: requestSortAscending)
         }
         set {
             requestSortKeyRaw = newValue.key.rawValue

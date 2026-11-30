@@ -74,6 +74,19 @@ extension AppEnvironment {
         return report
     }
 
+    /// Everything that used to run on its own at launch (register sync,
+    /// then a corrections file left in Documents). Does nothing, and
+    /// touches nothing, unless the `VesperPlumbing` flag is on.
+    @discardableResult
+    func runLaunchPlumbingIfEnabled(
+        in directory: URL? = CorrectionsFileLocation.documentsURL,
+        now: Date = .now
+    ) -> CorrectionsReport? {
+        guard settings.vesperPlumbing else { return nil }
+        autoSyncRecordsRegisterIfNeeded()
+        return applyPendingCorrectionsFileIfNeeded(in: directory, now: now)
+    }
+
     // MARK: Files
 
     private static func markCorrectionsFileApplied(_ fileURL: URL, now: Date) {

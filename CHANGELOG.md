@@ -3,6 +3,37 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
+## 1.1.2 (build 6) — 2026-11-30
+
+A tidy-up. Some tools in 1.1.1 only made sense for one person's setup, and
+they are gone from what you see.
+
+### Removed
+
+- **Settings → Register** (register file, Hub folder, sync on launch, Sync
+  Now), **File → Apply Corrections File…**, the Sync Register button on the
+  dashboard, R-number chips and the R-Number sort. They were built to feed
+  one particular library and were of no use to anyone else. Nothing runs at
+  launch any more, and nothing is read from the Documents folder.
+
+### Added
+
+- **File → Import Requests from CSV…** (the old Import…, renamed). Pick a
+  spreadsheet saved as CSV; Custodian recognises common columns (title,
+  agency, filed date, due date, status, confirmation number, notes), shows
+  how many requests are new before you import, and says afterwards how many
+  were skipped.
+- **Re-importing is safe.** A row is skipped when a request with the same
+  confirmation number (at the same agency), or the same title, agency and
+  filed date, is already in Custodian, so importing the same sheet twice, or
+  an overlapping one, never makes copies.
+- File → Export… is now **Export Requests…**. It already wrote CSV.
+
+### Changed
+
+- More column names are understood on import ("Filed Date", "Confirmation #",
+  "Case Number", "Receipt Number" and similar).
+
 ## 1.1.1 (build 5) — 2026-11-30
 
 ### Added

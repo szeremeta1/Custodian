@@ -18,7 +18,7 @@ describes version 1.1 (schema V4). For using the app, see
 │   Settings · Security · Shared                             │
 ├────────────────────────────────────────────────────────────┤
 │ App/                 Composition root & window state       │
-│   CustodianApp · AppEnvironment (+Register) · AppState ·   │
+│   CustodianApp · AppEnvironment · AppState ·   │
 │   AppCommands · SidebarDestinations · NavigationRestoration│
 ├────────────────────────────────────────────────────────────┤
 │ Core/Services/       Behavior                              │
@@ -152,7 +152,15 @@ Every transition appends a `TimelineEvent`, stamps milestone dates,
 recomputes deadlines through the engine, saves, and reschedules
 notifications — so the timeline is an audit log, not a best-effort diary.
 
-## Records register
+## Records register (author-only, hidden)
+
+> Not a public feature. The register sync, the Hub folder, R-number chips and
+> corrections files were built for the author's own library. Since 1.1.2 none
+> of it appears in the app unless the UserDefaults flag `VesperPlumbing` is
+> set (`defaults write aszeremeta.CustodianApp VesperPlumbing -bool YES`);
+> see `Core/Services/VesperPlumbing.swift`. With the flag off, nothing runs
+> at launch and no menu, Settings pane, toolbar button or chip is shown.
+
 
 The Hub keeps an authoritative register of every request filed
 (`REGISTER.csv`, one row per R-number). `RecordsRegister`

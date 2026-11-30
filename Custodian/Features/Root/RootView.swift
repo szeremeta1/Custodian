@@ -55,6 +55,7 @@ struct RootView: View {
             ExportView()
         }
         .fileImporter(isPresented: $appState.isApplyCorrectionsPresented, allowedContentTypes: [.json]) { result in
+            guard environment.settings.vesperPlumbing else { return }
             chooseCorrectionsFile(result)
         }
         .alert(
@@ -112,11 +113,9 @@ struct RootView: View {
         .task {
             restoreNavigation()
             await environment.notifications.refreshAuthorizationStatus()
-            // Pick up register rows filed since the last launch (no-op
-            // until a register is chosen in Settings → Register).
-            environment.autoSyncRecordsRegisterIfNeeded()
-            // Then any corrections file left for this launch (once per file).
-            if let report = environment.applyPendingCorrectionsFileIfNeeded() {
+            // The author's own register sync and corrections pick-up;
+            // nothing runs unless the hidden VesperPlumbing flag is set.
+            if let report = environment.runLaunchPlumbingIfEnabled() {
                 correctionsOutcome = CorrectionsOutcome(report: report)
             }
             environment.workflow.rescheduleNotifications(context: modelContext)
