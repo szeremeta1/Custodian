@@ -59,7 +59,7 @@ shoot() {
   pid="$(pgrep -n -f "Debug/Custodian.app/Contents/MacOS/Custodian -demoData" || true)"
   # The window can be replaced while SwiftUI settles; retry with a fresh id.
   for _ in 1 2 3; do
-    [[ -n "$pid" ]] && id="$("$WINDOW_ID" "$pid" ${TITLE:+"$TITLE"} ${FRONT:+--front} 2>/dev/null || true)"
+    [[ -n "$pid" ]] && id="$("$WINDOW_ID" "$pid" ${TITLE:+"$TITLE"} 2>/dev/null || true)"
     if [[ -n "$id" ]] && screencapture -o -x -l"$id" "$OUT/$name.png" 2>/dev/null; then
       captured=1
       break
@@ -85,17 +85,17 @@ for appearance in light dark; do
   shoot "documents$suffix" "$appearance" -demoScreen documents
 done
 
-# The Setup Assistant and the Import sheet, captured as the frontmost
-# window (the sheet itself), in both appearances.
+# The Setup Assistant and the Import sheet, on the main window, in both
+# appearances.
 for appearance in light dark; do
   suffix=""
   [[ "$appearance" == dark ]] && suffix="-dark"
   for step in welcome aboutYou storage workspaces bringIn deadlines; do
-    FRONT=1 shoot "setup-${step:l}$suffix" "$appearance" -demoEmpty -demoSetup "$step"
+    shoot "setup-${step:l}$suffix" "$appearance" -demoEmpty -demoSetup "$step"
   done
-  FRONT=1 shoot "setup-done$suffix" "$appearance" -demoImported -demoSetup done
+  shoot "setup-done$suffix" "$appearance" -demoImported -demoSetup done
   for stage in choose columns values review documents filed; do
-    FRONT=1 shoot "import-$stage$suffix" "$appearance" -demoImport "$stage"
+    shoot "import-$stage$suffix" "$appearance" -demoImport "$stage"
   done
 done
 
