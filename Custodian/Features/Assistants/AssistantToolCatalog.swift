@@ -116,7 +116,7 @@ enum AssistantToolCatalog {
 
     // MARK: Tools
 
-    static let tools: [AssistantTool] = readTools + writeTools
+    static let tools: [AssistantTool] = readTools + writeTools + transferTools + settingsTools
 
     static let readTools: [AssistantTool] = [
         AssistantTool(
@@ -461,6 +461,7 @@ enum AssistantToolCatalog {
         ("path", string("Absolute path of a .csv, .tsv, .xlsx or .json file on this Mac (instead of table).")),
         ("content_base64", string("A spreadsheet file's bytes, base64-encoded (instead of table).")),
         ("file_name", string("The spreadsheet's name, ending .csv, .tsv, .xlsx or .json (with content_base64).")),
+        ("upload_id", string("A finished upload of the spreadsheet (instead of table, path or content_base64).")),
     ]
 
     static let filesArgument: (name: String, schema: JSONValue) = ("files", [
@@ -472,10 +473,11 @@ enum AssistantToolCatalog {
                 "path": ["type": "string", "description": "Absolute path of a file on this Mac."],
                 "content_base64": ["type": "string", "description": "The file's bytes, base64-encoded (instead of path)."],
                 "file_name": ["type": "string", "description": "The file's name, with extension (with content_base64)."],
+                "upload_id": ["type": "string", "description": "A finished upload's id (instead of path or content_base64)."],
             ],
             "additionalProperties": false,
         ],
-        "description": "Files to import, 50 MB in all at most.",
+        "description": "Files to import: up to 200 files, each up to 200 MB, 1 GB in all. For anything over a few megabytes, upload it first (begin_upload) and pass upload_id.",
     ])
 
     static let readScansArgument: (name: String, schema: JSONValue) = ("read_scans", [

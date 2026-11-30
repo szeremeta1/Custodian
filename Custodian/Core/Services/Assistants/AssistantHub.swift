@@ -24,6 +24,11 @@ import SwiftData
 nonisolated enum AssistantToolKind: Sendable {
     case read
     case write
+    /// Moving bytes for a later change (uploads): needs the same access
+    /// as a change, but changes nothing in the library itself, so it
+    /// isn't rate-limited, approved or kept in the Activity log beyond
+    /// its start, its end and any refusal.
+    case transfer
 }
 
 /// A failure a tool reports to the assistant: a stable code, and a
@@ -65,9 +70,23 @@ struct AssistantPreparedChange {
     /// True for an import: the result's `import_id` names the batch, and
     /// Undo reverts the whole batch rather than restoring one request.
     var importsBatch = false
+    /// What the change did beyond the request's fields (records edited,
+    /// created or removed elsewhere), filled in while it runs.
+    var recorder: AssistantChangeRecorder?
     /// Makes the change through the services and returns the result for
     /// the assistant and the request it changed or created.
     var perform: @MainActor () async throws -> (result: JSONValue, request: RecordsRequest?)
+    /// Set when there turned out to be nothing to do (the file is already
+    /// attached): the result to return, without asking or changing.
+    var unchangedResult: JSONValue?
+
+    /// A call that needs no change: answered with `result`, logged, and
+    /// never asked about or undoable.
+    static func unchanged(request: RecordsRequest?, summary: String, result: JSONValue) -> AssistantPreparedChange {
+        var change = AssistantPreparedChange(request: request, summary: summary, preview: []) { (result, request) }
+        change.unchangedResult = result
+        return change
+    }
 }
 
 /// What the user sees when an assistant asks to change something.
@@ -94,6 +113,13 @@ protocol AssistantToolbox: AnyObject {
     func kind(ofTool name: String) -> AssistantToolKind?
     func read(_ name: String, arguments: JSONValue, policy: AssistantAccessPolicy) async throws -> AssistantReadOutcome
     func prepareChange(_ name: String, arguments: JSONValue, policy: AssistantAccessPolicy) throws -> AssistantPreparedChange
+    /// Runs a transfer tool (an upload step); returns its result and a
+    /// line for the log, or nil for a step not worth logging.
+    func transfer(_ name: String, arguments: JSONValue, policy: AssistantAccessPolicy) async throws -> (result: JSONValue, summary: String?)
+    /// A setting's current value as text, for undoing a settings change.
+    func settingValue(_ name: String) -> String?
+    /// Puts a setting back, for undo.
+    func restoreSetting(_ name: String, to value: String) throws
     /// Why an import can't be taken back (gone, already reverted), or nil.
     func importUndoBlocker(_ batchID: UUID) -> String?
     func revertImport(_ batchID: UUID) async throws
@@ -123,15 +149,20 @@ final class AssistantHub {
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let appLock: AppLockService
-    @ObservationIgnored private let workflow: RequestWorkflowService
-    @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored let workflow: RequestWorkflowService
+    @ObservationIgnored let context: ModelContext
     @ObservationIgnored private var server: MCPServer?
     @ObservationIgnored private var listener: AssistantPortListener?
     @ObservationIgnored private let portName: String?
     @ObservationIgnored private let serverVersion: String
 
     /// The most changes accepted per minute, from all assistants together.
-    static let writesPerMinute = 60
+    /// Batch tools (an import of hundreds of rows or files is one call)
+    /// and uploads don't count.
+    static let writesPerMinute = 120
+    /// Tools the rate limit leaves out: each is one call however much it
+    /// carries, and the user can revert it whole.
+    static let rateExemptTools: Set<String> = ["import_requests", "bulk_attach"]
     /// How long a change waits for the user's approval.
     static let approvalTimeout: TimeInterval = 120
 
@@ -248,9 +279,21 @@ final class AssistantHub {
             }
         }
 
-        // Changes from here on.
+        // Changes (and uploads for them) from here on.
         guard policy.mode.allowsWrites else {
             return refuse(AssistantToolError(code: "read_only", message: "Custodian lets assistants read but not change anything. Ask the user to choose “Read and Make Changes” in Custodian → Settings → Assistants."))
+        }
+        if kind == .transfer {
+            do {
+                let outcome = try await toolbox.transfer(name, arguments: arguments, policy: policy)
+                guard let summary = outcome.summary else { return .success(outcome.result) }
+                entry.summary = summary
+                return finish(.success(outcome.result), .succeeded)
+            } catch let error as AssistantToolError {
+                return refuse(error, error.code == "not_allowed" ? .refused : .failed)
+            } catch {
+                return refuse(AssistantToolError(code: "failed", message: error.localizedDescription), .failed)
+            }
         }
         if let key = entry.idempotencyKey, let done = log.completedChange(idempotencyKey: key, tool: name),
            let result = done.result, let replay = try? JSONValue.decode(Data(result.utf8)) {
@@ -261,8 +304,12 @@ final class AssistantHub {
             replayed["replayed"] = true
             return finish(.success(.object(replayed)), .succeeded)
         }
-        if log.writeCount(since: .now.addingTimeInterval(-60)) >= Self.writesPerMinute {
-            return refuse(AssistantToolError(code: "rate_limited", message: "Too many changes: Custodian accepts \(Self.writesPerMinute) a minute. Wait a minute and try again."))
+        if !Self.rateExemptTools.contains(name), let retryAfter = rateLimitWait(now: .now) {
+            return refuse(AssistantToolError(
+                code: "rate_limited",
+                message: "Too many changes: Custodian accepts \(Self.writesPerMinute) a minute (imports and uploads don't count). Try again in \(retryAfter) seconds.",
+                details: ["retry_after": .int(retryAfter)]
+            ))
         }
 
         let prepared: AssistantPreparedChange
@@ -281,6 +328,16 @@ final class AssistantHub {
 
         if let conflict = versionConflict(prepared.request, arguments) {
             return refuse(conflict, .conflict)
+        }
+
+        if let unchanged = prepared.unchangedResult {
+            var object = unchanged.objectValue ?? ["result": unchanged]
+            object["changed"] = false
+            object["activity_id"] = .string(entry.id.uuidString)
+            if let request = prepared.request { object["request_version"] = .string(RequestSnapshot(request).version) }
+            let final = JSONValue.object(object)
+            entry.result = String(decoding: final.encoded(), as: UTF8.self)
+            return finish(.success(final), .succeeded, message: "Nothing to change.")
         }
 
         if policy.mode == .confirmWrites {
@@ -313,11 +370,16 @@ final class AssistantHub {
                 entry.before = before
                 entry.after = after
                 entry.createdRequest = before == nil && after != nil
+                if let effects = prepared.recorder?.finish(), !effects.isEmpty {
+                    entry.effects = effects
+                }
                 if prepared.importsBatch {
                     entry.importBatchID = result["import_id"]?.stringValue.flatMap(UUID.init(uuidString:))
                 }
             }
-            entry.changes = name == Self.undoToolName ? prepared.preview : RequestSnapshot.changes(from: before, to: after)
+            entry.changes = name == Self.undoToolName || after == nil
+                ? prepared.preview
+                : RequestSnapshot.changes(from: before, to: after) + (entry.effects.map(Self.changes(from:)) ?? [])
             entry.requestUID = request?.uid ?? entry.requestUID
             entry.requestTitle = request?.displayTitle ?? entry.requestTitle
             var object = result.objectValue ?? ["result": result]
@@ -334,6 +396,26 @@ final class AssistantHub {
         } catch {
             return refuse(AssistantToolError(code: "failed", message: error.localizedDescription), .failed)
         }
+    }
+
+    /// Seconds until another change fits under the rate limit, or nil
+    /// when one fits now.
+    func rateLimitWait(now: Date) -> Int? {
+        let window = now.addingTimeInterval(-60)
+        let counted = log.writes(since: window, excluding: Self.rateExemptTools)
+        guard counted.count >= Self.writesPerMinute, let oldest = counted.map(\.date).min() else { return nil }
+        return max(1, Int((oldest.timeIntervalSince(window)).rounded(.up)))
+    }
+
+    /// Activity-log lines for what a change did outside the request.
+    static func changes(from effects: AssistantChangeEffects) -> [AssistantChange] {
+        var lines: [AssistantChange] = effects.edits.map {
+            AssistantChange(field: "\($0.kind) \($0.field)", before: $0.before ?? "", after: $0.after ?? "")
+        }
+        lines += effects.settings.map { AssistantChange(field: $0.field, before: $0.before ?? "", after: $0.after ?? "") }
+        lines += effects.created.map { AssistantChange(field: AssistantRowRestorer.kind(ofID: $0), before: "", after: "added \($0)") }
+        lines += effects.removed.map { AssistantChange(field: $0.kind, before: $0.id, after: "removed") }
+        return lines
     }
 
     private func versionConflict(_ request: RecordsRequest?, _ arguments: JSONValue) -> AssistantToolError? {
@@ -362,101 +444,11 @@ final class AssistantHub {
 
     static let undoToolName = "undo_change"
 
-    /// Whether `entry` can still be undone, or why not.
-    func undoBlocker(for entry: AssistantActivityEntry) -> String? {
-        if entry.isUndoable, let batchID = entry.importBatchID {
-            guard let toolbox else { return "Custodian is shutting down." }
-            return toolbox.importUndoBlocker(batchID)
-        }
-        guard entry.isUndoable, let after = entry.after else { return "This entry made no change that can be undone." }
-        guard let request = request(uid: after.uid) else { return "The request is gone." }
-        guard RequestSnapshot(request).version == after.version else {
-            return "The request has changed since; undoing would overwrite those later changes."
-        }
-        return nil
-    }
-
-    /// Undoes an assistant's change, from the Activity log.
-    func undo(_ entryID: UUID) async throws {
-        guard let entry = log.entry(id: entryID) else { throw AssistantToolError.notFound("No such activity entry.") }
-        if let blocker = undoBlocker(for: entry) {
-            throw AssistantToolError(code: "cannot_undo", message: blocker)
-        }
-        try await performUndo(of: entry)
-        var undone = entry
-        undone.undoneAt = .now
-        log.update(undone)
-    }
-
-    private func performUndo(of entry: AssistantActivityEntry) async throws {
-        if let batchID = entry.importBatchID {
-            guard let toolbox else { throw AssistantToolError(code: "failed", message: "Custodian is shutting down.") }
-            try await toolbox.revertImport(batchID)
-            return
-        }
-        guard let after = entry.after, let request = request(uid: after.uid) else {
-            throw AssistantToolError.notFound("The request is gone.")
-        }
-        if entry.createdRequest {
-            await workflow.delete(request, context: context)
-        } else if let before = entry.before {
-            await workflow.restore(request, to: before, removingRowsAddedBy: after, context: context)
-        }
-    }
-
-    private func prepareUndo(arguments: JSONValue, policy: AssistantAccessPolicy) throws -> AssistantPreparedChange {
-        guard let text = arguments["activity_id"]?.stringValue, let id = UUID(uuidString: text),
-              let entry = log.entry(id: id) else {
-            throw AssistantToolError.invalid("activity_id must be the activity_id a change returned.")
-        }
-        if let blocker = undoBlocker(for: entry) {
-            throw AssistantToolError(code: "cannot_undo", message: blocker)
-        }
-        // Reverting an import removes what it added: only the user can.
-        if entry.importBatchID != nil {
-            throw AssistantToolError(
-                code: "cannot_undo",
-                message: "Assistants can't take back an import, because that removes requests and documents. Ask the user to undo it in Custodian → Window → Assistant Activity, or File → Import History."
-            )
-        }
-        // Undoing a creation removes the request: assistants never delete,
-        // so only the user can, from the Activity window. Archiving it
-        // (archive_request) is the assistant's way to set it aside.
-        if entry.createdRequest {
-            throw AssistantToolError(
-                code: "cannot_undo",
-                message: "Assistants can't remove a request. Ask the user to undo it in Custodian → Window → Assistant Activity, or archive it with archive_request."
-            )
-        }
-        guard let after = entry.after, let request = request(uid: after.uid),
-              policy.allowsWorkspace(id: request.workspace?.assistantID) else {
-            throw AssistantToolError.outOfScope("That request is outside the workspaces assistants may use.")
-        }
-        let preview = entry.changes.map { AssistantChange(field: $0.field, before: $0.after, after: $0.before) }
-        return AssistantPreparedChange(
-            request: request,
-            summary: "Undo: \(entry.summary)",
-            preview: preview,
-            perform: { [weak self] in
-                guard let self else { throw AssistantToolError(code: "failed", message: "Custodian is shutting down.") }
-                try await self.undo(id)
-                let remaining = self.request(uid: after.uid)
-                return (["undone": .string(id.uuidString)], remaining)
-            }
-        )
-    }
-
-    private func request(uid: UUID) -> RecordsRequest? {
-        var descriptor = FetchDescriptor<RecordsRequest>(predicate: #Predicate { $0.uid == uid })
-        descriptor.fetchLimit = 1
-        return try? context.fetch(descriptor).first
-    }
-
     static var undoToolDefinition: JSONValue {
         [
             "name": .string(undoToolName),
             "title": "Undo a change",
-            "description": "Takes back one change an assistant made, using the activity_id that change returned. Refused if the request has been changed since (undoing would overwrite that), or if it was already undone.",
+            "description": "Takes back one change an assistant made, using the activity_id that change returned: the fields it set go back, what it added goes, and what it removed (a document, an email, a note) comes back with its file. Later changes to other fields or records don't stand in the way; it's refused only when something since depends on it (a later edit of the same field, or a change to a record it added), or if it was already undone.",
             "inputSchema": [
                 "type": "object",
                 "properties": [

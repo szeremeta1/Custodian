@@ -25,33 +25,44 @@ import SwiftData
 
 // MARK: - Field values
 
-/// A record's fields as text, keyed by name. Absent means nil.
+/// A record's fields as text, keyed by name. A key that's present with
+/// no value is a nil field; a key that's absent isn't being set.
 nonisolated struct AssistantRowFields: Codable, Equatable, Sendable {
-    var values: [String: String] = [:]
+    var values: [String: String?] = [:]
 
     subscript(key: String) -> String? {
-        get { values[key] }
-        set { values[key] = newValue }
+        get { values[key] ?? nil }
+        set { values[key] = .some(newValue) }
     }
 
-    mutating func set(_ key: String, _ value: String) { values[key] = value }
-    mutating func set(_ key: String, _ value: Date?) { values[key] = value.map { String($0.timeIntervalSinceReferenceDate) } }
-    mutating func set(_ key: String, _ value: Date) { values[key] = String(value.timeIntervalSinceReferenceDate) }
-    mutating func set(_ key: String, _ value: Bool) { values[key] = value ? "true" : "false" }
-    mutating func set(_ key: String, _ value: Int) { values[key] = String(value) }
-    mutating func set(_ key: String, _ value: Int64) { values[key] = String(value) }
-    mutating func set(_ key: String, _ value: Decimal) { values[key] = "\(value)" }
-    mutating func set(_ key: String, _ value: UUID?) { values[key] = value?.uuidString }
-    mutating func set(_ key: String, _ value: Data?) { values[key] = value?.base64EncodedString() }
+    /// Whether the field is part of this set (as a value or as nil).
+    func has(_ key: String) -> Bool { values.keys.contains(key) }
 
-    func string(_ key: String) -> String { values[key] ?? "" }
-    func date(_ key: String) -> Date? { values[key].flatMap(Double.init).map(Date.init(timeIntervalSinceReferenceDate:)) }
-    func bool(_ key: String) -> Bool { values[key] == "true" }
-    func int(_ key: String) -> Int { values[key].flatMap { Int($0) } ?? 0 }
-    func int64(_ key: String) -> Int64 { values[key].flatMap { Int64($0) } ?? 0 }
-    func decimal(_ key: String) -> Decimal { values[key].flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) } ?? 0 }
-    func uuid(_ key: String) -> UUID? { values[key].flatMap(UUID.init(uuidString:)) }
-    func data(_ key: String) -> Data? { values[key].flatMap { Data(base64Encoded: $0) } }
+    /// Only the named field, for applying one edit.
+    static func single(_ key: String, _ value: String?) -> AssistantRowFields {
+        var fields = AssistantRowFields()
+        fields[key] = value
+        return fields
+    }
+
+    mutating func set(_ key: String, _ value: String) { self[key] = value }
+    mutating func set(_ key: String, _ value: Date?) { self[key] = value.map { String($0.timeIntervalSinceReferenceDate) } }
+    mutating func set(_ key: String, _ value: Date) { self[key] = String(value.timeIntervalSinceReferenceDate) }
+    mutating func set(_ key: String, _ value: Bool) { self[key] = value ? "true" : "false" }
+    mutating func set(_ key: String, _ value: Int) { self[key] = String(value) }
+    mutating func set(_ key: String, _ value: Int64) { self[key] = String(value) }
+    mutating func set(_ key: String, _ value: Decimal) { self[key] = "\(value)" }
+    mutating func set(_ key: String, _ value: UUID?) { self[key] = value?.uuidString }
+    mutating func set(_ key: String, _ value: Data?) { self[key] = value?.base64EncodedString() }
+
+    func string(_ key: String) -> String { self[key] ?? "" }
+    func date(_ key: String) -> Date? { self[key].flatMap(Double.init).map(Date.init(timeIntervalSinceReferenceDate:)) }
+    func bool(_ key: String) -> Bool { self[key] == "true" }
+    func int(_ key: String) -> Int { self[key].flatMap { Int($0) } ?? 0 }
+    func int64(_ key: String) -> Int64 { self[key].flatMap { Int64($0) } ?? 0 }
+    func decimal(_ key: String) -> Decimal { self[key].flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) } ?? 0 }
+    func uuid(_ key: String) -> UUID? { self[key].flatMap(UUID.init(uuidString:)) }
+    func data(_ key: String) -> Data? { self[key].flatMap { Data(base64Encoded: $0) } }
 }
 
 /// One field of one record, before and after a change.
@@ -178,22 +189,22 @@ extension Attachment: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["file_name"] != nil { fileName = f.string("file_name") }
-        if f["relative_path"] != nil { relativePath = f.string("relative_path") }
-        if f.values.keys.contains("bookmark") || f["storage_mode"] != nil { bookmarkData = f.data("bookmark") }
-        if f["storage_mode"] != nil { storageModeRaw = f.string("storage_mode") }
-        if f["content_type"] != nil { contentTypeIdentifier = f.string("content_type") }
-        if f["bytes"] != nil { byteCount = f.int64("bytes") }
-        if let added = f.date("added") { addedAt = added }
-        if f["ocr_text"] != nil { ocrText = f.string("ocr_text") }
-        if f["ocr_state"] != nil { ocrStateRaw = f.string("ocr_state") }
-        if f["sha256"] != nil { sha256 = f.string("sha256") }
-        if f["original_file_name"] != nil { originalFileName = f.string("original_file_name") }
-        if f["document_kind"] != nil { documentKindRaw = f.string("document_kind") }
-        if f["import_batch"] != nil { importBatchID = f.uuid("import_batch") }
-        if f["original_modified"] != nil { originalModifiedAt = f.date("original_modified") }
-        if f["needs_review"] != nil { needsReview = f.bool("needs_review") }
-        if f["match_note"] != nil { matchNote = f.string("match_note") }
+        if f.has("file_name") { fileName = f.string("file_name") }
+        if f.has("relative_path") { relativePath = f.string("relative_path") }
+        if f.has("bookmark") { bookmarkData = f.data("bookmark") }
+        if f.has("storage_mode") { storageModeRaw = f.string("storage_mode") }
+        if f.has("content_type") { contentTypeIdentifier = f.string("content_type") }
+        if f.has("bytes") { byteCount = f.int64("bytes") }
+        if f.has("added"), let added = f.date("added") { addedAt = added }
+        if f.has("ocr_text") { ocrText = f.string("ocr_text") }
+        if f.has("ocr_state") { ocrStateRaw = f.string("ocr_state") }
+        if f.has("sha256") { sha256 = f.string("sha256") }
+        if f.has("original_file_name") { originalFileName = f.string("original_file_name") }
+        if f.has("document_kind") { documentKindRaw = f.string("document_kind") }
+        if f.has("import_batch") { importBatchID = f.uuid("import_batch") }
+        if f.has("original_modified") { originalModifiedAt = f.date("original_modified") }
+        if f.has("needs_review") { needsReview = f.bool("needs_review") }
+        if f.has("match_note") { matchNote = f.string("match_note") }
     }
 }
 
@@ -211,19 +222,19 @@ extension EmailMessage: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["subject"] != nil { subject = f.string("subject") }
-        if f["sender"] != nil { sender = f.string("sender") }
-        if f["recipients"] != nil { recipients = f.string("recipients") }
-        if f["sent"] != nil { sentAt = f.date("sent") }
-        if f["body_preview"] != nil { bodyPreview = f.string("body_preview") }
-        if f["direction"] != nil { directionRaw = f.string("direction") }
-        if f["relative_path"] != nil { storedFileRelativePath = f.string("relative_path") }
-        if let added = f.date("added") { addedAt = added }
-        if f["message_id"] != nil { messageID = f.string("message_id") }
-        if f["in_reply_to"] != nil { inReplyTo = f.string("in_reply_to") }
-        if f["references"] != nil { references = f.string("references") }
-        if f["sha256"] != nil { sha256 = f.string("sha256") }
-        if f["import_batch"] != nil { importBatchID = f.uuid("import_batch") }
+        if f.has("subject") { subject = f.string("subject") }
+        if f.has("sender") { sender = f.string("sender") }
+        if f.has("recipients") { recipients = f.string("recipients") }
+        if f.has("sent") { sentAt = f.date("sent") }
+        if f.has("body_preview") { bodyPreview = f.string("body_preview") }
+        if f.has("direction") { directionRaw = f.string("direction") }
+        if f.has("relative_path") { storedFileRelativePath = f.string("relative_path") }
+        if f.has("added"), let added = f.date("added") { addedAt = added }
+        if f.has("message_id") { messageID = f.string("message_id") }
+        if f.has("in_reply_to") { inReplyTo = f.string("in_reply_to") }
+        if f.has("references") { references = f.string("references") }
+        if f.has("sha256") { sha256 = f.string("sha256") }
+        if f.has("import_batch") { importBatchID = f.uuid("import_batch") }
     }
 }
 
@@ -234,13 +245,14 @@ extension Note: AssistantRow {
     var rowFields: AssistantRowFields {
         var f = AssistantRowFields()
         f.set("text", text); f.set("created", createdAt); f.set("updated", updatedAt)
+        f.set("workspace_id", workspace?.assistantID ?? "")
         return f
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["text"] != nil { text = f.string("text") }
-        if let created = f.date("created") { createdAt = created }
-        if let updated = f.date("updated") { updatedAt = updated }
+        if f.has("text") { text = f.string("text") }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
+        if f.has("updated"), let updated = f.date("updated") { updatedAt = updated }
     }
 }
 
@@ -256,12 +268,12 @@ extension FeeRecord: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["amount"] != nil { amount = f.decimal("amount") }
-        if f["kind"] != nil { kindRaw = f.string("kind") }
-        if f["note"] != nil { note = f.string("note") }
-        if let incurred = f.date("incurred") { incurredAt = incurred }
-        if let created = f.date("created") { createdAt = created }
-        if f["import_batch"] != nil { importBatchID = f.uuid("import_batch") }
+        if f.has("amount") { amount = f.decimal("amount") }
+        if f.has("kind") { kindRaw = f.string("kind") }
+        if f.has("note") { note = f.string("note") }
+        if f.has("incurred"), let incurred = f.date("incurred") { incurredAt = incurred }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
+        if f.has("import_batch") { importBatchID = f.uuid("import_batch") }
     }
 }
 
@@ -277,12 +289,12 @@ extension TimelineEvent: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["kind"] != nil { kindRaw = f.string("kind") }
-        if f["title"] != nil { title = f.string("title") }
-        if f["detail"] != nil { detail = f.string("detail") }
-        if let occurred = f.date("occurred") { occurredAt = occurred }
-        if let created = f.date("created") { createdAt = created }
-        if f["import_batch"] != nil { importBatchID = f.uuid("import_batch") }
+        if f.has("kind") { kindRaw = f.string("kind") }
+        if f.has("title") { title = f.string("title") }
+        if f.has("detail") { detail = f.string("detail") }
+        if f.has("occurred"), let occurred = f.date("occurred") { occurredAt = occurred }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
+        if f.has("import_batch") { importBatchID = f.uuid("import_batch") }
     }
 }
 
@@ -300,13 +312,13 @@ extension ExemptionClaim: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["code"] != nil { code = f.string("code") }
-        if f["name"] != nil { name = f.string("name") }
-        if f["law"] != nil { lawID = f.string("law") }
-        if f["detail"] != nil { detail = f.string("detail") }
-        if let claimed = f.date("claimed") { claimedOn = claimed }
-        if f["outcome"] != nil { outcomeRaw = f.string("outcome") }
-        if let created = f.date("created") { createdAt = created }
+        if f.has("code") { code = f.string("code") }
+        if f.has("name") { name = f.string("name") }
+        if f.has("law") { lawID = f.string("law") }
+        if f.has("detail") { detail = f.string("detail") }
+        if f.has("claimed"), let claimed = f.date("claimed") { claimedOn = claimed }
+        if f.has("outcome") { outcomeRaw = f.string("outcome") }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
     }
 }
 
@@ -326,21 +338,21 @@ extension Appeal: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["venue_id"] != nil { venueID = f.string("venue_id") }
-        if f["venue_name"] != nil { venueName = f.string("venue_name") }
-        if f["status"] != nil { statusRaw = f.string("status") }
-        if f["outcome"] != nil { outcomeRaw = f.string("outcome") }
-        if let denied = f.date("denied") { deniedOn = denied }
-        if f.values.keys.contains("filing_deadline") || f["venue_id"] != nil { filingDeadline = f.date("filing_deadline") }
-        if f.values.keys.contains("filed") || f["venue_id"] != nil { filedOn = f.date("filed") }
-        if f["docket"] != nil { docketNumber = f.string("docket") }
-        if f.values.keys.contains("decided") || f["venue_id"] != nil { decidedOn = f.date("decided") }
-        if f["decision_summary"] != nil { decisionSummary = f.string("decision_summary") }
-        if f["notes"] != nil { notes = f.string("notes") }
-        if f["previous_status"] != nil { previousStatusKey = f.string("previous_status") }
-        if f.values.keys.contains("previous_completed") || f["venue_id"] != nil { previousCompletedAt = f.date("previous_completed") }
-        if let created = f.date("created") { createdAt = created }
-        if let updated = f.date("updated") { updatedAt = updated }
+        if f.has("venue_id") { venueID = f.string("venue_id") }
+        if f.has("venue_name") { venueName = f.string("venue_name") }
+        if f.has("status") { statusRaw = f.string("status") }
+        if f.has("outcome") { outcomeRaw = f.string("outcome") }
+        if f.has("denied"), let denied = f.date("denied") { deniedOn = denied }
+        if f.has("filing_deadline") { filingDeadline = f.date("filing_deadline") }
+        if f.has("filed") { filedOn = f.date("filed") }
+        if f.has("docket") { docketNumber = f.string("docket") }
+        if f.has("decided") { decidedOn = f.date("decided") }
+        if f.has("decision_summary") { decisionSummary = f.string("decision_summary") }
+        if f.has("notes") { notes = f.string("notes") }
+        if f.has("previous_status") { previousStatusKey = f.string("previous_status") }
+        if f.has("previous_completed") { previousCompletedAt = f.date("previous_completed") }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
+        if f.has("updated"), let updated = f.date("updated") { updatedAt = updated }
     }
 }
 
@@ -357,12 +369,12 @@ extension ClockPause: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if let value = f.uuid("uid") { uid = value }
-        if let started = f.date("started") { startedOn = started }
-        if f.values.keys.contains("ended") || f["uid"] != nil { endedOn = f.date("ended") }
-        if f["reason"] != nil { reason = f.string("reason") }
-        if f["business_days_added"] != nil { businessDaysAdded = f.int("business_days_added") }
-        if let created = f.date("created") { createdAt = created }
+        if f.has("uid"), let value = f.uuid("uid") { uid = value }
+        if f.has("started"), let started = f.date("started") { startedOn = started }
+        if f.has("ended") { endedOn = f.date("ended") }
+        if f.has("reason") { reason = f.string("reason") }
+        if f.has("business_days_added") { businessDaysAdded = f.int("business_days_added") }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
     }
 }
 
@@ -390,9 +402,9 @@ extension Agency: AssistantRow {
             ("website", \.website), ("mailing_address", \.mailingAddress),
             ("preferred_submission_method", \.preferredSubmissionMethodRaw), ("notes", \.notes),
         ]
-        for (key, path) in text where f[key] != nil { self[keyPath: path] = f.string(key) }
-        if let created = f.date("created") { createdAt = created }
-        if f["import_batch"] != nil { importBatchID = f.uuid("import_batch") }
+        for (key, path) in text where f.has(key) { self[keyPath: path] = f.string(key) }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
+        if f.has("import_batch") { importBatchID = f.uuid("import_batch") }
         updatedAt = .now
     }
 }
@@ -413,8 +425,8 @@ extension Contact: AssistantRow {
             ("name", \.name), ("role", \.role), ("organization", \.organization), ("email", \.email),
             ("phone", \.phone), ("notes", \.notes),
         ]
-        for (key, path) in text where f[key] != nil { self[keyPath: path] = f.string(key) }
-        if let created = f.date("created") { createdAt = created }
+        for (key, path) in text where f.has(key) { self[keyPath: path] = f.string(key) }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
         updatedAt = .now
     }
 }
@@ -431,15 +443,15 @@ extension Workspace: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["name"] != nil { name = f.string("name") }
-        if f["summary"] != nil { summary = f.string("summary") }
-        if f["icon"] != nil { iconSystemName = f.string("icon") }
-        if f["color"] != nil { colorHex = f.string("color") }
-        if f["sort_order"] != nil { sortOrder = f.int("sort_order") }
-        if f["archived"] != nil { isArchived = f.bool("archived") }
-        if f["default_law"] != nil { defaultLawID = f.string("default_law") }
-        if let created = f.date("created") { createdAt = created }
-        if f["import_batch"] != nil { importBatchID = f.uuid("import_batch") }
+        if f.has("name") { name = f.string("name") }
+        if f.has("summary") { summary = f.string("summary") }
+        if f.has("icon") { iconSystemName = f.string("icon") }
+        if f.has("color") { colorHex = f.string("color") }
+        if f.has("sort_order") { sortOrder = f.int("sort_order") }
+        if f.has("archived") { isArchived = f.bool("archived") }
+        if f.has("default_law") { defaultLawID = f.string("default_law") }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
+        if f.has("import_batch") { importBatchID = f.uuid("import_batch") }
         updatedAt = .now
     }
 }
@@ -457,14 +469,14 @@ extension RequestTemplate: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["name"] != nil { name = f.string("name") }
-        if f["summary"] != nil { summary = f.string("summary") }
-        if f["kind"] != nil { kindRaw = f.string("kind") }
-        if f["body"] != nil { bodyText = f.string("body") }
-        if f["law"] != nil { lawID = f.string("law") }
-        if f["built_in"] != nil { isBuiltIn = f.bool("built_in") }
-        if f["built_in_identifier"] != nil { builtInIdentifier = f.string("built_in_identifier") }
-        if let created = f.date("created") { createdAt = created }
+        if f.has("name") { name = f.string("name") }
+        if f.has("summary") { summary = f.string("summary") }
+        if f.has("kind") { kindRaw = f.string("kind") }
+        if f.has("body") { bodyText = f.string("body") }
+        if f.has("law") { lawID = f.string("law") }
+        if f.has("built_in") { isBuiltIn = f.bool("built_in") }
+        if f.has("built_in_identifier") { builtInIdentifier = f.string("built_in_identifier") }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
         updatedAt = .now
     }
 }
@@ -483,16 +495,16 @@ extension FormTemplate: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["name"] != nil { name = f.string("name") }
-        if f["summary"] != nil { summary = f.string("summary") }
-        if f["law"] != nil { lawID = f.string("law") }
-        if f["municipality"] != nil { municipality = f.string("municipality") }
-        if f["county"] != nil { county = f.string("county") }
-        if f["file_name"] != nil { fileName = f.string("file_name") }
-        if f["relative_path"] != nil { relativePath = f.string("relative_path") }
-        if f["content_type"] != nil { contentTypeIdentifier = f.string("content_type") }
-        if f["bytes"] != nil { byteCount = f.int64("bytes") }
-        if let added = f.date("added") { addedAt = added }
+        if f.has("name") { name = f.string("name") }
+        if f.has("summary") { summary = f.string("summary") }
+        if f.has("law") { lawID = f.string("law") }
+        if f.has("municipality") { municipality = f.string("municipality") }
+        if f.has("county") { county = f.string("county") }
+        if f.has("file_name") { fileName = f.string("file_name") }
+        if f.has("relative_path") { relativePath = f.string("relative_path") }
+        if f.has("content_type") { contentTypeIdentifier = f.string("content_type") }
+        if f.has("bytes") { byteCount = f.int64("bytes") }
+        if f.has("added"), let added = f.date("added") { addedAt = added }
         updatedAt = .now
     }
 }
@@ -510,14 +522,14 @@ extension StatusDefinition: AssistantRow {
     }
 
     func apply(_ f: AssistantRowFields) {
-        if f["key"] != nil { key = f.string("key") }
-        if f["name"] != nil { name = f.string("name") }
-        if f["color"] != nil { colorHex = f.string("color") }
-        if f["icon"] != nil { systemImage = f.string("icon") }
-        if f["sort_order"] != nil { sortOrder = f.int("sort_order") }
-        if f["built_in"] != nil { isBuiltIn = f.bool("built_in") }
-        if f["open"] != nil { isOpen = f.bool("open") }
-        if f["deadline_applies"] != nil { deadlineApplies = f.bool("deadline_applies") }
+        if f.has("key") { key = f.string("key") }
+        if f.has("name") { name = f.string("name") }
+        if f.has("color") { colorHex = f.string("color") }
+        if f.has("icon") { systemImage = f.string("icon") }
+        if f.has("sort_order") { sortOrder = f.int("sort_order") }
+        if f.has("built_in") { isBuiltIn = f.bool("built_in") }
+        if f.has("open") { isOpen = f.bool("open") }
+        if f.has("deadline_applies") { deadlineApplies = f.bool("deadline_applies") }
     }
 }
 
@@ -585,13 +597,14 @@ struct AssistantRowRestorer {
         case "note":
             let note = Note()
             note.request = owner
+            note.workspace = find(kind: "workspace", id: fields.string("workspace_id")) as? Workspace
             row = note
         case "fee":
             let fee = FeeRecord()
             fee.request = owner
             row = fee
         case "event":
-            let event = TimelineEvent()
+            let event = TimelineEvent(kind: .custom)
             event.request = owner
             row = event
         case "exemption":

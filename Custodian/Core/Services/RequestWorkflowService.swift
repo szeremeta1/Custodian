@@ -809,6 +809,7 @@ final class RequestWorkflowService {
         do {
             let stored = try await attachmentStore.store(data: data, fileName: fileName, contentType: type)
             let attachment = makeAttachment(from: stored)
+            attachment.sha256 = FileHasher.sha256(of: data)
             attachment.request = request
             context.insert(attachment)
             appendEvent(.attachmentAdded, to: request, detail: stored.fileName)
@@ -896,12 +897,13 @@ final class RequestWorkflowService {
 
     // MARK: Restoring a snapshot (undoing an assistant's change)
 
-    /// Puts a request back exactly as `snapshot` recorded it: every field,
-    /// its workspace, agency and tags, and without the timeline entries,
-    /// notes, fees, files and correspondence that appeared by `after`.
-    /// The caller checks first that the request still matches `after`.
-    /// Files go with their rows, so, as for any deletion of files, the
-    /// undo history ends here.
+    /// Takes back one change to a request: the fields it changed go back
+    /// to their values in `snapshot`, and the timeline entries, notes,
+    /// fees, files and correspondence that appeared by `after` go. Fields
+    /// the change didn't touch keep whatever they hold now, so later,
+    /// unrelated edits survive. The caller checks first that each changed
+    /// field still holds its `after` value. Files go with their rows, so,
+    /// as for any deletion of files, the undo history ends here.
     func restore(
         _ request: RecordsRequest,
         to snapshot: RequestSnapshot,
@@ -912,21 +914,28 @@ final class RequestWorkflowService {
         func isAdded(_ kind: String, _ model: some PersistentModel) -> Bool {
             added[kind]?.contains(model.persistentModelID) == true
         }
+        let changed = snapshot.fieldsDiffering(from: after)
 
         let undoManager = context.undoManager
         context.undoManager = nil
-        for field in RequestSnapshot.stringFields {
+        for field in RequestSnapshot.stringFields where changed.contains(field.name) {
             request[keyPath: field.keyPath] = snapshot.strings[field.name] ?? ""
         }
-        for field in RequestSnapshot.dateFields {
+        for field in RequestSnapshot.dateFields where changed.contains(field.name) {
             request[keyPath: field.keyPath] = snapshot.dates[field.name]
         }
-        for field in RequestSnapshot.boolFields {
+        for field in RequestSnapshot.boolFields where changed.contains(field.name) {
             request[keyPath: field.keyPath] = snapshot.bools[field.name] ?? false
         }
-        request.workspace = snapshot.workspace.flatMap { existing(Workspace.self, $0, in: context) }
-        request.agency = snapshot.agency.flatMap { existing(Agency.self, $0, in: context) }
-        request.tags = snapshot.tags.compactMap { existing(Tag.self, $0, in: context) }
+        if changed.contains("workspace") {
+            request.workspace = snapshot.workspace.flatMap { existing(Workspace.self, $0, in: context) }
+        }
+        if changed.contains("agency") {
+            request.agency = snapshot.agency.flatMap { existing(Agency.self, $0, in: context) }
+        }
+        if changed.contains("tags") {
+            request.tags = snapshot.tags.compactMap { existing(Tag.self, $0, in: context) }
+        }
         request.updatedAt = .now
 
         var paths: [String] = []
@@ -945,6 +954,7 @@ final class RequestWorkflowService {
         request.feeList.filter { isAdded("fees", $0) }.forEach(context.delete)
         request.appealList.filter { isAdded("appeals", $0) }.forEach(context.delete)
         request.exemptionList.filter { isAdded("exemptions", $0) }.forEach(context.delete)
+        request.clockPauseList.filter { isAdded("clock_pauses", $0) }.forEach(context.delete)
         try? context.save()
         context.undoManager = undoManager
         undoManager?.removeAllActions()

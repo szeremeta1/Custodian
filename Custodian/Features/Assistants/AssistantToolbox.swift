@@ -28,8 +28,12 @@ final class CustodianAssistantToolbox: AssistantToolbox {
     /// The moment "now" is; fixed in tests.
     var now: () -> Date = { .now }
 
-    /// The most bytes a file handed over by an assistant may have.
-    static let maximumFileBytes = 50 * 1024 * 1024
+    /// Files assistants hand over in pieces (begin_upload …).
+    let uploads: AssistantUploadStore
+
+    /// The most bytes a file handed over by an assistant may have: 200 MB.
+    /// (The app itself takes files of any size.)
+    static let maximumFileBytes = Int(AssistantUploadStore.maximumFileBytes)
 
     init(environment: AppEnvironment) {
         context = environment.modelContainer.mainContext
@@ -40,6 +44,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         deadlineEngine = environment.deadlineEngine
         settings = environment.settings
         importEngine = environment.importEngine
+        uploads = AssistantUploadStore()
     }
 
     // MARK: Dispatch
@@ -67,6 +72,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "get_attachment": return try getAttachment(arguments, scope)
         case "find_duplicates": return try findDuplicates(arguments, scope)
         case "plan_import": return try await planImport(arguments, scope)
+        case "get_settings": return getSettings()
         default: throw AssistantToolError.notFound("No read tool named \(name).")
         }
     }
@@ -91,6 +97,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "archive_request": return try prepareArchive(arguments, scope)
         case "import_requests": return try prepareImportRequests(arguments, scope)
         case "bulk_attach": return try prepareBulkAttach(arguments, scope)
+        case "update_settings": return try prepareUpdateSettings(arguments, scope)
         default: throw AssistantToolError.notFound("No change tool named \(name).")
         }
     }
@@ -221,5 +228,20 @@ struct AssistantScope {
     func requests(_ requests: [RecordsRequest]) -> [RecordsRequest] {
         guard policy.allowedWorkspaceIDs != nil else { return requests }
         return requests.filter(allows)
+    }
+}
+
+// MARK: - Settings (undo support)
+
+extension CustodianAssistantToolbox {
+    func settingValue(_ name: String) -> String? {
+        AssistantSettingField.field(named: name)?.read(settings)
+    }
+
+    func restoreSetting(_ name: String, to value: String) throws {
+        guard let field = AssistantSettingField.field(named: name) else {
+            throw AssistantToolError.notFound("No setting named \(name).")
+        }
+        try field.write(settings, value)
     }
 }
