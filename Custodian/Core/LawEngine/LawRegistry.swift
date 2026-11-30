@@ -30,9 +30,16 @@ nonisolated struct LawRegistry: Sendable {
             NewJerseyOPRA(),
             FederalFOIA(),
             // South
-            VirginiaFOIA(),
+            AlabamaOpenRecordsLaw(),
+            FloridaPublicRecordsAct(),
+            GeorgiaOpenRecordsAct(),
+            KentuckyOpenRecordsAct(),
+            MississippiPublicRecordsAct(),
             NorthCarolinaPRL(),
             SouthCarolinaFOIA(),
+            TennesseePublicRecordsAct(),
+            VirginiaFOIA(),
+            WestVirginiaFOIA(),
         ])
     }
 }

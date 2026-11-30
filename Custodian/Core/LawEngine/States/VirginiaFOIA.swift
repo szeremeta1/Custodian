@@ -98,6 +98,25 @@ nonisolated struct VirginiaFOIA: PublicRecordsLaw {
         ]
     }
 
+    /// § 2.2-3704(F) and (H): an advance cost estimate the requester asks
+    /// for, and a deposit for charges likely over $200, stop the clock.
+    var tollingRules: [TollingRule] {
+        [
+            TollingRule(
+                id: "va-cost-estimate",
+                name: "Advance cost estimate",
+                citation: "Va. Code § 2.2-3704(F)",
+                note: "The clock stops from your request for an estimate until you answer it. No answer within 30 days of the estimate and the request is deemed withdrawn."
+            ),
+            TollingRule(
+                id: "va-deposit",
+                name: "Deposit over $200",
+                citation: "Va. Code § 2.2-3704(H)",
+                note: "When charges are likely to exceed $200 the body may demand a deposit; the clock stops until you respond."
+            ),
+        ]
+    }
+
     var appealOptions: [AppealVenue] {
         [
             AppealVenue(
