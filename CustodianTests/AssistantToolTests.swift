@@ -211,7 +211,7 @@ struct AssistantSafetyTests {
         #expect(fixture.overdue.feeList.count == 1)
     }
 
-    @Test("More than 60 changes a minute are refused")
+    @Test("More than the per-minute limit of changes is refused")
     func rateLimit() async {
         let fixture = AssistantFixture()
         for index in 0..<AssistantHub.writesPerMinute {
@@ -287,16 +287,53 @@ struct AssistantUndoTests {
         #expect(fixture.hub.log.entry(id: feeID)?.undoneAt != nil)
     }
 
-    @Test("Undo is refused once the request changed again")
-    func undoBlockedByLaterChange() async throws {
+    @Test("Undo still works after a later, independent change")
+    func undoAfterIndependentChange() async throws {
         let fixture = AssistantFixture()
         let note = await fixture.call("add_note", ["request": .string(fixture.overdue.uid.uuidString), "text": "First"])
         _ = await fixture.call("add_note", ["request": .string(fixture.overdue.uid.uuidString), "text": "Second"])
+        _ = await fixture.call("update_request", ["request": .string(fixture.overdue.uid.uuidString), "assigned_to": "Pat"])
         let id = try #require(note["activity_id"]?.stringValue.flatMap(UUID.init(uuidString:)))
+        let entry = try #require(fixture.hub.log.entry(id: id))
+        #expect(fixture.hub.undoBlocker(for: entry) == nil)
+        try await fixture.hub.undo(id)
+        #expect(fixture.overdue.noteList.map(\.text) == ["Second"])
+        #expect(fixture.overdue.assignedTo == "Pat")
+    }
+
+    @Test("Undo is refused when a later change edited the same field")
+    func undoBlockedBySameField() async throws {
+        let fixture = AssistantFixture()
+        let first = await fixture.call("update_request", ["request": .string(fixture.overdue.uid.uuidString), "assigned_to": "Pat"])
+        _ = await fixture.call("update_request", ["request": .string(fixture.overdue.uid.uuidString), "assigned_to": "Sam"])
+        let id = try #require(first["activity_id"]?.stringValue.flatMap(UUID.init(uuidString:)))
         let entry = try #require(fixture.hub.log.entry(id: id))
         #expect(fixture.hub.undoBlocker(for: entry) != nil)
         await #expect(throws: AssistantToolError.self) { try await fixture.hub.undo(id) }
-        #expect(fixture.overdue.noteList.count == 2)
+        #expect(fixture.overdue.assignedTo == "Sam")
+    }
+
+    @Test("Undo is refused when a later change depends on what it added")
+    func undoBlockedByDependent() async throws {
+        let fixture = AssistantFixture()
+        let attach = await fixture.call("attach_file", [
+            "request": .string(fixture.overdue.uid.uuidString),
+            "content_base64": .string(Data("minutes".utf8).base64EncodedString()), "file_name": "minutes.txt",
+        ])
+        let attachmentID = try #require(attach["attachment_id"]?.stringValue)
+        let rename = await fixture.call("rename_attachment", ["attachment": .string(attachmentID), "name": "September minutes.txt"])
+        #expect(!rename.isError)
+        let id = try #require(attach["activity_id"]?.stringValue.flatMap(UUID.init(uuidString:)))
+        let entry = try #require(fixture.hub.log.entry(id: id))
+        let blocker = try #require(fixture.hub.undoBlocker(for: entry))
+        #expect(blocker.contains("depends"))
+
+        // Undo the rename first, and then the attachment can go.
+        let renameID = try #require(rename["activity_id"]?.stringValue.flatMap(UUID.init(uuidString:)))
+        try await fixture.hub.undo(renameID)
+        #expect(fixture.overdue.attachmentList.first?.fileName == "minutes.txt")
+        try await fixture.hub.undo(id)
+        #expect(fixture.overdue.attachmentList.isEmpty)
     }
 
     @Test("undo_change lets an assistant take back its own change")
@@ -333,8 +370,9 @@ struct AssistantReadToolTests {
         let fixture = AssistantFixture()
         let tools = fixture.hub.toolDefinitions
         let names = Set(tools.compactMap { $0["name"]?.stringValue })
-        #expect(names.count == 28)
-        #expect(names.isSuperset(of: ["get_dashboard", "record_response", "add_fee", "undo_change", "plan_import", "import_requests", "bulk_attach"]))
+        #expect(names.count == tools.count)
+        #expect(names.isSuperset(of: ["get_dashboard", "record_response", "add_fee", "undo_change", "plan_import", "import_requests", "bulk_attach",
+                                      "begin_upload", "upload_chunk", "finish_upload", "remove_attachment", "record_reply", "pause_clock"]))
         #expect(!names.contains { $0.contains("delete") || $0.contains("send") || $0.contains("pay") })
         for tool in tools {
             #expect(tool["inputSchema"]?["additionalProperties"]?.boolValue == false)

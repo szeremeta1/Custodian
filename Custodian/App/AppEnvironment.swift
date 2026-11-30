@@ -162,6 +162,12 @@ final class AppEnvironment {
             context: environment.modelContainer.mainContext,
             attachmentsBaseURL: environment.attachmentStore.baseURL
         )
+        // Files assistants removed wait 90 days so the removal can be
+        // undone, then go.
+        let store = environment.attachmentStore
+        Task.detached(priority: .background) {
+            await store.purgeSetAside(olderThan: AttachmentStore.setAsideLifetime)
+        }
         // Assistants can connect only once the user has turned access on.
         environment.assistants.refreshListener()
         return environment

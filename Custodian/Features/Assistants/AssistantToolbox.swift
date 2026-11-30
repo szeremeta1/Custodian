@@ -25,11 +25,16 @@ final class CustodianAssistantToolbox: AssistantToolbox {
     let deadlineEngine: DeadlineEngine
     let settings: AppSettings
     let importEngine: ImportEngine
+    let generator: RequestGeneratorService
     /// The moment "now" is; fixed in tests.
     var now: () -> Date = { .now }
 
-    /// The most bytes a file handed over by an assistant may have.
-    static let maximumFileBytes = 50 * 1024 * 1024
+    /// Files assistants hand over in pieces (begin_upload …).
+    let uploads: AssistantUploadStore
+
+    /// The most bytes a file handed over by an assistant may have: 200 MB.
+    /// (The app itself takes files of any size.)
+    static let maximumFileBytes = Int(AssistantUploadStore.maximumFileBytes)
 
     init(environment: AppEnvironment) {
         context = environment.modelContainer.mainContext
@@ -40,6 +45,8 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         deadlineEngine = environment.deadlineEngine
         settings = environment.settings
         importEngine = environment.importEngine
+        generator = environment.generator
+        uploads = AssistantUploadStore()
     }
 
     // MARK: Dispatch
@@ -67,6 +74,13 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "get_attachment": return try getAttachment(arguments, scope)
         case "find_duplicates": return try findDuplicates(arguments, scope)
         case "plan_import": return try await planImport(arguments, scope)
+        case "get_settings": return getSettings()
+        case "list_statuses": return listStatuses()
+        case "list_templates": return try listTemplates(arguments)
+        case "generate_letter": return try generateLetter(arguments, scope)
+        case "list_forms": return listForms()
+        case "list_documents": return try listDocuments(arguments, scope)
+        case "export_requests": return try exportRequests(arguments, scope)
         default: throw AssistantToolError.notFound("No read tool named \(name).")
         }
     }
@@ -91,6 +105,44 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "archive_request": return try prepareArchive(arguments, scope)
         case "import_requests": return try prepareImportRequests(arguments, scope)
         case "bulk_attach": return try prepareBulkAttach(arguments, scope)
+        case "update_settings": return try prepareUpdateSettings(arguments, scope)
+        case "remove_attachment": return try prepareRemoveAttachment(arguments, scope)
+        case "remove_email": return try prepareRemoveEmail(arguments, scope)
+        case "remove_note": return try prepareRemoveNote(arguments, scope)
+        case "remove_fee": return try prepareRemoveFee(arguments, scope)
+        case "remove_timeline_event": return try prepareRemoveEvent(arguments, scope)
+        case "rename_attachment": return try prepareRenameAttachment(arguments, scope)
+        case "move_attachment": return try prepareMoveAttachment(arguments, scope)
+        case "record_reply": return try prepareRecordReply(arguments, scope)
+        case "record_tolling": return try prepareRecordTolling(arguments, scope)
+        case "pause_clock": return try preparePauseClock(arguments, scope)
+        case "resume_clock": return try prepareResumeClock(arguments, scope)
+        case "add_appeal": return try prepareAddAppeal(arguments, scope)
+        case "update_appeal": return try prepareUpdateAppeal(arguments, scope)
+        case "remove_appeal": return try prepareRemoveAppeal(arguments, scope)
+        case "add_exemption": return try prepareAddExemption(arguments, scope)
+        case "update_exemption": return try prepareUpdateExemption(arguments, scope)
+        case "remove_exemption": return try prepareRemoveExemption(arguments, scope)
+        case "duplicate_request": return try prepareDuplicateRequest(arguments, scope)
+        case "create_agency": return try prepareCreateAgency(arguments, scope)
+        case "update_agency": return try prepareUpdateAgency(arguments, scope)
+        case "remove_agency": return try prepareRemoveAgency(arguments, scope)
+        case "create_contact": return try prepareCreateContact(arguments, scope)
+        case "update_contact": return try prepareUpdateContact(arguments, scope)
+        case "remove_contact": return try prepareRemoveContact(arguments, scope)
+        case "create_workspace": return try prepareCreateWorkspace(arguments, scope)
+        case "update_workspace": return try prepareUpdateWorkspace(arguments, scope)
+        case "create_status": return try prepareCreateStatus(arguments, scope)
+        case "update_status": return try prepareUpdateStatus(arguments, scope)
+        case "remove_status": return try prepareRemoveStatus(arguments, scope)
+        case "create_template": return try prepareCreateTemplate(arguments, scope)
+        case "update_template": return try prepareUpdateTemplate(arguments, scope)
+        case "remove_template": return try prepareRemoveTemplate(arguments, scope)
+        case "add_form": return try prepareAddForm(arguments, scope)
+        case "remove_form": return try prepareRemoveForm(arguments, scope)
+        case "file_document": return try prepareFileDocument(arguments, scope)
+        case "rerun_text_recognition": return try prepareRerunTextRecognition(arguments, scope)
+        case "unpack_portfolio": return try prepareUnpackPortfolio(arguments, scope)
         default: throw AssistantToolError.notFound("No change tool named \(name).")
         }
     }
@@ -221,5 +273,20 @@ struct AssistantScope {
     func requests(_ requests: [RecordsRequest]) -> [RecordsRequest] {
         guard policy.allowedWorkspaceIDs != nil else { return requests }
         return requests.filter(allows)
+    }
+}
+
+// MARK: - Settings (undo support)
+
+extension CustodianAssistantToolbox {
+    func settingValue(_ name: String) -> String? {
+        AssistantSettingField.field(named: name)?.read(settings)
+    }
+
+    func restoreSetting(_ name: String, to value: String) throws {
+        guard let field = AssistantSettingField.field(named: name) else {
+            throw AssistantToolError.notFound("No setting named \(name).")
+        }
+        try field.write(settings, value)
     }
 }
