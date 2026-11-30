@@ -114,13 +114,26 @@ struct RequestListView: View {
                         Label("No Requests", systemImage: "tray")
                     } description: {
                         Text(searchText.isEmpty
-                             ? "Press ⌘N to start a new \(lawNoun)."
+                             ? "Press ⌘N to start a new \(lawNoun), or bring in the requests you already track."
                              : "No requests match “\(searchText)”.")
+                    } actions: {
+                        if searchText.isEmpty, appState.requestListFilter == .all {
+                            Button("Import…") { appState.startImport() }
+                            Button("Setup Assistant…") { appState.isSetupAssistantPresented = true }
+                        }
                     }
                 }
             }
         }
         .toolbar {
+            ToolbarItem {
+                Button {
+                    appState.startImport()
+                } label: {
+                    Label("Import", systemImage: "square.and.arrow.down")
+                }
+                .help("Import requests from a spreadsheet, or documents and email")
+            }
             ToolbarItem {
                 workspaceMenu
             }
