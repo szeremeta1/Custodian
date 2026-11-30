@@ -119,6 +119,8 @@ nonisolated struct AgencyMatcher: Sendable {
         let lowered = name.lowercased()
             .replacingOccurrences(of: "&", with: " and ")
             .replacingOccurrences(of: "’", with: "'")
+            // Dotted initials are one word: "N.J." is "nj".
+            .replacing(/\b(?:[a-z]\.){2,}/) { $0.output.replacingOccurrences(of: ".", with: "") }
         let raw = lowered.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "'" }).map(String.init)
         var result: [String] = []
         for word in raw {
