@@ -52,9 +52,12 @@ func drawText(_ string: String, _ font: NSFont, _ textColor: NSColor, centerX: C
 func render(scale: CGFloat) -> Data {
     guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(W * scale), pixelsHigh: Int(H * scale),
                                      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                                     colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
-          let graphics = NSGraphicsContext(bitmapImageRep: rep) else { fatalError("Couldn't make a \(scale)x bitmap.") }
+                                     colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else {
+        fatalError("Couldn't make a \(scale)x bitmap.")
+    }
+    // The size in points must be set before the context is made: the context takes its scale from it.
     rep.size = NSSize(width: W, height: H)
+    guard let graphics = NSGraphicsContext(bitmapImageRep: rep) else { fatalError("Couldn't draw into a \(scale)x bitmap.") }
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = graphics
     let ctx = graphics.cgContext
