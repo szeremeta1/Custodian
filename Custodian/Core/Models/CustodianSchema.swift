@@ -34,8 +34,9 @@
 //  .importBatchID / .originalModifiedAt / .needsReview / .matchNote,
 //  EmailMessage.messageID / .inReplyTo / .references / .sha256 /
 //  .importBatchID, RecordsRequest.importBatchID /
-//  .importedDueDateSourceRaw, and importBatchID on Agency, Workspace and
-//  Tag. Existing rows arrive with empty values and no batch.
+//  .importedDueDateSourceRaw, and importBatchID on Agency, Workspace,
+//  Tag, TimelineEvent and FeeRecord. Existing rows arrive with empty
+//  values and no batch.
 //  Every stage is lightweight.
 //
 

@@ -303,6 +303,15 @@ struct MigrationTests {
             email.storedFileRelativePath = "DEF/message.eml"
             email.request = request
             context.insert(email)
+
+            let event = CustodianSchemaV5.TimelineEvent()
+            event.request = request
+            context.insert(event)
+
+            let fee = CustodianSchemaV5.FeeRecord()
+            fee.amount = 7.25
+            fee.request = request
+            context.insert(fee)
             try context.save()
         }
 
@@ -355,6 +364,8 @@ struct MigrationTests {
         #expect(request.agency?.importBatchID == nil)
         #expect(request.workspace?.importBatchID == nil)
         #expect(request.tagList.first?.importBatchID == nil)
+        #expect(request.eventList.count == 1 && request.eventList.first?.importBatchID == nil)
+        #expect(request.feeList.map(\.amount) == [7.25] && request.feeList.first?.importBatchID == nil)
         #expect(try context.fetch(FetchDescriptor<ImportBatch>()).isEmpty)
     }
 }
