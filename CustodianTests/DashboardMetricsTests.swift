@@ -99,14 +99,7 @@ struct DashboardMetricsTests {
         let environment = makeTestEnvironment()
         let context = environment.modelContainer.mainContext
         let preview = ImportPreview(headers: ["Title", "Date Filed"], rows: [["Old request", "2025-03-14"]])
-        _ = ImportService.apply(
-            preview: preview,
-            mapping: ImportService.guessMapping(headers: preview.headers),
-            workspace: nil,
-            statusCatalog: environment.statusCatalog,
-            deadlineEngine: environment.deadlineEngine,
-            context: context
-        )
+        _ = ImportService.importThroughEngine(preview: preview, mapping: ImportService.guessMapping(headers: preview.headers), workspace: nil, environment: environment, context: context)
         let imported = try #require(try context.fetch(FetchDescriptor<RecordsRequest>()).first)
         let filed = try #require(imported.submittedAt)
         #expect(Calendar.current.isDate(filed, inSameDayAs: try day(2025, 3, 14)))

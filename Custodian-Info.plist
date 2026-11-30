@@ -37,5 +37,36 @@
 	     app publishes the port custodian-mcp talks to; see AssistantWire. -->
 	<key>CustodianAppGroup</key>
 	<string>$(TeamIdentifierPrefix)aszeremeta.CustodianApp</string>
+	<!-- Files dropped on the Dock icon start an import (see
+	     CustodianAppDelegate). Rank None: Custodian never becomes the
+	     default app for any of these. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Files to Import</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>None</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.comma-separated-values-text</string>
+				<string>public.tab-separated-values-text</string>
+				<string>org.openxmlformats.spreadsheetml.sheet</string>
+				<string>public.json</string>
+				<string>com.adobe.pdf</string>
+				<string>public.plain-text</string>
+				<string>public.rtf</string>
+				<string>public.image</string>
+				<string>public.zip-archive</string>
+				<string>com.apple.mail.email</string>
+				<string>public.folder</string>
+				<string>org.openxmlformats.wordprocessingml.document</string>
+				<string>com.microsoft.word.doc</string>
+				<string>public.audiovisual-content</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

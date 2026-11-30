@@ -27,6 +27,27 @@ final class Attachment {
     var ocrText: String = ""
     var ocrStateRaw: String = OCRState.pending.rawValue
 
+    // MARK: Import (V6)
+    /// SHA-256 of the file's bytes, lowercase hex; the same file is never
+    /// filed twice. Empty for files added before V6 until they are hashed.
+    var sha256: String = ""
+    /// The file's name as it was on disk; `fileName` is the cleaned-up
+    /// display name. Empty when the two never differed.
+    var originalFileName: String = ""
+    /// What the document is (response letter, invoice, …); see
+    /// `DocumentKind`. Empty until classified.
+    var documentKindRaw: String = ""
+    /// The import that filed this document; nil for files added by hand.
+    var importBatchID: UUID?
+    /// The original file's modification date, kept through the copy.
+    var originalModifiedAt: Date?
+    /// True while the document waits for a person to confirm where it
+    /// belongs: unmatched (no request) or matched with low confidence.
+    var needsReview: Bool = false
+    /// Why the import filed it where it did ("Confirmation number W1234
+    /// in the file name"), shown in the review tray.
+    var matchNote: String = ""
+
     var request: RecordsRequest?
 
     init(fileName: String = "") {
@@ -56,5 +77,54 @@ extension Attachment {
     /// File name plus recognized text — the unit of full-text search.
     var searchableText: String {
         "\(fileName) \(ocrText)"
+    }
+}
+
+/// What an imported document is, for filtering and for suggesting updates
+/// to its request (an acknowledgement sets the acknowledged date, an
+/// invoice adds a fee). Raw values are stored: append only.
+nonisolated enum DocumentKind: String, CaseIterable, Identifiable, Codable, Sendable {
+    case responseLetter = "response-letter"
+    case recordsReleased = "records-released"
+    case invoice
+    case acknowledgement
+    case extensionLetter = "extension-letter"
+    case denial
+    case correspondence
+    case other
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .responseLetter: "Response Letter"
+        case .recordsReleased: "Records Released"
+        case .invoice: "Invoice or Fee Notice"
+        case .acknowledgement: "Acknowledgement"
+        case .extensionLetter: "Extension Letter"
+        case .denial: "Denial"
+        case .correspondence: "Correspondence"
+        case .other: "Other"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .responseLetter: "envelope.open"
+        case .recordsReleased: "doc.on.doc"
+        case .invoice: "dollarsign.circle"
+        case .acknowledgement: "checkmark.seal"
+        case .extensionLetter: "calendar.badge.clock"
+        case .denial: "xmark.octagon"
+        case .correspondence: "bubble.left.and.bubble.right"
+        case .other: "doc"
+        }
+    }
+}
+
+extension Attachment {
+    var documentKind: DocumentKind? {
+        get { DocumentKind(rawValue: documentKindRaw) }
+        set { documentKindRaw = newValue?.rawValue ?? "" }
     }
 }

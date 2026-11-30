@@ -111,6 +111,15 @@ final class RecordsRequest {
     /// through `isArchived` and `RecordsRequest.unarchived`.
     var archivedAt: Date?
 
+    // MARK: Import (V6)
+    /// The import that created this request; nil for requests made in the
+    /// app. Reverting that import deletes the request.
+    var importBatchID: UUID?
+    /// Where the imported due date came from: "given" (a column in the
+    /// file) or "computed" (worked out from the filed date and the law).
+    /// Empty for requests made in the app. See `ImportedDueDateSource`.
+    var importedDueDateSourceRaw: String = ""
+
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
 
@@ -323,4 +332,19 @@ extension Sequence<RecordsRequest> {
 
     /// The archived requests, for the Archived list.
     var archived: [RecordsRequest] { filter(\.isArchived) }
+}
+
+/// Where an imported request's due date came from (V6).
+nonisolated enum ImportedDueDateSource: String, Codable, Sendable {
+    /// A due-date column in the imported file.
+    case given
+    /// Worked out from the filed date and the law, because the file had none.
+    case computed
+}
+
+extension RecordsRequest {
+    var importedDueDateSource: ImportedDueDateSource? {
+        get { ImportedDueDateSource(rawValue: importedDueDateSourceRaw) }
+        set { importedDueDateSourceRaw = newValue?.rawValue ?? "" }
+    }
 }

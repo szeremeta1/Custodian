@@ -169,28 +169,48 @@ final class Bridge: Sendable {
 
     // MARK: Files
 
-    /// attach_file and file_correspondence with a `path`: the file's
-    /// contents instead, which the sandboxed app can accept. Nil leaves the
-    /// message as it was (any problem is then reported by the app).
+    /// A file `path` in attach_file, file_correspondence, plan_import or
+    /// import_requests, and each `files[].path` in plan_import and
+    /// bulk_attach: the file's contents instead, which the sandboxed app can
+    /// accept. Nil leaves the message as it was (any problem is then
+    /// reported by the app).
     private func inliningFiles(in object: [String: Any]?) -> Data? {
         guard var object, object["method"] as? String == "tools/call",
               var params = object["params"] as? [String: Any],
-              let name = params["name"] as? String, name == "attach_file" || name == "file_correspondence",
-              var arguments = params["arguments"] as? [String: Any],
-              let path = arguments["path"] as? String else { return nil }
-        let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
-        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= Self.maximumFileBytes,
-              let data = try? Data(contentsOf: url) else { return nil }
-        arguments["path"] = nil
-        if name == "attach_file" {
-            arguments["content_base64"] = data.base64EncodedString()
-            arguments["file_name"] = url.lastPathComponent
-        } else {
-            arguments["raw_message"] = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+              let name = params["name"] as? String,
+              var arguments = params["arguments"] as? [String: Any] else { return nil }
+        var changed = false
+        if let path = arguments["path"] as? String,
+           ["attach_file", "file_correspondence", "plan_import", "import_requests"].contains(name),
+           let file = contents(ofFileAt: path) {
+            arguments["path"] = nil
+            if name == "file_correspondence" {
+                arguments["raw_message"] = String(data: file.data, encoding: .utf8) ?? String(decoding: file.data, as: UTF8.self)
+            } else {
+                arguments["content_base64"] = file.data.base64EncodedString()
+                arguments["file_name"] = file.name
+            }
+            changed = true
         }
+        if ["plan_import", "bulk_attach"].contains(name), let files = arguments["files"] as? [Any] {
+            arguments["files"] = files.map { entry -> Any in
+                guard let entry = entry as? [String: Any], let path = entry["path"] as? String,
+                      let file = contents(ofFileAt: path) else { return entry }
+                changed = true
+                return ["content_base64": file.data.base64EncodedString(), "file_name": file.name]
+            }
+        }
+        guard changed else { return nil }
         params["arguments"] = arguments
         object["params"] = params
         return try? JSONSerialization.data(withJSONObject: object)
+    }
+
+    private func contents(ofFileAt path: String) -> (data: Data, name: String)? {
+        let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= Self.maximumFileBytes,
+              let data = try? Data(contentsOf: url) else { return nil }
+        return (data, url.lastPathComponent)
     }
 
     // MARK: Answering without the app

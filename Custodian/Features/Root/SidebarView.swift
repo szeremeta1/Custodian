@@ -71,6 +71,11 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom) {
+            if environment.importEngine.isShowingSampleData {
+                SampleDataBanner()
+            }
+        }
         .navigationTitle("Custodian")
         .toolbar {
             ToolbarItem {
@@ -89,6 +94,39 @@ struct SidebarView: View {
             Label(destination.title, systemImage: destination.systemImage)
                 .tag(destination)
         }
+    }
+}
+
+/// Says the library holds sample records, with the way to remove them.
+private struct SampleDataBanner: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var modelContext
+    @State private var isRemoving = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Showing sample data", systemImage: "testtube.2")
+                .font(.callout.weight(.semibold))
+            Text("The sample requests are invented. Removing them leaves anything you added.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button(isRemoving ? "Removing…" : "Remove Sample Data") {
+                isRemoving = true
+                let engine = environment.importEngine
+                let context = modelContext
+                appState.selectedRequests = []
+                Task {
+                    await engine.removeSampleLibrary(context: context)
+                    isRemoving = false
+                }
+            }
+            .disabled(isRemoving)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(8)
     }
 }
 

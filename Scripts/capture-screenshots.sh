@@ -13,7 +13,8 @@
 # Requirements: Xcode 27, a logged-in GUI session, and Screen Recording
 # permission for the terminal that runs this script.
 #
-# Usage: Scripts/capture-screenshots.sh [--skip-build]
+# Usage: Scripts/capture-screenshots.sh [--skip-build] [name-filter]
+#   With a filter, only shots whose name contains it are taken.
 
 set -euo pipefail
 
@@ -26,10 +27,15 @@ SIZE="1440x900"
 
 mkdir -p "$BUILD" "$OUT"
 
-if [[ "${1:-}" != "--skip-build" ]]; then
+SKIP_BUILD=""
+if [[ "${1:-}" == "--skip-build" ]]; then SKIP_BUILD=1; shift; fi
+FILTER="${1:-}"
+
+if [[ -z "$SKIP_BUILD" ]]; then
   xcodebuild -project "$ROOT/Custodian.xcodeproj" -scheme Custodian -configuration Debug \
     -destination 'platform=macOS' -derivedDataPath "$BUILD/dd" \
     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= \
+    PRODUCT_BUNDLE_IDENTIFIER=org.example.custodian-screenshots \
     build -quiet
 fi
 
@@ -41,15 +47,20 @@ fi
 shoot() {
   local name="$1" appearance="$2"
   shift 2
+  [[ -n "$FILTER" && "$name" != *"$FILTER"* ]] && return 0
   # The app quits itself (-demoQuitAfter), so nothing here stops a process.
-  open -n -a "$APP_BUNDLE" --args -demoData -demoAppearance "$appearance" -demoWindowSize "$SIZE" \
-    -demoQuitAfter 8 -ApplePersistenceIgnoreState YES "$@"
+  open -g -n -a "$APP_BUNDLE" --args -demoData -demoBackground -demoAppearance "$appearance" -demoWindowSize "$SIZE" \
+    -demoQuitAfter 10 -ApplePersistenceIgnoreState YES "$@"
   sleep 3
   # Started from a script while another app is frontmost, SwiftUI may hold
   # the main window back until a reopen event, which a second open sends.
-  open -a "$APP_BUNDLE"
+  local pid
+  pid="$(pgrep -n -f "Debug/Custodian.app/Contents/MacOS/Custodian -demoData" || true)"
+  # Only ever to the demo copy: with none running, `open` would start a
+  # plain one.
+  [[ -n "$pid" ]] && open -g -a "$APP_BUNDLE"
   sleep 6  # navigation, charts and Quick Look thumbnails settle
-  local pid id="" captured=""
+  local id="" captured=""
   pid="$(pgrep -n -f "Debug/Custodian.app/Contents/MacOS/Custodian -demoData" || true)"
   # The window can be replaced while SwiftUI settles; retry with a fresh id.
   for _ in 1 2 3; do
@@ -77,9 +88,26 @@ for appearance in light dark; do
   shoot "request-detail$suffix" "$appearance" -demoScreen "workspace:Township Budget Review" \
     -demoRequest "Tax appeal settlement" -demoInspector on
   shoot "documents$suffix" "$appearance" -demoScreen documents
-  shoot "register$suffix" "$appearance" -demoScreen "workspace:Harbor Dredging" \
-    -demoRequest "permit review file" -demoInspector off
 done
+
+# The Setup Assistant and the Import sheet, on the main window, in both
+# appearances.
+for appearance in light dark; do
+  suffix=""
+  [[ "$appearance" == dark ]] && suffix="-dark"
+  for step in welcome aboutYou storage workspaces bringIn deadlines; do
+    shoot "setup-${step:l}$suffix" "$appearance" -demoEmpty -demoSetup "$step"
+  done
+  shoot "setup-done$suffix" "$appearance" -demoImported -demoSetup done
+  for stage in choose columns values review documents filed; do
+    shoot "import-$stage$suffix" "$appearance" -demoImport "$stage"
+  done
+done
+
+# Import History, the review tray and sample data (light only).
+TITLE="Import History" shoot "import-history" light -demoImported -demoWindow import-history
+shoot "documents-needs-review" light -demoImported -demoScreen documents -demoDocumentsFilter needs-review
+shoot "sample-data" light -demoEmpty -demoSample -demoScreen all-requests -demoInspector off
 
 # Assistants: the Settings pane and the Activity window (light only),
 # captured by window title.

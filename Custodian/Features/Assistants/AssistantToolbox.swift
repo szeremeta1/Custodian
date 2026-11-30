@@ -24,6 +24,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
     let lawRegistry: LawRegistry
     let deadlineEngine: DeadlineEngine
     let settings: AppSettings
+    let importEngine: ImportEngine
     /// The moment "now" is; fixed in tests.
     var now: () -> Date = { .now }
 
@@ -38,6 +39,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         lawRegistry = environment.lawRegistry
         deadlineEngine = environment.deadlineEngine
         settings = environment.settings
+        importEngine = environment.importEngine
     }
 
     // MARK: Dispatch
@@ -64,6 +66,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "list_contacts": return try listContacts(arguments, scope)
         case "get_attachment": return try getAttachment(arguments, scope)
         case "find_duplicates": return try findDuplicates(arguments, scope)
+        case "plan_import": return try await planImport(arguments, scope)
         default: throw AssistantToolError.notFound("No read tool named \(name).")
         }
     }
@@ -86,6 +89,8 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "file_correspondence": return try prepareFileCorrespondence(arguments, scope)
         case "move_to_workspace": return try prepareMove(arguments, scope)
         case "archive_request": return try prepareArchive(arguments, scope)
+        case "import_requests": return try prepareImportRequests(arguments, scope)
+        case "bulk_attach": return try prepareBulkAttach(arguments, scope)
         default: throw AssistantToolError.notFound("No change tool named \(name).")
         }
     }

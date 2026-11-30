@@ -16,6 +16,11 @@ import SwiftData
 enum PersistenceController {
     static let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "Persistence")
 
+    /// Why the library on disk couldn't be opened, when the app fell back
+    /// to an empty in-memory one. The window says so at once: an empty
+    /// library that looks normal invites work that is never saved.
+    private(set) static var openFailure: String?
+
     /// The production container. Falls back gracefully: CloudKit → local →
     /// in-memory, logging each downgrade, so the app always launches.
     static func makeContainer(settings: AppSettings) -> ModelContainer {
@@ -43,6 +48,7 @@ enum PersistenceController {
             )
         } catch {
             logger.critical("Persistent store failed to open; running in memory: \(error)")
+            openFailure = String(describing: error)
             return makeInMemoryContainer()
         }
     }

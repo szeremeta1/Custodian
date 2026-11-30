@@ -25,6 +25,18 @@ final class EmailMessage {
     var storedFileRelativePath: String = ""
     var addedAt: Date = Date.now
 
+    // MARK: Import (V6)
+    /// RFC 5322 Message-ID, without angle brackets; threads replies.
+    var messageID: String = ""
+    /// The Message-ID this message replies to, without angle brackets.
+    var inReplyTo: String = ""
+    /// Earlier Message-IDs in the thread, space-separated.
+    var references: String = ""
+    /// SHA-256 of the original message bytes, lowercase hex.
+    var sha256: String = ""
+    /// The import that filed this message; nil for mail added by hand.
+    var importBatchID: UUID?
+
     var request: RecordsRequest?
 
     init(subject: String = "", sender: String = "", recipients: String = "") {

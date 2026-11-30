@@ -4,7 +4,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Versioned schema and migration plan. Each schema version is a frozen
-//  snapshot (see CustodianSchemaV1/V2/V3/V4.swift); the
+//  snapshot (see CustodianSchemaV1…V5.swift); the
 //  newest version lists the live model classes. The rest of the app only
 //  ever sees `CurrentSchema`.
 //
@@ -26,14 +26,25 @@
 //  V4 → V5 (archive release): one additive, optional attribute,
 //  RecordsRequest.archivedAt. Nil means not archived, so every existing
 //  request arrives unarchived.
+//
+//  V5 → V6 (import release): additive again. The ImportBatch model, and
+//  optional or defaulted attributes that tie imported rows to their
+//  import and support file dedupe and email threading:
+//  Attachment.sha256 / .originalFileName / .documentKindRaw /
+//  .importBatchID / .originalModifiedAt / .needsReview / .matchNote,
+//  EmailMessage.messageID / .inReplyTo / .references / .sha256 /
+//  .importBatchID, RecordsRequest.importBatchID /
+//  .importedDueDateSourceRaw, and importBatchID on Agency, Workspace,
+//  Tag, TimelineEvent and FeeRecord. Existing rows arrive with empty
+//  values and no batch.
 //  Every stage is lightweight.
 //
 
 import Foundation
 import SwiftData
 
-nonisolated enum CustodianSchemaV5: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(5, 0, 0) }
+nonisolated enum CustodianSchemaV6: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(6, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [
@@ -52,6 +63,7 @@ nonisolated enum CustodianSchemaV5: VersionedSchema {
             StatusDefinition.self,
             Appeal.self,
             ExemptionClaim.self,
+            ImportBatch.self,
         ]
     }
 }
@@ -60,7 +72,7 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
         [
             CustodianSchemaV1.self, CustodianSchemaV2.self, CustodianSchemaV3.self,
-            CustodianSchemaV4.self, CustodianSchemaV5.self,
+            CustodianSchemaV4.self, CustodianSchemaV5.self, CustodianSchemaV6.self,
         ]
     }
 
@@ -82,9 +94,13 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
                 fromVersion: CustodianSchemaV4.self,
                 toVersion: CustodianSchemaV5.self
             ),
+            .lightweight(
+                fromVersion: CustodianSchemaV5.self,
+                toVersion: CustodianSchemaV6.self
+            ),
         ]
     }
 }
 
 /// Convenience alias for the current schema version.
-typealias CurrentSchema = CustodianSchemaV5
+typealias CurrentSchema = CustodianSchemaV6

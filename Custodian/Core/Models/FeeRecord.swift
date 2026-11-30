@@ -17,6 +17,8 @@ final class FeeRecord {
     var note: String = ""
     var incurredAt: Date = Date.now
     var createdAt: Date = Date.now
+    /// The import that added this fee (V6); reverting it removes the fee.
+    var importBatchID: UUID?
 
     var request: RecordsRequest?
 

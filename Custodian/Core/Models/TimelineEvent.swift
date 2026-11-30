@@ -118,6 +118,8 @@ final class TimelineEvent {
     /// When the milestone happened (user-editable; may differ from `createdAt`).
     var occurredAt: Date = Date.now
     var createdAt: Date = Date.now
+    /// The import that added this entry (V6); reverting it removes the entry.
+    var importBatchID: UUID?
 
     var request: RecordsRequest?
 

@@ -18,7 +18,8 @@ let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopEl
 
 let candidates = windows.compactMap { info -> (id: Int, area: Double)? in
     guard (info[kCGWindowOwnerPID as String] as? Int) == pid,
-          (info[kCGWindowLayer as String] as? Int) == 0,
+          // 0 is the normal level; -1 is where -demoBackground keeps windows.
+          [0, -1].contains(info[kCGWindowLayer as String] as? Int),
           let number = info[kCGWindowNumber as String] as? Int,
           title.map({ ((info[kCGWindowName as String] as? String) ?? "").contains($0) }) ?? true,
           let bounds = info[kCGWindowBounds as String] as? [String: Double] else { return nil }

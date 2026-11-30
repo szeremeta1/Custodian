@@ -16,6 +16,8 @@ final class Tag {
     var name: String = ""
     var colorHex: String = "#8E8E93"
     var createdAt: Date = Date.now
+    /// The import that created this tag (V6); nil otherwise.
+    var importBatchID: UUID?
 
     @Relationship(deleteRule: .nullify, inverse: \RecordsRequest.tags)
     var requests: [RecordsRequest]?

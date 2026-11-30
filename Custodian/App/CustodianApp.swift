@@ -7,6 +7,7 @@
 //  alongside window navigation state, into the scene tree.
 //
 
+import AppIntents
 import AppKit
 import SwiftData
 import SwiftUI
@@ -15,6 +16,8 @@ import SwiftUI
 struct CustodianApp: App {
     @State private var environment: AppEnvironment
     @State private var appState = AppState()
+    /// Files dropped on the Dock icon or opened with Custodian.
+    @NSApplicationDelegateAdaptor private var appDelegate: CustodianAppDelegate
 
     init() {
         #if DEBUG
@@ -32,12 +35,19 @@ struct CustodianApp: App {
         #endif
         // Under XCTest the app is only a host for the test bundle: it must
         // never open (or migrate) a real library, nor write real defaults.
+        if AppEnvironment.isHostingTests {
+            // A test host never comes to the front or shows its window
+            // over whatever the person running the tests is doing.
+            NSApplication.shared.setActivationPolicy(.prohibited)
+        }
         let environment = AppEnvironment.isHostingTests ? AppEnvironment.testHost() : AppEnvironment.live()
         if !AppEnvironment.isHostingTests {
             // Asks the user about each change in "approve changes" mode.
             environment.assistants.approver = AssistantApprovalPresenter()
         }
         _environment = State(initialValue: environment)
+        // The Shortcuts action imports through the same environment.
+        AppDependencyManager.shared.add(dependency: environment)
     }
 
     var body: some Scene {
@@ -48,6 +58,7 @@ struct CustodianApp: App {
             RootView()
                 .environment(environment)
                 .environment(appState)
+                .onAppear { appDelegate.deliverOpenedFiles(to: appState) }
                 .onChange(of: environment.settings.appearance, initial: true) { _, appearance in
                     appearance.apply(to: NSApplication.shared)
                 }
@@ -63,6 +74,14 @@ struct CustodianApp: App {
             InspectorCommands()
             AppCommands(appState: appState, appLock: environment.appLock, updates: environment.updates)
         }
+
+        // File → Import History: every import, with Revert.
+        Window("Import History", id: ImportHistoryView.windowID) {
+            ImportHistoryView()
+                .environment(environment)
+        }
+        .modelContainer(environment.modelContainer)
+        .defaultSize(width: 640, height: 480)
 
         // Window → Assistant Activity: what AI assistants did, with Undo.
         Window("Assistant Activity", id: AssistantActivityView.windowID) {

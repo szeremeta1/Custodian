@@ -123,16 +123,18 @@ appeal filing windows, and delegates all day counting to the engine.
 
 ## Data model
 
-Fifteen `@Model` types under a versioned schema. `CustodianSchemaV1`
-through `CustodianSchemaV4` are frozen snapshots (nested model classes
-that exist only for the migration plan); `CustodianSchemaV5` lists the
+Sixteen `@Model` types under a versioned schema. `CustodianSchemaV1`
+through `CustodianSchemaV5` are frozen snapshots (nested model classes
+that exist only for the migration plan); `CustodianSchemaV6` lists the
 live classes, and `CustodianMigrationPlan` carries lightweight V1 → V2
 (six additive FOIA fields), V2 → V3 (the `ExemptionClaim` model plus
 `RecordsRequest.extensionTierID` / `.extensionNoticeOn`), V3 → V4
-(fifteen additive records-register fields on `RecordsRequest`) and
-V4 → V5 stages (`RecordsRequest.archivedAt`). Real on-disk migration tests
-(`MigrationTests`) write data under the frozen snapshots and reopen them
-under the plan.
+(fifteen additive records-register fields on `RecordsRequest`), V4 → V5
+(`RecordsRequest.archivedAt`) and V5 → V6 stages (the `ImportBatch` model,
+and defaulted provenance, dedupe and threading attributes such as
+`importBatchID`, `Attachment.sha256` and `EmailMessage.messageID`). Real
+on-disk migration tests (`MigrationTests`) write data under the frozen
+snapshots and reopen them under the plan.
 Design rules:
 
 - **CloudKit-compatible now, synced later**: to-one relationships optional,
@@ -188,8 +190,9 @@ assistant ──stdio JSON-RPC──▶ custodian-mcp ──Mach port (App Group
   the assistant can relay, when access is off or the app can't be reached.
   It never opens the store, so the app stays the only writer. It isn't
   sandboxed (hardened runtime only), because it runs with the assistant's
-  own file access: `attach_file` and `file_correspondence` with a `path`
-  are turned into the file's bytes here, since the sandboxed app may not
+  own file access: a `path` in `attach_file`, `file_correspondence`,
+  `plan_import` and `import_requests`, and in each of `bulk_attach`'s
+  `files`, is turned into the file's bytes here, since the sandboxed app may not
   open a path the user never chose. It replays the assistant's
   `initialize` if the app restarts mid-session.
 - **The link** (`Shared/AssistantWire.swift`, compiled into both) is a
@@ -350,11 +353,48 @@ Feature seams that accept a smarter implementation without UI changes:
 
 `ExportService` projects requests into a flat, Codable
 `RequestExportRecord` (the stable export/import vocabulary) and encodes
-CSV, Excel-flavored CSV (UTF-8 BOM), JSON, and Markdown. `ImportService`
-is preview → mapping → apply, with header-alias auto-mapping,
-find-or-create agencies and tags, and multi-format date parsing. Reports
-reuse the same projections plus `DashboardMetrics` (pure, testable metric
+CSV, Excel-flavored CSV (UTF-8 BOM), JSON, and Markdown. Reports reuse the
+same projections plus `DashboardMetrics` (pure, testable metric
 computation shared with the dashboard).
+
+Every import goes through `ImportEngine` (`Core/Services/Import`, built
+once in `AppEnvironment`), whether it starts from the Import sheet, the
+Setup Assistant, a window or Dock drop, the Shortcuts action
+(`ImportIntoCustodianIntent`, which gets the environment through
+`AppDependencyManager`) or the AI-assistant tools. Each run is one
+`ImportBatch`: every row it creates carries the batch's ID, and fields it
+fills on existing requests are logged with their old values, so
+`ImportEngine.revert(_:)` can take the whole import back at any time
+(File → Import History). Directly after an import, one Undo action does
+the same; the context's undo manager is detached while the import writes.
+
+- **Requests.** `ImportService` reads the table (CSV/TSV, `XLSXReader`,
+  JSON, pasted text) into an `ImportPreview` and guesses the mapping from
+  header aliases; `ImportMappingPresets` remembers the user's mapping per
+  set of headings. `RequestImportPlanner` is the pure dry run: status
+  wording through `StatusMapper`, agency names through `AgencyMatcher`
+  (abbreviations, dotted initials, token similarity; 0.85 automatic, 0.72
+  suggested), dates through `ImportDateParser`, and dedupe tiers (unique
+  ID; confirmation number at the same agency; title + agency + filed date;
+  below those, "looks similar" rows a person decides).
+  `ImportEngine.applyRequests` writes the plan through `RequestRowWriter`.
+- **Documents.** `DocumentScanner` walks files, folders, zips (`ZipReader`,
+  in-process) and mail (`MailFile`: .eml/.emlx with attachments) off the
+  main actor (`@concurrent`), hashing (`FileHasher`, SHA-256) and reading
+  text (PDF text layer, OCR when asked). `DocumentMatcher` scores each
+  item against `RequestFacts`, strongest evidence first: folder names,
+  numbers in names, subjects and text, email threading, agency and date.
+  0.85 or more files it, 0.6–0.85 files it flagged `needsReview`, below
+  that it goes to the Inbox. `DocumentClassifier` names the kind and
+  suggests status, fee and response changes, applied only when ticked.
+  `ImportEngine.importDocuments` files the plan in saves of 25, skipping
+  hashes already in the library; the plan and decisions are kept in
+  `ImportBatch.resumeData`, so `resume(_:)` carries on after a quit.
+- **Sample data** (`ImportEngine+Sample`) is an ordinary request import of
+  an invented sheet; removing it is a revert.
+
+The Import sheet (`Features/Import`) is a thin view over `ImportFlowModel`;
+the review tray is `DocumentFilingMenu` in Documents.
 
 ## Backup & restore
 
@@ -396,6 +436,11 @@ turns the sidebar selection and selected request into strings kept in
 scene storage, and back on relaunch; anything deleted since restores to
 nothing rather than to a dead model.
 
+The Setup Assistant (`Features/Setup`) is a sheet on the main window. It
+opens by itself when the library is empty and `AppSettings.setupCompleted`
+is false, keeps its step in `AppSettings.setupStep` so a quit resumes it,
+and writes straight to the same settings the Settings window shows.
+
 ## Demo library (DEBUG)
 
 `DemoLibrary` (`Core/Persistence/DemoLibrary.swift`, compiled only in
@@ -405,7 +450,9 @@ in-memory environment, and the library is filled through the real
 `REGISTER.csv` of invented rows), so deadlines, statuses and timelines come
 out exactly as the app would write them. Every agency, person and document
 is fictional. Launch arguments pick the appearance, screen, request,
-filter, window size and a quit timer; `Scripts/capture-screenshots.sh`
+filter, window size and a quit timer, and can start from an empty
+library, open the Setup Assistant at any step, or run the Import sheet to
+any stage over invented files; `Scripts/capture-screenshots.sh`
 uses them to regenerate `Docs/Screenshots/` without sending any input
 events. `PreviewSampleData` remains the smaller fixture for SwiftUI
 previews.

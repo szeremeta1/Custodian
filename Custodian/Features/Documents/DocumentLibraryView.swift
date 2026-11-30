@@ -34,6 +34,44 @@ nonisolated enum DocumentSortOrder: String, CaseIterable, Identifiable, Sendable
     }
 }
 
+/// Which documents to show, by where they are in review.
+nonisolated enum DocumentReviewFilter: String, CaseIterable, Identifiable, Sendable {
+    case all
+    case needsReview = "needs-review"
+    case inbox
+    case importedToday = "imported-today"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .all: "All Documents"
+        case .needsReview: "Needs Review"
+        case .inbox: "Inbox"
+        case .importedToday: "Imported Today"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .all: "doc.on.doc"
+        case .needsReview: "questionmark.circle"
+        case .inbox: "tray"
+        case .importedToday: "clock.arrow.circlepath"
+        }
+    }
+
+    @MainActor
+    func includes(_ attachment: Attachment, calendar: Calendar = .current) -> Bool {
+        switch self {
+        case .all: true
+        case .needsReview: attachment.needsReview
+        case .inbox: attachment.request == nil
+        case .importedToday: attachment.importBatchID != nil && calendar.isDateInToday(attachment.addedAt)
+        }
+    }
+}
+
 /// Filter/sort state shared by the filter column and the gallery, plus a
 /// bounded in-memory thumbnail cache.
 @MainActor
@@ -41,6 +79,9 @@ nonisolated enum DocumentSortOrder: String, CaseIterable, Identifiable, Sendable
 final class DocumentLibraryModel {
     var workspace: Workspace?
     var category: AttachmentCategory?
+    var reviewFilter: DocumentReviewFilter = .all
+    /// What the document is (response letter, invoice, …), as imports classify it.
+    var documentKind: DocumentKind?
     var sortOrder: DocumentSortOrder = .newest
     var searchText = ""
 
@@ -74,6 +115,14 @@ final class DocumentLibraryModel {
     }
 }
 
+extension Attachment {
+    /// Shown in the document library: everything except mail filed as a
+    /// request's correspondence. Unfiled mail waits in the Inbox here.
+    var isLibraryDocument: Bool {
+        request == nil || (category != .email && !fileName.lowercased().hasSuffix(".eml"))
+    }
+}
+
 // MARK: - Filter column
 
 struct DocumentFiltersColumnView: View {
@@ -85,6 +134,16 @@ struct DocumentFiltersColumnView: View {
         @Bindable var model = appState.documentLibrary
 
         Form {
+            Section("Show") {
+                Picker("Show", selection: $model.reviewFilter) {
+                    ForEach(DocumentReviewFilter.allCases) { filter in
+                        Label(filter.displayName, systemImage: filter.systemImage).tag(filter)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+
             Section("Scope") {
                 Picker("Workspace", selection: $model.workspace) {
                     Text("All Workspaces").tag(Workspace?.none)
@@ -106,6 +165,16 @@ struct DocumentFiltersColumnView: View {
                 .labelsHidden()
             }
 
+            Section("Document Type") {
+                Picker("Document Type", selection: $model.documentKind) {
+                    Text("Any Type").tag(DocumentKind?.none)
+                    ForEach(DocumentKind.allCases) { kind in
+                        Label(kind.displayName, systemImage: kind.systemImage).tag(DocumentKind?.some(kind))
+                    }
+                }
+                .labelsHidden()
+            }
+
             Section {
                 LabeledContent("Documents", value: "\(documentCount)")
                 LabeledContent("Total size", value: totalSizeText)
@@ -121,7 +190,7 @@ struct DocumentFiltersColumnView: View {
     }
 
     private var libraryAttachments: [Attachment] {
-        attachments.filter { $0.category != .email && !$0.fileName.lowercased().hasSuffix(".eml") }
+        attachments.filter { $0.isLibraryDocument }
     }
 
     private var documentCount: Int {
@@ -150,14 +219,18 @@ struct DocumentGridView: View {
     private var model: DocumentLibraryModel { appState.documentLibrary }
 
     private var documents: [Attachment] {
-        var result = attachments.filter {
-            $0.category != .email && !$0.fileName.lowercased().hasSuffix(".eml")
-        }
+        var result = attachments.filter(\.isLibraryDocument)
         if let workspace = model.workspace {
             result = result.filter { $0.request?.workspace == workspace }
         }
         if let category = model.category {
             result = result.filter { $0.category == category }
+        }
+        if model.reviewFilter != .all {
+            result = result.filter { model.reviewFilter.includes($0) }
+        }
+        if let kind = model.documentKind {
+            result = result.filter { $0.documentKind == kind }
         }
         if !model.searchText.isEmpty {
             result = result.filter {
@@ -184,7 +257,9 @@ struct DocumentGridView: View {
                     Label("No Documents", systemImage: "square.grid.2x2")
                 } description: {
                     Text(model.searchText.isEmpty
-                         ? "Documents you attach to requests — records received, generated letters, scans — appear here."
+                         ? (model.reviewFilter == .all
+                            ? "Documents you attach to requests — records received, generated letters, scans — appear here. Drop a folder here to import it."
+                            : "Nothing here right now.")
                          : "No documents match “\(model.searchText)”.")
                 }
             } else {
@@ -210,6 +285,14 @@ struct DocumentGridView: View {
         .navigationSubtitle("\(documents.count) document\(documents.count == 1 ? "" : "s")")
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "Filter by name or request")
         .toolbar {
+            ToolbarItem {
+                Button {
+                    appState.startImport()
+                } label: {
+                    Label("Import", systemImage: "square.and.arrow.down")
+                }
+                .help("Import documents, folders, zip archives and email")
+            }
             ToolbarItem {
                 Menu {
                     Picker("Sort", selection: $model.sortOrder) {
@@ -253,6 +336,7 @@ private struct DocumentCell: View {
 
     @State private var thumbnail: NSImage?
     @State private var isConfirmingDelete = false
+    @State private var isChoosingRequest = false
 
     private var fileURL: URL? {
         environment.ocr.fileURL(for: attachment)
@@ -274,6 +358,12 @@ private struct DocumentCell: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                }
+                if attachment.needsReview {
+                    Label(attachment.request == nil ? "In the Inbox" : "Needs review", systemImage: "questionmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .help(attachment.matchNote)
                 }
 
                 Text("\(attachment.byteCountText) · \(attachment.addedAt.custodianDateText)")
@@ -311,6 +401,7 @@ private struct DocumentCell: View {
                     appState.open(request)
                 }
             }
+            DocumentFilingMenu(attachment: attachment, isChoosingRequest: $isChoosingRequest)
             if attachment.ocrState == .failed || attachment.ocrState == .completed {
                 Button("Re-run Text Recognition") {
                     environment.ocr.retry(attachment)
@@ -320,6 +411,9 @@ private struct DocumentCell: View {
             Button("Remove from Custodian…", role: .destructive) {
                 isConfirmingDelete = true
             }
+        }
+        .sheet(isPresented: $isChoosingRequest) {
+            FileDocumentSheet(attachment: attachment)
         }
         .confirmationDialog("Remove “\(attachment.fileName)”?", isPresented: $isConfirmingDelete) {
             Button("Remove from Custodian", role: .destructive) {

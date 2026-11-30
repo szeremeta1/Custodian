@@ -34,6 +34,20 @@
 //                                few calls from an invented assistant
 //    -demoWindow <name>          also open assistant-activity or settings
 //    -demoSettingsTab <tab>      the Settings tab to show (e.g. assistants)
+//    -demoEmpty                  start with an empty library
+//    -demoSample                 load the removable sample data
+//    -demoSetup <step>           open the Setup Assistant at a step
+//                                (welcome, aboutYou, storage, workspaces,
+//                                bringIn, deadlines, done)
+//    -demoImport <stage>         open File → Import… with invented files:
+//                                choose, columns, values, review, imported
+//                                (a spreadsheet), documents, filed
+//    -demoImported               run one spreadsheet and one document import
+//                                first, for Import History and the review tray
+//    -demoDocumentsFilter <f>    the Documents "Show" filter (needs-review, …)
+//    -demoBackground             keep every window below other apps'
+//                                windows, so a screenshot run never covers
+//                                what the person at the Mac is doing
 //
 
 #if DEBUG
@@ -67,6 +81,7 @@ enum DemoLibrary {
         let scratch = UserDefaults(suiteName: suiteName) ?? .standard
         scratch.removePersistentDomain(forName: suiteName)
 
+        let arguments = ProcessInfo.processInfo.arguments
         let settings = AppSettings(store: scratch)
         // No permission prompts and no launch-time sync in a demo.
         settings.notificationsEnabled = false
@@ -92,7 +107,15 @@ enum DemoLibrary {
             defaults: scratch,
             assistantPortName: assistantMode == nil ? nil : AssistantHub.livePortName()
         )
-        DemoLibraryBuilder(environment: environment, now: now).build()
+        if !arguments.contains("-demoEmpty") {
+            DemoLibraryBuilder(environment: environment, now: now).build()
+        }
+        // The assistant opens only when a shot asks for it.
+        settings.setupCompleted = argument("-demoSetup") == nil
+        if let name = argument("-demoSetup"),
+           let step = SetupStep.allCases.first(where: { "\($0)".caseInsensitiveCompare(name) == .orderedSame }) {
+            settings.setupStep = step.rawValue
+        }
         environment.assistants.refreshListener()
         return environment
     }
@@ -102,6 +125,9 @@ enum DemoLibrary {
     /// Applies `-demoScreen`, `-demoRequest` and friends once the window is
     /// up (after RootView restores its own navigation).
     static func applyLaunchNavigation(to appState: AppState, environment: AppEnvironment) {
+        if ProcessInfo.processInfo.arguments.contains("-demoBackground") {
+            keepWindowsBehindOtherApps()
+        }
         Task { @MainActor in
             // Launched from a script while another app is frontmost, the
             // main window may only appear after a reopen event (a second
@@ -151,18 +177,44 @@ enum DemoLibrary {
                 appState.search.perform(context: context)
             }
 
-            if ProcessInfo.processInfo.arguments.contains("-demoAssistantActivity") {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("-demoSample") {
+                environment.importEngine.loadSampleLibrary(context: context)
+            }
+            if arguments.contains("-demoImported") {
+                await runFixtureImports(environment: environment, context: context)
+            }
+            if let filter = argument("-demoDocumentsFilter").flatMap(DocumentReviewFilter.init(rawValue:)) {
+                appState.documentLibrary.reviewFilter = filter
+            }
+            if argument("-demoSetup") != nil {
+                appState.isSetupAssistantPresented = true
+            }
+            if let stage = argument("-demoImport") {
+                let fixtures = DemoImportFixtures(environment: environment)
+                switch stage {
+                case "choose": appState.startImport()
+                case "documents", "filed": appState.startImport(fixtures.documentFiles())
+                default: appState.startImport([fixtures.spreadsheet()])
+                }
+            }
+
+            if arguments.contains("-demoAssistantActivity") {
                 await fillAssistantActivity(environment.assistants, context: context)
             }
             switch argument("-demoWindow") {
             case "assistant-activity": performMenuItem(titled: "Assistant Activity")
             case "settings": performMenuItem(titled: "Settings…")
+            case "import-history": performMenuItem(titled: "Import History")
             default: break
             }
 
             if let seconds = argument("-demoQuitAfter").flatMap(Double.init) {
                 try? await Task.sleep(for: .seconds(seconds))
                 NSApp.terminate(nil)
+                // A sheet can hold termination back; the library is in memory.
+                try? await Task.sleep(for: .seconds(2))
+                exit(0)
             }
         }
     }
@@ -188,6 +240,46 @@ enum DemoLibrary {
         _ = await hub.callTool(name: "get_request", arguments: ["request": "R-999"], client: client)
     }
 
+    /// One spreadsheet import and one document import, through the engine,
+    /// so Import History and the Needs Review filter have something to show.
+    private static func runFixtureImports(environment: AppEnvironment, context: ModelContext) async {
+        let engine = environment.importEngine
+        let fixtures = DemoImportFixtures(environment: environment)
+        let url = fixtures.spreadsheet()
+        if let preview = try? ImportService.preview(fileURL: url) {
+            let options = engine.automaticOptions(for: preview, context: context)
+            let plan = engine.planRequests(preview: preview, options: options, context: context)
+            _ = engine.applyRequests(plan: plan, preview: preview, options: options, workspace: nil,
+                                     sourceSummary: url.lastPathComponent, context: context)
+        }
+        _ = await engine.importDocumentsAutomatically(
+            fixtures.documentFiles(), options: DocumentImportOptions(readScans: false, storageMode: .copied), context: context
+        )
+    }
+
+    /// Moves the Import sheet on to the stage `-demoImport` names, the way
+    /// its buttons would. Called by the sheet once it has started.
+    static func advanceImport(_ model: ImportFlowModel, context: ModelContext) async {
+        guard isRequested, let stage = argument("-demoImport") else { return }
+        switch stage {
+        case "values":
+            model.refreshSuggestions(context: context)
+            model.step = .requestValues
+        case "review", "imported":
+            model.refreshSuggestions(context: context)
+            model.replan(context: context)
+            model.step = .requestReview
+            if stage == "imported" { model.importRequests(context: context) }
+        case "filed":
+            for _ in 0..<80 where model.step != .documentsReview {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            model.fileDocuments(context: context)
+        default:
+            break
+        }
+    }
+
     private static func performMenuItem(titled title: String) {
         func find(_ menu: NSMenu?) -> NSMenuItem? {
             for item in menu?.items ?? [] {
@@ -198,6 +290,22 @@ enum DemoLibrary {
         }
         guard let item = find(NSApp.mainMenu), let menu = item.menu else { return }
         menu.performActionForItem(at: menu.index(of: item))
+    }
+
+    /// Puts every window, sheets and new windows included, one level below
+    /// ordinary windows: never in front of another app's, and still
+    /// captured whole by `screencapture -l`.
+    private static func keepWindowsBehindOtherApps() {
+        lowerWindows()
+        Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
+            MainActor.assumeIsolated { lowerWindows() }
+        }
+    }
+
+    private static func lowerWindows() {
+        let below = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
+        // NSApplication.shared, not NSApp: this first runs before NSApp is set.
+        for window in NSApplication.shared.windows where window.level != below { window.level = below }
     }
 
     private static var mainWindow: NSWindow? {
@@ -662,7 +770,7 @@ private final class DemoLibraryBuilder {
 
     // MARK: Generated documents
 
-    private func letterPDF(from organization: String, office: String, date: Date, reference: String,
+    fileprivate func letterPDF(from organization: String, office: String, date: Date, reference: String,
                            paragraphs: [String]) -> (data: Data, text: String) {
         let dateText = date.formatted(date: .long, time: .omitted)
         let blocks: [PDFBlock] = [
@@ -865,6 +973,90 @@ private final class DemoLibraryBuilder {
               let bitmap = NSBitmapImageRep(data: tiff),
               let png = bitmap.representation(using: .png, properties: [:]) else { return Data() }
         return png
+    }
+}
+
+// MARK: - Import fixtures
+
+/// Invented files for the Import screenshots: a messy tracking spreadsheet
+/// and a folder of letters and email, written to a scratch folder.
+@MainActor
+private struct DemoImportFixtures {
+    let environment: AppEnvironment
+    private let folder = FileManager.default.temporaryDirectory.appending(path: "Custodian Demo Import", directoryHint: .isDirectory)
+
+    func spreadsheet() -> URL {
+        let rows = [
+            "Subject,Sent to,Date sent,Tracking #,Status,Notes",
+            "2027 preliminary budget worksheets,Twp. of Example,11/26/26,OPRA-2026-0412,acknowledged,",
+            "Playground equipment purchase orders,Borough of Sampleton,10/02/26,,awaiting response,Ask about the spring order too",
+            "Water main break repair invoices,Sampleton MUA,\"Sept 14, 2026\",SMUA-1187,Partially granted,Invoices only; no photos",
+            "Body camera policy,Sample County Sheriff,8/3/26,,closed - records received,",
+            "Superintendent employment contract,Example Board of Education,2026-07-21,,Denied,Appeal?",
+            "Grant monitoring reports,Federal Example Agency,06/30/2026,FEA-2026-001902,pending,",
+            "Snow removal overtime 2025,Township of Example,1/6/26,,submitted,",
+        ]
+        let url = folder.appending(path: "Requests tracker 2026.csv")
+        write(Data(rows.joined(separator: "\n").utf8), to: url)
+        return url
+    }
+
+    /// One folder of what came back: two letters that name their request,
+    /// one that only describes it, and an email that belongs to nothing.
+    func documentFiles() -> [URL] {
+        let builder = DemoLibraryBuilder(environment: environment, now: .now)
+        let mail = folder.appending(path: "From the clerks", directoryHint: .isDirectory)
+        let day: (Int) -> Date = { Calendar.current.date(byAdding: .day, value: $0, to: .now) ?? .now }
+        write(builder.letterPDF(
+            from: "TOWNSHIP OF EXAMPLE", office: "Office of the Municipal Clerk", date: day(-1),
+            reference: "OPRA request W-88314, overtime payroll summaries",
+            paragraphs: [
+                "The overtime payroll summaries you requested are enclosed, January 2025 through October 2026.",
+                "A copying fee of $12.50 applies. Payment may be made by check to the Township of Example.",
+            ]
+        ).data, to: mail.appending(path: "W-88314 response.pdf"))
+        write(builder.letterPDF(
+            from: "FEDERAL EXAMPLE AGENCY", office: "FOIA Office", date: day(-24),
+            reference: "FOIA request FEA-2027-000231",
+            paragraphs: [
+                "This acknowledges receipt of your Freedom of Information Act request for environmental review correspondence.",
+                "Your request has been assigned tracking number FEA-2027-000231. Please cite it in any correspondence.",
+            ]
+        ).data, to: mail.appending(path: "FEA-2027-000231 acknowledgment.pdf"))
+        write(builder.letterPDF(
+            from: "BOROUGH OF SAMPLETON", office: "Borough Clerk", date: day(-3),
+            reference: "Your records request",
+            paragraphs: [
+                "The bid tabulations for the Riverside Park renovation are attached.",
+                "The contract award resolution will follow once Council adopts its minutes.",
+            ]
+        ).data, to: mail.appending(path: "Scan_0042.pdf"))
+        let email = [
+            "From: Sampleton Civic Association <news@civic.example>",
+            "To: Jordan Sample <jordan@requester.example>",
+            "Subject: December meeting agenda",
+            "Date: \(rfc2822.string(from: day(-2)))",
+            "Message-ID: <agenda-1202@civic.example>",
+            "MIME-Version: 1.0",
+            "Content-Type: text/plain; charset=utf-8",
+            "",
+            "The December meeting is on the 9th at 7 p.m. in the library annex.",
+            "",
+        ]
+        write(Data(email.joined(separator: "\r\n").utf8), to: mail.appending(path: "December meeting agenda.eml"))
+        return [mail]
+    }
+
+    private var rfc2822: DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "EEE, d MMM yyyy HH:mm:ss Z"
+        return formatter
+    }
+
+    private func write(_ data: Data, to url: URL) {
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: url)
     }
 }
 

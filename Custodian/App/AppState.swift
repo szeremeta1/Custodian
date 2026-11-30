@@ -104,6 +104,14 @@ final class AppState {
     var isCommandPalettePresented = false
     var isNewRequestPresented = false
     var isImportPresented = false
+    /// Files the Import sheet starts with: dropped on the window or the
+    /// Dock icon, or handed over by Shortcuts.
+    var pendingImportURLs: [URL] = []
+    /// An import a quit interrupted, offered to carry on at launch.
+    var interruptedImport: ImportBatch?
+    /// The interrupted import the Import sheet is carrying on.
+    var importToResume: ImportBatch?
+    var isSetupAssistantPresented = false
     var isExportPresented = false
     /// File → Apply Corrections File… (the open panel, then a confirmation).
     var isApplyCorrectionsPresented = false
@@ -117,6 +125,17 @@ final class AppState {
             return workspace
         }
         return nil
+    }
+
+    /// Opens the Import sheet, optionally with files to bring in.
+    func startImport(_ urls: [URL] = []) {
+        pendingImportURLs = urls
+        isImportPresented = true
+    }
+
+    func resumeImport(_ batch: ImportBatch) {
+        importToResume = batch
+        isImportPresented = true
     }
 
     /// Navigates to a request from anywhere (search, dashboard, palette).

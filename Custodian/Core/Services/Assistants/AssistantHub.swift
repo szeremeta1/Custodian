@@ -62,6 +62,9 @@ struct AssistantPreparedChange {
     var summary: String
     /// What will change, for the approval panel.
     var preview: [AssistantChange]
+    /// True for an import: the result's `import_id` names the batch, and
+    /// Undo reverts the whole batch rather than restoring one request.
+    var importsBatch = false
     /// Makes the change through the services and returns the result for
     /// the assistant and the request it changed or created.
     var perform: @MainActor () async throws -> (result: JSONValue, request: RecordsRequest?)
@@ -91,6 +94,9 @@ protocol AssistantToolbox: AnyObject {
     func kind(ofTool name: String) -> AssistantToolKind?
     func read(_ name: String, arguments: JSONValue, policy: AssistantAccessPolicy) async throws -> AssistantReadOutcome
     func prepareChange(_ name: String, arguments: JSONValue, policy: AssistantAccessPolicy) throws -> AssistantPreparedChange
+    /// Why an import can't be taken back (gone, already reverted), or nil.
+    func importUndoBlocker(_ batchID: UUID) -> String?
+    func revertImport(_ batchID: UUID) async throws
 
     var resourceTemplates: [JSONValue] { get }
     func listResources(cursor: String?, policy: AssistantAccessPolicy) -> (resources: [JSONValue], nextCursor: String?)
@@ -307,6 +313,9 @@ final class AssistantHub {
                 entry.before = before
                 entry.after = after
                 entry.createdRequest = before == nil && after != nil
+                if prepared.importsBatch {
+                    entry.importBatchID = result["import_id"]?.stringValue.flatMap(UUID.init(uuidString:))
+                }
             }
             entry.changes = name == Self.undoToolName ? prepared.preview : RequestSnapshot.changes(from: before, to: after)
             entry.requestUID = request?.uid ?? entry.requestUID
@@ -355,6 +364,10 @@ final class AssistantHub {
 
     /// Whether `entry` can still be undone, or why not.
     func undoBlocker(for entry: AssistantActivityEntry) -> String? {
+        if entry.isUndoable, let batchID = entry.importBatchID {
+            guard let toolbox else { return "Custodian is shutting down." }
+            return toolbox.importUndoBlocker(batchID)
+        }
         guard entry.isUndoable, let after = entry.after else { return "This entry made no change that can be undone." }
         guard let request = request(uid: after.uid) else { return "The request is gone." }
         guard RequestSnapshot(request).version == after.version else {
@@ -376,6 +389,11 @@ final class AssistantHub {
     }
 
     private func performUndo(of entry: AssistantActivityEntry) async throws {
+        if let batchID = entry.importBatchID {
+            guard let toolbox else { throw AssistantToolError(code: "failed", message: "Custodian is shutting down.") }
+            try await toolbox.revertImport(batchID)
+            return
+        }
         guard let after = entry.after, let request = request(uid: after.uid) else {
             throw AssistantToolError.notFound("The request is gone.")
         }
@@ -393,6 +411,13 @@ final class AssistantHub {
         }
         if let blocker = undoBlocker(for: entry) {
             throw AssistantToolError(code: "cannot_undo", message: blocker)
+        }
+        // Reverting an import removes what it added: only the user can.
+        if entry.importBatchID != nil {
+            throw AssistantToolError(
+                code: "cannot_undo",
+                message: "Assistants can't take back an import, because that removes requests and documents. Ask the user to undo it in Custodian → Window → Assistant Activity, or File → Import History."
+            )
         }
         // Undoing a creation removes the request: assistants never delete,
         // so only the user can, from the Activity window. Archiving it

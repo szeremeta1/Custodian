@@ -30,6 +30,8 @@ final class AppEnvironment {
     let appLock: AppLockService
     let generator: RequestGeneratorService
     let workflow: RequestWorkflowService
+    /// Every import (requests and documents, from any entry point).
+    let importEngine: ImportEngine
     let backup: BackupService
     let ai: AIServiceRegistry
     /// Sparkle software updates; inert outside release builds.
@@ -95,6 +97,14 @@ final class AppEnvironment {
             ocr: ocr
         )
         self.workflow = workflow
+        self.importEngine = ImportEngine(
+            deadlineEngine: deadlineEngine,
+            statusCatalog: statusCatalog,
+            settings: settings,
+            attachmentStore: attachmentStore,
+            ocr: ocr,
+            workflow: workflow
+        )
         self.assistants = AssistantHub(
             settings: settings,
             appLock: appLock,

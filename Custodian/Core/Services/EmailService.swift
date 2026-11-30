@@ -61,6 +61,11 @@ nonisolated struct ParsedEmail: Sendable {
     var to: String = ""
     var date: Date?
     var bodyPreview: String = ""
+    /// Message-ID, In-Reply-To and References, angle brackets removed;
+    /// they thread replies to the request their first message is filed on.
+    var messageID: String = ""
+    var inReplyTo: String = ""
+    var references: [String] = []
 }
 
 /// Small, dependency-free parser for .eml files dragged out of Apple Mail
@@ -99,6 +104,9 @@ nonisolated enum EMLParser {
             case "date": email.date = parseDate(value)
             case "content-type": contentType = value
             case "content-transfer-encoding": transferEncoding = value
+            case "message-id": email.messageID = messageIDs(in: value).first ?? ""
+            case "in-reply-to": email.inReplyTo = messageIDs(in: value).first ?? ""
+            case "references": email.references = messageIDs(in: value)
             default: break
             }
         }
@@ -135,6 +143,14 @@ nonisolated enum EMLParser {
         return [email.subject, email.from, email.to, decoded]
             .filter { !$0.isEmpty }
             .joined(separator: "\n")
+    }
+
+    /// "<a@b> <c@d>" → ["a@b", "c@d"]; a bare id without brackets too.
+    static func messageIDs(in value: String) -> [String] {
+        let bracketed = value.matches(of: /<([^<>\s]+)>/).map { String($0.1) }
+        if !bracketed.isEmpty { return bracketed }
+        let bare = value.trimmingCharacters(in: .whitespaces)
+        return bare.contains("@") && !bare.contains(" ") ? [bare] : []
     }
 
     // MARK: Helpers

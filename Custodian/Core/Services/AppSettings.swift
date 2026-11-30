@@ -104,6 +104,19 @@ final class AppSettings {
     var assistantWorkspaceIDs: [String] { didSet { store.set(assistantWorkspaceIDs, forKey: "assistantWorkspaceIDs") } }
     var assistantAllowsNoWorkspace: Bool { didSet { store.set(assistantAllowsNoWorkspace, forKey: "assistantAllowsNoWorkspace") } }
 
+    // MARK: First run and import
+    /// The Setup Assistant was finished or skipped; it no longer opens by itself.
+    var setupCompleted: Bool { didSet { store.set(setupCompleted, forKey: "setupCompleted") } }
+    /// The Setup Assistant step to come back to after a quit.
+    var setupStep: Int { didSet { store.set(setupStep, forKey: "setupStep") } }
+    /// The law new workspaces and imported requests use when nothing says otherwise.
+    var defaultLawID: String { didSet { store.set(defaultLawID, forKey: "defaultLawID") } }
+    /// The import batch holding the sample library, while it's loaded.
+    var sampleDataBatchID: String { didSet { store.set(sampleDataBatchID, forKey: "sampleDataBatchID") } }
+    /// Column mappings remembered per spreadsheet layout (JSON of
+    /// `ImportMappingPresets`).
+    var importMappingPresetsData: Data? { didSet { store.set(importMappingPresetsData, forKey: "importMappingPresets") } }
+
     // MARK: Corrections files
     /// SHA-256 of every corrections file already applied (launch-time
     /// auto-apply runs a given file once).
@@ -136,6 +149,11 @@ final class AppSettings {
         registerAutoSync = store.object(forKey: "registerAutoSync") as? Bool ?? true
         lastRegisterSyncDate = store.object(forKey: "lastRegisterSyncDate") as? Date
         lastRegisterSyncSummary = store.string(forKey: "lastRegisterSyncSummary") ?? ""
+        setupCompleted = store.bool(forKey: "setupCompleted")
+        setupStep = store.integer(forKey: "setupStep")
+        defaultLawID = store.string(forKey: "defaultLawID") ?? NewJerseyOPRA.lawID
+        sampleDataBatchID = store.string(forKey: "sampleDataBatchID") ?? ""
+        importMappingPresetsData = store.data(forKey: "importMappingPresets")
         assistantAccessEnabled = store.bool(forKey: "assistantAccessEnabled")
         assistantAccessModeRaw = store.string(forKey: "assistantAccessMode") ?? AssistantAccessMode.readOnly.rawValue
         assistantLimitsWorkspaces = store.bool(forKey: "assistantLimitsWorkspaces")

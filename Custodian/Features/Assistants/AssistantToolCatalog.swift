@@ -233,6 +233,14 @@ enum AssistantToolCatalog {
             ],
             required: []
         ),
+        AssistantTool(
+            name: "plan_import",
+            title: "Plan an import",
+            description: "The dry run for import_requests and bulk_attach: what Custodian would do, writing nothing. For a table (table, or content_base64 with file_name), each row's action (add, update, skip, needs_review) and why, and the columns it recognised. For files, each file's kind, the request it would be filed on (or inbox), the confidence, the reason, and changes the file suggests. Needs access to every workspace." + untrustedNote,
+            kind: .read,
+            properties: tableArguments + [filesArgument, readScansArgument],
+            required: []
+        ),
     ]
 
     static let writeTools: [AssistantTool] = [
@@ -428,5 +436,50 @@ enum AssistantToolCatalog {
             required: ["request"],
             idempotent: true
         ),
+        AssistantTool(
+            name: "import_requests",
+            title: "Import requests",
+            description: "Imports a table of requests as File → Import… does with nothing changed: columns, status wording and agency spellings are recognised, due dates are computed from the law, requests Custodian already has are only filled in where empty, and rows that only look like an existing request are skipped for the user to decide. One import, which the user can revert from Import History. Run plan_import first. Needs access to every workspace.",
+            kind: .write,
+            properties: tableArguments + [("workspace", string("A workspace id or name for the new requests; omit for none."))],
+            required: []
+        ),
+        AssistantTool(
+            name: "bulk_attach",
+            title: "Import documents",
+            description: "Imports files (letters, records, .eml emails, zip archives) and files each on the request it belongs to, by confirmation number, email thread, folder or agency, as File → Import… does. Files Custodian isn't sure of are marked Needs Review; ones it can't place go to the Inbox for the user. Duplicates of files already in Custodian are skipped. One import, which the user can revert. Run plan_import first. Needs access to every workspace.",
+            kind: .write,
+            properties: [filesArgument, readScansArgument],
+            required: ["files"]
+        ),
     ]
+
+    // MARK: Import pieces
+
+    static let tableArguments: [(name: String, schema: JSONValue)] = [
+        ("table", string("The table as text: CSV or TSV with a header row, or a JSON array of objects.")),
+        ("path", string("Absolute path of a .csv, .tsv, .xlsx or .json file on this Mac (instead of table).")),
+        ("content_base64", string("A spreadsheet file's bytes, base64-encoded (instead of table).")),
+        ("file_name", string("The spreadsheet's name, ending .csv, .tsv, .xlsx or .json (with content_base64).")),
+    ]
+
+    static let filesArgument: (name: String, schema: JSONValue) = ("files", [
+        "type": "array",
+        "maxItems": .number(Double(CustodianAssistantToolbox.maximumImportFiles)),
+        "items": [
+            "type": "object",
+            "properties": [
+                "path": ["type": "string", "description": "Absolute path of a file on this Mac."],
+                "content_base64": ["type": "string", "description": "The file's bytes, base64-encoded (instead of path)."],
+                "file_name": ["type": "string", "description": "The file's name, with extension (with content_base64)."],
+            ],
+            "additionalProperties": false,
+        ],
+        "description": "Files to import, 50 MB in all at most.",
+    ])
+
+    static let readScansArgument: (name: String, schema: JSONValue) = ("read_scans", [
+        "type": "boolean",
+        "description": "true: recognise text in scans and photos too, so they can be matched (slower).",
+    ])
 }

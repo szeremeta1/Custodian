@@ -48,6 +48,9 @@ final class Agency {
 
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
+    /// The import that created this agency (V6); nil otherwise. Reverting
+    /// that import removes the agency if nothing else uses it.
+    var importBatchID: UUID?
 
     // To-many relationships are optional throughout the schema: CloudKit
     // mirroring requires it, and optionality loosening is a lightweight
