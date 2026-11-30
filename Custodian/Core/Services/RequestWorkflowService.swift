@@ -143,6 +143,20 @@ final class RequestWorkflowService {
         save(context, undoName: "Move to Workspace")
     }
 
+    /// Edits a request's descriptive fields (title, text, venue, numbers,
+    /// links, tags) as one undoable step. Status, dates and deadlines go
+    /// through the transitions below, which log them on the timeline.
+    func editDetails(
+        of request: RecordsRequest,
+        undoName: String = "Edit Request",
+        context: ModelContext,
+        _ edit: (RecordsRequest) -> Void
+    ) {
+        edit(request)
+        request.updatedAt = .now
+        save(context, undoName: undoName)
+    }
+
     // MARK: Archive
 
     /// Archives requests: they leave every list but Archived and stop
@@ -712,15 +726,32 @@ final class RequestWorkflowService {
     /// Imports an .eml file: parses headers into an EmailMessage, preserves
     /// the original in the store, and links both to the request.
     func linkEmailFile(_ url: URL, to request: RecordsRequest, context: ModelContext) async {
+        let data: Data
         do {
             let accessing = url.startAccessingSecurityScopedResource()
-            let data = try Data(contentsOf: url)
-            if accessing { url.stopAccessingSecurityScopedResource() }
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            data = try Data(contentsOf: url)
+        } catch {
+            appendEvent(.custom, to: request, title: "Email Import Failed",
+                        detail: "\(url.lastPathComponent): \(error.localizedDescription)")
+            save(context)
+            return
+        }
+        await linkEmail(data: data, fileName: url.lastPathComponent, to: request, context: context)
+    }
 
+    /// Files a raw RFC 822 message (an .eml file's bytes) as correspondence:
+    /// parses the headers into an EmailMessage, preserves the original in
+    /// the store, links both to the request and runs the tripwire. Returns
+    /// the message, or nil when the original couldn't be stored (the
+    /// failure is logged on the timeline).
+    @discardableResult
+    func linkEmail(data: Data, fileName: String, to request: RecordsRequest, context: ModelContext) async -> EmailMessage? {
+        do {
             let parsed = EMLParser.parse(data: data)
             let stored = try await attachmentStore.store(
                 data: data,
-                fileName: url.lastPathComponent,
+                fileName: fileName,
                 contentType: .emailMessage
             )
 
@@ -733,7 +764,7 @@ final class RequestWorkflowService {
             message.request = request
             context.insert(message)
 
-            appendEvent(.emailLinked, to: request, detail: parsed.subject.isEmpty ? url.lastPathComponent : parsed.subject)
+            appendEvent(.emailLinked, to: request, detail: parsed.subject.isEmpty ? fileName : parsed.subject)
 
             // Incoming mail runs through the tripwire: a "still interested"
             // or closure letter deserves more than a quiet row.
@@ -742,15 +773,44 @@ final class RequestWorkflowService {
                 flagCorrespondenceThreat(
                     detection,
                     on: request,
-                    source: parsed.subject.isEmpty ? url.lastPathComponent : "“\(parsed.subject)”"
+                    source: parsed.subject.isEmpty ? fileName : "“\(parsed.subject)”"
                 )
             }
             save(context)
+            return message
         } catch {
             appendEvent(.custom, to: request, title: "Email Import Failed",
-                        detail: "\(url.lastPathComponent): \(error.localizedDescription)")
+                        detail: "\(fileName): \(error.localizedDescription)")
             save(context)
+            return nil
         }
+    }
+
+    /// Stores in-memory file contents as a copied attachment and queues
+    /// text recognition: for files that reach Custodian as bytes rather
+    /// than as a file the user chose (so there is nothing to link to).
+    /// .eml contents are filed as correspondence instead. Like
+    /// `attachFiles`, it ends the undo history.
+    func attachData(_ data: Data, fileName: String, to request: RecordsRequest, context: ModelContext) async {
+        if (fileName as NSString).pathExtension.lowercased() == "eml" {
+            await linkEmail(data: data, fileName: fileName, to: request, context: context)
+            context.clearUndoHistory()
+            return
+        }
+        let type = UTType(filenameExtension: (fileName as NSString).pathExtension)
+        do {
+            let stored = try await attachmentStore.store(data: data, fileName: fileName, contentType: type)
+            let attachment = makeAttachment(from: stored)
+            attachment.request = request
+            context.insert(attachment)
+            appendEvent(.attachmentAdded, to: request, detail: stored.fileName)
+            ocr.enqueue(attachment)
+        } catch {
+            appendEvent(.custom, to: request, title: "Attachment Failed",
+                        detail: "\(fileName): \(error.localizedDescription)")
+        }
+        save(context)
+        context.clearUndoHistory()
     }
 
     func removeAttachment(_ attachment: Attachment, context: ModelContext) async {
@@ -801,6 +861,76 @@ final class RequestWorkflowService {
         for bookmark in attachments.compactMap(\.bookmarkData) {
             attachmentStore.releaseReferencedFile(bookmarkData: bookmark)
         }
+    }
+
+    // MARK: Restoring a snapshot (undoing an assistant's change)
+
+    /// Puts a request back exactly as `snapshot` recorded it: every field,
+    /// its workspace, agency and tags, and without the timeline entries,
+    /// notes, fees, files and correspondence that appeared by `after`.
+    /// The caller checks first that the request still matches `after`.
+    /// Files go with their rows, so, as for any deletion of files, the
+    /// undo history ends here.
+    func restore(
+        _ request: RecordsRequest,
+        to snapshot: RequestSnapshot,
+        removingRowsAddedBy after: RequestSnapshot,
+        context: ModelContext
+    ) async {
+        let added = snapshot.childrenAdded(in: after)
+        func isAdded(_ kind: String, _ model: some PersistentModel) -> Bool {
+            added[kind]?.contains(model.persistentModelID) == true
+        }
+
+        let undoManager = context.undoManager
+        context.undoManager = nil
+        for field in RequestSnapshot.stringFields {
+            request[keyPath: field.keyPath] = snapshot.strings[field.name] ?? ""
+        }
+        for field in RequestSnapshot.dateFields {
+            request[keyPath: field.keyPath] = snapshot.dates[field.name]
+        }
+        for field in RequestSnapshot.boolFields {
+            request[keyPath: field.keyPath] = snapshot.bools[field.name] ?? false
+        }
+        request.workspace = snapshot.workspace.flatMap { existing(Workspace.self, $0, in: context) }
+        request.agency = snapshot.agency.flatMap { existing(Agency.self, $0, in: context) }
+        request.tags = snapshot.tags.compactMap { existing(Tag.self, $0, in: context) }
+        request.updatedAt = .now
+
+        var paths: [String] = []
+        let attachments = request.attachmentList.filter { isAdded("attachments", $0) }
+        releaseLinkedFiles(of: attachments)
+        for attachment in attachments {
+            paths.append(attachment.relativePath)
+            context.delete(attachment)
+        }
+        for email in request.emailList where isAdded("emails", email) {
+            paths.append(email.storedFileRelativePath)
+            context.delete(email)
+        }
+        request.eventList.filter { isAdded("events", $0) }.forEach(context.delete)
+        request.noteList.filter { isAdded("notes", $0) }.forEach(context.delete)
+        request.feeList.filter { isAdded("fees", $0) }.forEach(context.delete)
+        request.appealList.filter { isAdded("appeals", $0) }.forEach(context.delete)
+        request.exemptionList.filter { isAdded("exemptions", $0) }.forEach(context.delete)
+        try? context.save()
+        context.undoManager = undoManager
+        undoManager?.removeAllActions()
+
+        await attachmentStore.removeFiles(atRelativePaths: paths.filter { !$0.isEmpty })
+        rescheduleNotifications(context: context)
+    }
+
+    /// The live record with this identity, or nil once it's gone.
+    private func existing<Model: PersistentModel>(
+        _ type: Model.Type,
+        _ identifier: PersistentIdentifier,
+        in context: ModelContext
+    ) -> Model? {
+        var descriptor = FetchDescriptor<Model>(predicate: #Predicate { $0.persistentModelID == identifier })
+        descriptor.fetchLimit = 1
+        return try? context.fetch(descriptor).first
     }
 
     // MARK: Notifications

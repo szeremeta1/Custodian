@@ -34,6 +34,11 @@ final class AppEnvironment {
     let ai: AIServiceRegistry
     /// Sparkle software updates; inert outside release builds.
     let updates: UpdateService
+    /// AI assistant access: the gate, the Activity log and the port the
+    /// `custodian-mcp` helper talks to.
+    let assistants: AssistantHub
+    /// The tools assistants call (the hub holds it weakly).
+    @ObservationIgnored private(set) var assistantToolbox: CustodianAssistantToolbox?
 
     /// On-device intelligence, or nil on Macs without Apple Intelligence.
     /// UI affordances check this and hide themselves when absent.
@@ -48,7 +53,9 @@ final class AppEnvironment {
         modelContainer: ModelContainer,
         attachmentStore: AttachmentStore,
         updates: UpdateService = .disabled(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        assistantPortName: String? = nil,
+        assistantLogURL: URL? = nil
     ) {
         let lawRegistry = LawRegistry.standard()
         let deadlineEngine = DeadlineEngine(lawRegistry: lawRegistry)
@@ -72,13 +79,14 @@ final class AppEnvironment {
         }
 
         self.email = EmailService()
-        self.appLock = AppLockService(settings: settings)
+        let appLock = AppLockService(settings: settings)
+        self.appLock = appLock
         self.generator = RequestGeneratorService()
         self.backup = BackupService()
         self.ai = ai
         self.updates = updates
         self.intelligence = intelligence
-        self.workflow = RequestWorkflowService(
+        let workflow = RequestWorkflowService(
             deadlineEngine: deadlineEngine,
             statusCatalog: statusCatalog,
             notifications: notifications,
@@ -86,9 +94,22 @@ final class AppEnvironment {
             attachmentStore: attachmentStore,
             ocr: ocr
         )
+        self.workflow = workflow
+        self.assistants = AssistantHub(
+            settings: settings,
+            appLock: appLock,
+            workflow: workflow,
+            context: modelContainer.mainContext,
+            log: AssistantActivityLog(fileURL: assistantLogURL),
+            portName: assistantPortName
+        )
 
         SeedService.seedIfNeeded(context: modelContainer.mainContext, defaults: defaults)
         statusCatalog.load(from: modelContainer.mainContext)
+
+        let toolbox = CustodianAssistantToolbox(environment: self)
+        assistantToolbox = toolbox
+        assistants.install(toolbox: toolbox)
 
         // Scanned letters trip the correspondence wire once OCR lands.
         let workflowService = workflow
@@ -116,7 +137,9 @@ final class AppEnvironment {
             settings: settings,
             modelContainer: PersistenceController.makeContainer(settings: settings),
             attachmentStore: .makeDefault(),
-            updates: UpdateService(availability: .current(isHostingTests: false))
+            updates: UpdateService(availability: .current(isHostingTests: false)),
+            assistantPortName: AssistantHub.livePortName(),
+            assistantLogURL: AssistantActivityLog.defaultFileURL()
         )
         // Linked files restored from a backup become stored attachments
         // wherever the original can't be reached on this Mac.
@@ -124,6 +147,8 @@ final class AppEnvironment {
             context: environment.modelContainer.mainContext,
             attachmentsBaseURL: environment.attachmentStore.baseURL
         )
+        // Assistants can connect only once the user has turned access on.
+        environment.assistants.refreshListener()
         return environment
     }
 

@@ -3,6 +3,45 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
+## 1.2 (build 7) — 2026-11-30
+
+AI assistants can now use Custodian.
+
+### Added
+
+- **AI assistants (MCP).** Claude Desktop, Claude Code, Codex and any other
+  assistant that speaks the Model Context Protocol can read your requests,
+  deadlines, dashboard figures, agencies, contacts and documents, and, if
+  you allow it, record responses, fees, payments, extensions, follow-up
+  dates, milestones, notes, documents and emails, move and archive
+  requests, and add new ones. Assistants start a helper inside the app
+  (`Custodian.app/Contents/MacOS/custodian-mcp`), which opens Custodian in
+  the background if it isn't running. Custodian never sends email, files
+  anything with an agency or pays a fee, and there is no way for an
+  assistant to delete anything. See Docs/ASSISTANTS.md.
+- **Settings → Assistants.** Off until you turn it on, then read only until
+  you choose "Read and Make Changes" or "Read, and Make Changes I Approve",
+  where each change shows you what would change and waits for your yes
+  (no answer in two minutes counts as no). Optionally limit assistants to
+  chosen workspaces. Copy buttons give the setup for each assistant.
+- **Window → Assistant Activity.** Every call an assistant made, what it
+  changed (before and after) and how it ended, with one-click Undo, Export
+  as JSON and Clear.
+- **Safety built in.** Changes against out-of-date data are refused; a
+  retried change happens once; at most 60 changes a minute; text copied
+  from agency letters, documents and emails is marked as untrusted so an
+  assistant treats it as data; long results come a page at a time.
+  Custodian opens no network listener: the helper reaches the app through
+  a local port only programs on this Mac can use, and only while access is
+  on.
+
+### Changed
+
+- Custodian now has an App Group (`7WMQ9ZV6V8.aszeremeta.CustodianApp`),
+  which is what lets the helper reach the app. Nothing in your library
+  changes, and there is no schema change. Assistant settings and the
+  Activity log aren't part of backups.
+
 ## 1.1.2 (build 6) — 2026-11-30
 
 Archiving, a safer CSV import, and a tidy-up. Some tools in 1.1.1 only made

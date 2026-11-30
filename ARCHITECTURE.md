@@ -169,6 +169,66 @@ Search deliberately still finds archived requests. Export carries the
 date in an Archived column and Import reads it back; backups copy the
 store, so they need nothing extra.
 
+## AI assistants (MCP)
+
+Assistants reach Custodian through the Model Context Protocol, without a
+second copy of the library and without a network listener:
+
+```
+assistant ──stdio JSON-RPC──▶ custodian-mcp ──Mach port (App Group)──▶ Custodian.app
+ (Claude, Codex…)              (Contents/MacOS)                          AssistantHub → MCPServer
+                                                                         → CustodianAssistantToolbox
+                                                                         → RequestWorkflowService
+```
+
+- **`custodian-mcp`** (`CustodianAssistantBridge/`, its own tool target,
+  embedded by a Copy Files phase) is a pipe. It forwards each line,
+  unchanged, to the running app, opens the app in the background (`open
+  -g`) when it isn't running, and answers by itself, with an explanation
+  the assistant can relay, when access is off or the app can't be reached.
+  It never opens the store, so the app stays the only writer. It isn't
+  sandboxed (hardened runtime only), because it runs with the assistant's
+  own file access: `attach_file` and `file_correspondence` with a `path`
+  are turned into the file's bytes here, since the sandboxed app may not
+  open a path the user never chose. It replays the assistant's
+  `initialize` if the app restarts mid-session.
+- **The link** (`Shared/AssistantWire.swift`, compiled into both) is a
+  `CFMessagePort` named `<App Group>.assistants`; a sandboxed app may
+  publish a port only under its App Group. Each exchange is short: submit
+  returns a ticket at once and the helper polls collect until the answer
+  is ready, so the main run loop is never blocked, even while a change
+  waits for the user's approval. The port is published only while
+  Settings → Assistants allows access (`AssistantHub.refreshListener`).
+- **`AssistantHub`** (`Core/Services/Assistants`) is the one gate. In
+  order: unknown tool; access off; app locked; reads run; read-only mode
+  refuses changes; an `idempotency_key` already used replays its result;
+  the rate limit (60 changes a minute); the tool prepares the change
+  (validates, describes it); `expected_version` must match; in approve
+  mode the `AssistantChangeApprover` (an `NSPanel`, so it works with no
+  window open) must say yes within 120 seconds, and the version is checked
+  again after; then the change runs between two `RequestSnapshot`s. Every
+  call, allowed or not, lands in `AssistantActivityLog` (a JSON file in
+  Application Support, outside the store, newest 2,000).
+- **`RequestSnapshot`** captures a request's fields, relationships and
+  child rows. Its digest is the request's `version`; two snapshots give
+  the diff the approval panel and the log show; and
+  `RequestWorkflowService.restore` uses before/after to undo: fields come
+  back and only rows added since are deleted. Undo is refused when the
+  request has changed since, so it never overwrites later work. Undoing a
+  creation deletes the request, so only the user can do it, from the
+  Activity window; assistants never delete.
+- **`CustodianAssistantToolbox`** (`Features/Assistants`, because it uses
+  `DashboardMetrics`) reads the library like a screen does and makes every
+  change through `RequestWorkflowService`, so timelines, deadlines and
+  reminders follow exactly as if the user had used the sheet. Figures come
+  from `DeadlineAgendaService` and `DashboardMetrics`, never recomputed.
+  Text from records goes out fenced in `<untrusted-content>`. Assistant ids
+  are short digests (`agency-1a2b3c…`) of `PersistentIdentifier`;
+  requests use their `uid`.
+- **`MCPServer`** is hand-rolled JSON-RPC 2.0 (no SDK dependency):
+  initialize with version negotiation (2025-11-25 back to 2024-11-05),
+  tools, resources (`custodian://request/{id}`), prompts, ping, batches.
+
 ## Records register (author-only, hidden)
 
 > Not a public feature. The register sync, the Hub folder, R-number chips and
@@ -369,7 +429,7 @@ Custodian → Check for Updates… are the only UI. Releases are cut with
 
 ## Testing
 
-`CustodianTests` (Swift Testing; 242 tests in 57 suites at 1.1) covers the
+`CustodianTests` (Swift Testing; 370 tests in 79 suites at 1.2) covers the
 highest-risk logic: holiday
 rules (including observation shifts and NJ's Juneteenth), business-day
 arithmetic, OPRA deadline computation, assessment phases, OPRA validation,
@@ -379,7 +439,9 @@ records register (parsing, classification, idempotent sync, adoption,
 follow-up policy, OPRA/FOIA due dates across Thanksgiving and Christmas),
 seeding idempotence, migrations on disk, backup and restore, dashboard
 and report metrics, search, navigation restoration, security-scoped access,
-and the full workflow service against in-memory stores. The XCTest host
+the full workflow service against in-memory stores, and every assistant
+tool and gate (the App Group port test runs only in a build signed with
+the App Group). The XCTest host
 runs on an in-memory library, so a test run can never open a real store.
 UI remains thin by design; logic lives where tests can reach it. Build and
 test commands are in [CONTRIBUTING.md](CONTRIBUTING.md#build-and-test).

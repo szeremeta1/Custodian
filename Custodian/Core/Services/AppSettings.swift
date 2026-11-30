@@ -96,6 +96,14 @@ final class AppSettings {
     var lastRegisterSyncDate: Date? { didSet { store.set(lastRegisterSyncDate, forKey: "lastRegisterSyncDate") } }
     var lastRegisterSyncSummary: String { didSet { store.set(lastRegisterSyncSummary, forKey: "lastRegisterSyncSummary") } }
 
+    // MARK: AI assistants (off until the user turns them on)
+    var assistantAccessEnabled: Bool { didSet { store.set(assistantAccessEnabled, forKey: "assistantAccessEnabled") } }
+    var assistantAccessModeRaw: String { didSet { store.set(assistantAccessModeRaw, forKey: "assistantAccessMode") } }
+    /// Whether assistants are limited to `assistantWorkspaceIDs`.
+    var assistantLimitsWorkspaces: Bool { didSet { store.set(assistantLimitsWorkspaces, forKey: "assistantLimitsWorkspaces") } }
+    var assistantWorkspaceIDs: [String] { didSet { store.set(assistantWorkspaceIDs, forKey: "assistantWorkspaceIDs") } }
+    var assistantAllowsNoWorkspace: Bool { didSet { store.set(assistantAllowsNoWorkspace, forKey: "assistantAllowsNoWorkspace") } }
+
     // MARK: Corrections files
     /// SHA-256 of every corrections file already applied (launch-time
     /// auto-apply runs a given file once).
@@ -128,6 +136,11 @@ final class AppSettings {
         registerAutoSync = store.object(forKey: "registerAutoSync") as? Bool ?? true
         lastRegisterSyncDate = store.object(forKey: "lastRegisterSyncDate") as? Date
         lastRegisterSyncSummary = store.string(forKey: "lastRegisterSyncSummary") ?? ""
+        assistantAccessEnabled = store.bool(forKey: "assistantAccessEnabled")
+        assistantAccessModeRaw = store.string(forKey: "assistantAccessMode") ?? AssistantAccessMode.readOnly.rawValue
+        assistantLimitsWorkspaces = store.bool(forKey: "assistantLimitsWorkspaces")
+        assistantWorkspaceIDs = store.stringArray(forKey: "assistantWorkspaceIDs") ?? []
+        assistantAllowsNoWorkspace = store.object(forKey: "assistantAllowsNoWorkspace") as? Bool ?? true
         appliedCorrectionsSHAs = store.stringArray(forKey: "appliedCorrectionsSHAs") ?? []
     }
 
@@ -160,6 +173,21 @@ final class AppSettings {
             requestSortKeyRaw = newValue.key.rawValue
             requestSortAscending = newValue.ascending
         }
+    }
+
+    var assistantAccessMode: AssistantAccessMode {
+        get { AssistantAccessMode(rawValue: assistantAccessModeRaw) ?? .readOnly }
+        set { assistantAccessModeRaw = newValue.rawValue }
+    }
+
+    /// The assistant access rule as it stands now.
+    var assistantAccessPolicy: AssistantAccessPolicy {
+        AssistantAccessPolicy(
+            isEnabled: assistantAccessEnabled,
+            mode: assistantAccessMode,
+            allowedWorkspaceIDs: assistantLimitsWorkspaces ? Set(assistantWorkspaceIDs) : nil,
+            allowsRequestsWithoutWorkspace: assistantAllowsNoWorkspace
+        )
     }
 
     var preferredEmailClient: PreferredEmailClient {

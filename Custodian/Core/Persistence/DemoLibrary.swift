@@ -27,6 +27,13 @@
 //    -demoInspector on|off       show or hide the request inspector
 //    -demoWindowSize <w>x<h>     resize and center the main window
 //    -demoQuitAfter <seconds>    quit that long after navigating
+//    -demoAssistants <mode>      let AI assistants in (read-only,
+//                                read-write or confirm-writes), for
+//                                trying custodian-mcp against invented data
+//    -demoAssistantActivity      fill the Assistant Activity log with a
+//                                few calls from an invented assistant
+//    -demoWindow <name>          also open assistant-activity or settings
+//    -demoSettingsTab <tab>      the Settings tab to show (e.g. assistants)
 //
 
 #if DEBUG
@@ -72,13 +79,21 @@ enum DemoLibrary {
             settings.appearance = appearance
         }
 
+        let assistantMode = argument("-demoAssistants").flatMap(AssistantAccessMode.init(rawValue:))
+        if let assistantMode {
+            settings.assistantAccessEnabled = true
+            settings.assistantAccessMode = assistantMode
+        }
+
         let environment = AppEnvironment(
             settings: settings,
             modelContainer: PersistenceController.makeInMemoryContainer(),
             attachmentStore: .makeEphemeral(),
-            defaults: scratch
+            defaults: scratch,
+            assistantPortName: assistantMode == nil ? nil : AssistantHub.livePortName()
         )
         DemoLibraryBuilder(environment: environment, now: now).build()
+        environment.assistants.refreshListener()
         return environment
     }
 
@@ -136,11 +151,53 @@ enum DemoLibrary {
                 appState.search.perform(context: context)
             }
 
+            if ProcessInfo.processInfo.arguments.contains("-demoAssistantActivity") {
+                await fillAssistantActivity(environment.assistants, context: context)
+            }
+            switch argument("-demoWindow") {
+            case "assistant-activity": performMenuItem(titled: "Assistant Activity")
+            case "settings": performMenuItem(titled: "Settings…")
+            default: break
+            }
+
             if let seconds = argument("-demoQuitAfter").flatMap(Double.init) {
                 try? await Task.sleep(for: .seconds(seconds))
                 NSApp.terminate(nil)
             }
         }
+    }
+
+    /// A few calls from an invented assistant, through the real gate, so
+    /// the Activity window has something to show: reads, two changes, one
+    /// of them undone, and a refusal.
+    private static func fillAssistantActivity(_ hub: AssistantHub, context: ModelContext) async {
+        let client = AssistantClientInfo(name: "Claude", version: "demo")
+        let requests = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
+        guard let target = requests.first(where: { $0.title.localizedCaseInsensitiveContains("Overtime payroll") }) else { return }
+        let id = JSONValue.string(target.uid.uuidString)
+        _ = await hub.callTool(name: "get_dashboard", arguments: [:], client: client)
+        _ = await hub.callTool(name: "search_requests", arguments: ["overdue": true], client: client)
+        _ = await hub.callTool(name: "get_request", arguments: ["request": id], client: client)
+        _ = await hub.callTool(name: "add_note", arguments: ["request": id, "text": "Clerk says the payroll export is with the auditor."], client: client)
+        _ = await hub.callTool(name: "set_follow_up", arguments: ["request": id, "date": .string(AssistantDates.dayString(.now.addingTimeInterval(3 * 86_400)))], client: client)
+        _ = await hub.callTool(name: "add_fee", arguments: ["request": id, "amount": "12.5", "kind": "charged", "note": "Copying fee"], client: client)
+        // The fee, undone from the Activity window.
+        if let fee = hub.log.entries.first(where: { $0.tool == "add_fee" }) {
+            try? await hub.undo(fee.id)
+        }
+        _ = await hub.callTool(name: "get_request", arguments: ["request": "R-999"], client: client)
+    }
+
+    private static func performMenuItem(titled title: String) {
+        func find(_ menu: NSMenu?) -> NSMenuItem? {
+            for item in menu?.items ?? [] {
+                if item.title == title { return item }
+                if let found = find(item.submenu) { return found }
+            }
+            return nil
+        }
+        guard let item = find(NSApp.mainMenu), let menu = item.menu else { return }
+        menu.performActionForItem(at: menu.index(of: item))
     }
 
     private static var mainWindow: NSWindow? {
