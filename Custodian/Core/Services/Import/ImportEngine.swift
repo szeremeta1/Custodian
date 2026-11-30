@@ -264,9 +264,11 @@ final class ImportEngine {
         context.undoManager = undoManager
         undoManager?.removeAllActions()
 
+        workflow.rescheduleNotifications(context: context)
+        // Files last, after every use of the context: once the records are
+        // gone nothing waits on this, and the context may not outlive it.
         for bookmark in linked { attachmentStore.releaseReferencedFile(bookmarkData: bookmark) }
         await attachmentStore.removeFiles(atRelativePaths: paths.filter { !$0.isEmpty })
-        workflow.rescheduleNotifications(context: context)
     }
 
     /// Every import, newest first.
