@@ -501,6 +501,8 @@
 		68CAA80000000000000000C8 /* Debug configuration for PBXNativeTarget "custodian-mcp" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_COVERAGE_MAPPING = NO;
+				CLANG_ENABLE_CODE_COVERAGE = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
 				CURRENT_PROJECT_VERSION = 4;
@@ -519,6 +521,8 @@
 		68CAA80000000000000000C9 /* Release configuration for PBXNativeTarget "custodian-mcp" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CLANG_COVERAGE_MAPPING = NO;
+				CLANG_ENABLE_CODE_COVERAGE = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
 				CURRENT_PROJECT_VERSION = 4;
