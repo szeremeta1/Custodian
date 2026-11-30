@@ -182,7 +182,7 @@ struct RequestLinterTests {
     func correspondenceWording() {
         let issues = law.validate(draft("Text messages sent by the borough administrator."))
         let issue = issues.first { $0.message.contains("Correspondence") }
-        #expect(issue?.suggestion.contains("job title or accounts") == true)
+        #expect(issue?.suggestion?.contains("job title or accounts") == true)
     }
 
     @Test("Body-worn camera requests aren't held to the security-footage rule")
