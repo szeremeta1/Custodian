@@ -45,7 +45,11 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | File menu | Import requests or documents | `plan_import`, `import_requests`, `bulk_attach` |
 | File menu | Import history: revert an import | Not offered. Reverting an import removes requests and documents in bulk; the user does it from Import History (an assistant's own import can be undone there or in Assistant Activity). |
 | File menu | Export requests | `export_requests` |
-| Reports | Report as PDF | `get_dashboard`, `export_requests` |
+| Reports | Statistics: headline figures and charts | `get_statistics`, `get_dashboard` |
+| Reports | Run a library or saved report, change its columns, grouping, figures, filters, order and chart | `list_reports`, `run_report` |
+| Reports | Export or print a report as CSV, CSV for Excel, or PDF | `run_report` |
+| Reports | Save, duplicate and change My Reports | `save_report` |
+| Reports | Delete a saved report | `remove_report` |
 | Dashboard | Overdue and due requests | `get_dashboard`, `list_deadlines`, `search_requests` |
 | Search | Search everything | `search_requests` |
 | Agencies | New agency, federal agencies | `create_agency` |
@@ -116,6 +120,11 @@ Read tools work in any access mode. Write tools need write access, are logged in
 | `update_exemption` | write | Record an exemption's outcome |
 | `remove_exemption` | write | Remove a claimed exemption |
 | `duplicate_request` | write | Duplicate a request |
+| `list_reports` | read | List reports |
+| `run_report` | read | Run a report |
+| `get_statistics` | read | Get statistics |
+| `save_report` | write | Save a report |
+| `remove_report` | write | Remove a saved report |
 | `get_settings` | read | Get settings |
 | `update_settings` | write | Change settings |
 | `list_workspaces` | read | List workspaces |
