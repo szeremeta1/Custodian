@@ -436,6 +436,7 @@ final class AssistantHub {
                     "activity_id": ["type": "string", "description": "The activity_id returned by the change to undo."],
                 ],
                 "required": ["activity_id"],
+                "additionalProperties": false,
             ],
             "annotations": ["readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false],
         ]
