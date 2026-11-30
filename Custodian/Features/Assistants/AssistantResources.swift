@@ -34,7 +34,7 @@ extension CustodianAssistantToolbox {
             "uriTemplate": "custodian://request/{id}",
             "name": "request",
             "title": "Records request",
-            "description": "One public-records request in full, as get_request returns it. {id} is the request id, R-number or confirmation number.",
+            "description": "One public-records request in full, as get_request returns it. {id} is the request id, reference number or confirmation number.",
             "mimeType": "application/json",
         ]]
     }

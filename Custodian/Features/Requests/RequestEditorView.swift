@@ -23,6 +23,9 @@ struct RequestEditorView: View {
     @Query(sort: \Agency.name) private var agencies: [Agency]
 
     @State private var title = ""
+    /// Starts as the library's next number (empty when it doesn't number
+    /// its requests); the user can change or clear it.
+    @State private var referenceNumber = ""
     @State private var requestText = ""
     @State private var selectedWorkspace: Workspace?
     @State private var selectedAgency: Agency?
@@ -62,11 +65,18 @@ struct RequestEditorView: View {
         return law.validate(draft).sorted { $0.severity > $1.severity }
     }
 
+    /// The request already using the typed reference number, if any.
+    private var referenceNumberOwner: RecordsRequest? {
+        environment.workflow.requestUsing(referenceNumber: referenceNumber, context: modelContext)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Form {
                 Section {
                     TextField("Title", text: $title, prompt: Text("e.g. Police reports — Main St, March 2026"))
+
+                    ReferenceNumberField(number: $referenceNumber, takenBy: referenceNumberOwner)
 
                     Picker("Workspace", selection: $selectedWorkspace) {
                         Text("None").tag(Workspace?.none)
@@ -159,7 +169,7 @@ struct RequestEditorView: View {
                 Button("Create Request") { create() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || referenceNumberOwner != nil)
             }
             .padding()
         }
@@ -168,6 +178,7 @@ struct RequestEditorView: View {
         .onAppear {
             selectedWorkspace = workspace ?? workspaces.first(where: { !$0.isArchived })
             selectedLawID = selectedWorkspace?.defaultLawID ?? NewJerseyOPRA.lawID
+            referenceNumber = environment.workflow.nextReferenceNumber(context: modelContext) ?? ""
         }
         .onChange(of: selectedAgency) {
             // The agency knows its own law: picking the FBI flips the
@@ -225,6 +236,7 @@ struct RequestEditorView: View {
             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
             in: selectedWorkspace,
             agency: selectedAgency,
+            referenceNumber: referenceNumber,
             context: modelContext
         )
         request.requestText = requestText

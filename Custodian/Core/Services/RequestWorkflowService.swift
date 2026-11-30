@@ -89,14 +89,21 @@ final class RequestWorkflowService {
 
     // MARK: Creation
 
+    /// Creates a request. It takes the library's next reference number
+    /// (see `ReferenceNumbering`) unless `referenceNumber` is given; pass
+    /// "" for none. A given number must not be in use (callers check with
+    /// `isReferenceNumberTaken`).
     @discardableResult
     func createRequest(
         title: String,
         in workspace: Workspace?,
         agency: Agency?,
+        referenceNumber: String? = nil,
         context: ModelContext
     ) -> RecordsRequest {
         let request = RecordsRequest(title: title, workspace: workspace, agency: agency)
+        request.registerID = referenceNumber?.trimmingCharacters(in: .whitespacesAndNewlines)
+            ?? nextReferenceNumber(context: context) ?? ""
         context.insert(request)
         appendEvent(.created, to: request)
         save(context, undoName: "New Request")
@@ -106,6 +113,7 @@ final class RequestWorkflowService {
     @discardableResult
     func duplicate(_ source: RecordsRequest, context: ModelContext) -> RecordsRequest {
         let copy = RecordsRequest(title: source.title + " Copy", workspace: source.workspace, agency: source.agency)
+        copy.registerID = nextReferenceNumber(context: context) ?? ""
         copy.requestText = source.requestText
         copy.custodianName = source.custodianName
         copy.municipality = source.municipality

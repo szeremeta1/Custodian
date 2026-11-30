@@ -302,15 +302,18 @@ struct AssistantCorrectionTests {
         #expect(fixture.overdue.statutoryDueAt == afterFiled)
     }
 
-    @Test("A register number must not be another request's")
-    func registerID() async {
+    @Test("A reference number must not be another request's; new requests continue the sequence")
+    func referenceNumber() async {
         let fixture = AssistantFixture()
-        #expect(!(await fixture.call("update_request", ["request": fixture.overdueID, "register_id": "R-7"])).isError)
+        #expect(!(await fixture.call("update_request", ["request": fixture.overdueID, "reference_number": "R-7"])).isError)
         #expect(fixture.overdue.registerID == "R-7")
-        #expect(await fixture.call("update_request", ["request": fixture.freshID, "register_id": "R-7"]).isError)
-        #expect(await fixture.call("create_request", ["title": "Budget", "agency": "Borough of Sampleton", "register_id": "R-7"]).isError)
-        let created = await fixture.call("create_request", ["title": "Budget", "agency": "Borough of Sampleton", "register_id": "R-8"])
-        #expect(!created.isError)
+        let taken = await fixture.call("update_request", ["request": fixture.freshID, "reference_number": "r-7"])
+        #expect(taken.errorCode == "reference_number_taken")
+        #expect(await fixture.call("create_request", ["title": "Budget", "agency": "Borough of Sampleton", "reference_number": "R-7"]).isError)
+        let given = await fixture.call("create_request", ["title": "Budget", "agency": "Borough of Sampleton", "reference_number": "R-20"])
+        #expect(given["request"]?["reference_number"]?.stringValue == "R-20")
+        let next = await fixture.call("create_request", ["title": "Snow plan", "agency": "Borough of Sampleton"])
+        #expect(next["request"]?["reference_number"]?.stringValue == "R-21")
     }
 
     @Test("Reopening a resolved request needs a reason, which goes on the timeline")

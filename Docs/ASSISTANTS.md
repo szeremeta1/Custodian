@@ -125,8 +125,8 @@ Changing (Read and Make Changes, or with your approval):
 
 | Tool | What it does |
 | --- | --- |
-| `create_request` | Add a request; with a filed date, the statutory deadline is computed. Can set its register number and the date the agency received it. Refused if it looks like a duplicate unless the assistant says why it isn't. |
-| `update_request` | Change any field you can change in the app: text, agency, law (drafts only), venue, custodian, confirmation and register numbers, the filed date (the deadline is worked out again), the agency-received date, the last reply date, due dates the agency gave, tags, FOIA fee category. |
+| `create_request` | Add a request; with a filed date, the statutory deadline is computed. Takes the library's next reference number, or the one given and the date the agency received it. Refused if it looks like a duplicate unless the assistant says why it isn't. |
+| `update_request` | Change any field you can change in the app: text, agency, law (drafts only), venue, custodian, confirmation and reference numbers, the filed date (the deadline is worked out again), the agency-received date, the last reply date, due dates the agency gave, tags, FOIA fee category. |
 | `set_status` | Move a request to another status. Moving a completed, denied or closed request back to an open status needs a reason, which goes on the timeline. |
 | `record_response` | Records provided, partial, no records, or denied. |
 | `record_reply` | An interim reply: an acknowledgement, fee notice, clarification request or extension notice. Sets the last reply date; an acknowledgement also marks the request acknowledged. |

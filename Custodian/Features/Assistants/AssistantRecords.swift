@@ -80,7 +80,7 @@ extension CustodianAssistantToolbox {
             "deadline": deadlineJSON(assessment),
             "follow_up_date": day(deadlineEngine.followUpDate(for: request, statusCatalog: statusCatalog)),
             "confirmation_number": .string(request.confirmationNumber),
-            "register_id": .string(request.registerID),
+            "reference_number": .string(request.registerID),
             "archived": .bool(request.isArchived),
             "version": .string(RequestSnapshot(request).version),
         ]
@@ -128,7 +128,7 @@ extension CustodianAssistantToolbox {
             "follow_up_override": day(request.followUpOverrideAt),
             "archived": day(request.archivedAt),
         ]
-        detail["register_id"] = .string(request.registerID)
+        detail["reference_number"] = .string(request.registerID)
         detail["clock"] = [
             "stopped": .bool(request.openClockPause != nil),
             "stops": .array(request.clockPauseList.sorted { $0.startedOn < $1.startedOn }.map { pause in

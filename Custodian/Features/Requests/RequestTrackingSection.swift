@@ -21,7 +21,12 @@ struct RequestTrackingSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            DetailSectionHeader(title: "Tracking", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+            HStack(spacing: 8) {
+                DetailSectionHeader(title: "Tracking", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                if !request.registerID.isEmpty {
+                    ReferenceNumberChip(number: request.registerID)
+                }
+            }
 
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
                 row("Agency", request.agency?.displayName ?? request.municipality)
@@ -152,6 +157,53 @@ struct RequestTrackingSection: View {
 }
 
 // MARK: - Shared chips
+
+/// A request's own reference number ("R-042"), in tabular figures.
+struct ReferenceNumberChip: View {
+    let number: String
+
+    var body: some View {
+        Text(number)
+            .font(.caption.monospacedDigit().weight(.medium))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .foregroundStyle(Color.accentColor)
+            .background(Capsule().fill(Color.accentColor.opacity(0.12)))
+            .help("Reference number \(number)")
+            .accessibilityLabel("Reference number \(number)")
+    }
+}
+
+/// The Reference No. text field, with the request already using the
+/// number named beneath it. Shared by the New Request sheet and the
+/// inspector so both say the same thing.
+struct ReferenceNumberField: View {
+    @Binding var number: String
+    let takenBy: RecordsRequest?
+    /// Runs on Return and when the field loses focus.
+    var onCommit: () -> Void = {}
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            TextField("Reference No.", text: $number, prompt: Text("Optional, e.g. R-042"))
+                .focused($isFocused)
+                .onSubmit(onCommit)
+                .onChange(of: isFocused) { _, focused in
+                    if !focused { onCommit() }
+                }
+                .help("Your own number for this request, separate from the agency's confirmation number")
+            if let takenBy {
+                Label("Already used by “\(takenBy.displayTitle)”", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .lineLimit(2)
+            }
+        }
+    }
+}
 
 /// Follow-up countdown: neutral while it's ahead, orange when near or
 /// due today, red once it's past — the same urgency scale as deadlines.

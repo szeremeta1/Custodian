@@ -122,6 +122,8 @@ struct RequestInspectorView: View {
             }
 
             Section("Tracking") {
+                InspectorReferenceNumber(request: request)
+                    .id(request.uid)
                 TextField("Assigned to", text: tracked(\.assignedTo))
                 TextField("Reference URL", text: tracked(\.referenceURLString))
                 Toggle("Commercial use", isOn: tracked(\.isCommercialUse))
@@ -253,6 +255,38 @@ struct RequestInspectorView: View {
         request.addTag(TagService.findOrCreate(named: name, context: modelContext))
         newTagName = ""
         try? modelContext.saveForUndo()
+    }
+}
+
+// MARK: - Reference number
+
+/// Edits the reference number as a draft: a number another request uses
+/// is named beneath the field and never saved; leaving the field with one
+/// puts the saved number back.
+private struct InspectorReferenceNumber: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.modelContext) private var modelContext
+
+    let request: RecordsRequest
+    @State private var draft = ""
+
+    private var owner: RecordsRequest? {
+        environment.workflow.requestUsing(referenceNumber: draft, except: request, context: modelContext)
+    }
+
+    var body: some View {
+        ReferenceNumberField(number: $draft, takenBy: owner, onCommit: commit)
+            .onAppear { draft = request.registerID }
+            // Undo, or an assistant, changed it.
+            .onChange(of: request.registerID) { _, stored in draft = stored }
+    }
+
+    private func commit() {
+        do {
+            try environment.workflow.setReferenceNumber(request, to: draft, context: modelContext)
+        } catch {
+            draft = request.registerID
+        }
     }
 }
 

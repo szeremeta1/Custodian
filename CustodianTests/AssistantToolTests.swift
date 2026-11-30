@@ -406,7 +406,7 @@ struct AssistantReadToolTests {
         #expect(text["total"]?.numberValue == 1)
     }
 
-    @Test("get_request finds a request by id, R-number or confirmation number")
+    @Test("get_request finds a request by id, reference number or confirmation number")
     func getRequest() async {
         let fixture = AssistantFixture()
         let byConfirmation = await fixture.call("get_request", ["request": "SAMP-1001"])

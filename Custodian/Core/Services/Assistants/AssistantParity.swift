@@ -50,7 +50,7 @@ nonisolated enum AssistantParity {
         // Requests
         .init("File menu", "New request", labels: ["New Request", "Create Request"], tools: ["create_request"]),
         .init("Request editor", "Commercial use and expedited processing", labels: ["Commercial use", "Request expedited processing", "Expedited processing requested"], tools: ["create_request", "update_request"]),
-        .init("Request inspector", "Edit title, text, agency, law, venue, custodian, confirmation number, register number, dates, tags", labels: ["Remove Tag"], tools: ["update_request"]),
+        .init("Request inspector", "Edit title, text, agency, law, venue, custodian, confirmation number, reference number, dates, tags", labels: ["Remove Tag"], tools: ["update_request"]),
         .init("Request inspector", "Agency received date, filed date correction, last reply",
               labels: ["Correct Filed Date…", "Clear Received Date"], tools: ["update_request"]),
         .init("Request inspector", "Set or clear a manual deadline", labels: ["Set Manual Override…", "Clear Override"], tools: ["update_request"]),
@@ -146,7 +146,7 @@ nonisolated enum AssistantParity {
         "removeExemption": "remove_exemption", "recordResponse": "record_response", "removeAttachment": "remove_attachment",
         "removeEmail": "remove_email", "rescheduleNotifications": "(internal: every change reschedules)",
         "setFollowUpOverride": "set_follow_up", "editDetails": "update_request",
-        "setRegisterID": "update_request", "setAgencyReceivedDate": "update_request", "correctFiledDate": "update_request",
+        "setReferenceNumber": "update_request", "nextReferenceNumber": "create_request", "requestUsing": "(internal: reference numbers are unique)", "setAgencyReceivedDate": "update_request", "correctFiledDate": "update_request",
         "setLastReplyDate": "update_request", "changeAgency": "update_request", "changeLaw": "update_request",
         "recordReply": "record_reply", "recordTolling": "record_tolling", "pauseClock": "pause_clock", "resumeClock": "resume_clock",
         "renameAttachment": "rename_attachment", "moveFiled": "move_attachment",

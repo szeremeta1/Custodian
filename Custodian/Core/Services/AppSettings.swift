@@ -164,12 +164,12 @@ final class AppSettings {
         set { attachmentStorageModeRaw = newValue.rawValue }
     }
 
-    /// The request list's sort order, remembered between launches. A key
-    /// this build doesn't know (such as an older build's R-number sort)
-    /// falls back to the default order.
+    /// The request list's sort order, remembered between launches. An
+    /// older build's key is mapped to today's; one this build doesn't
+    /// know falls back to the default order.
     var requestSorter: RequestSorter {
         get {
-            let key = RequestSortKey(rawValue: requestSortKeyRaw) ?? RequestSorter.default.key
+            let key = RequestSortKey.stored(requestSortKeyRaw) ?? RequestSorter.default.key
             return RequestSorter(key: key, ascending: requestSortAscending)
         }
         set {

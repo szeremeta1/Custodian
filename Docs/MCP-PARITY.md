@@ -8,7 +8,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 |---|---|---|
 | File menu | New request | `create_request` |
 | Request editor | Commercial use and expedited processing | `create_request`, `update_request` |
-| Request inspector | Edit title, text, agency, law, venue, custodian, confirmation number, register number, dates, tags | `update_request` |
+| Request inspector | Edit title, text, agency, law, venue, custodian, confirmation number, reference number, dates, tags | `update_request` |
 | Request inspector | Agency received date, filed date correction, last reply | `update_request` |
 | Request inspector | Set or clear a manual deadline | `update_request` |
 | Request inspector | Stop and restart the statutory clock | `pause_clock`, `resume_clock` |
