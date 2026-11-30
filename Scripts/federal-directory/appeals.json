@@ -1,0 +1,418 @@
+{
+ "retrieved": "2026-11-30",
+ "note": "Administrative appeal rules from each agency FOIA regulation (eCFR / Cornell LII copy) and official FOIA pages. Keyed by FOIA.gov agency abbreviation, or component abbreviation where the component has its own appeal route.",
+ "agencies": {
+  "DOJ": {
+   "reg": "28 CFR 16.8",
+   "rule": "To be considered timely it must be postmarked, or in the case of electronic submissions, transmitted, within 90 calendar days after the date of the response.",
+   "contact": "https://doj-foia.entellitrak.com/etk-doj-foia-prod/login.request.do · Office of Information Policy (OIP), U.S. Department of Justice, 6th Floor, 441 G St. NW, Washington, DC 20530",
+   "sources": [
+    "https://www.ecfr.gov/current/title-28/chapter-I/part-16/subpart-A/section-16.8",
+    "https://www.ecfr.gov/current/title-28/chapter-I/part-16/subpart-A",
+    "https://www.justice.gov/oip/submit-and-track-request-or-appeal",
+    "https://www.justice.gov/oip/oip-foia"
+   ]
+  },
+  "DHS": {
+   "reg": "6 CFR 5.8",
+   "rule": "To be considered timely it must be postmarked or, in the case of electronic submissions, transmitted to the Appeals Officer within 90 working days after the date of the component's response; electronic filings by 11:59:59 p.m. ET/EDT on the 90th working day.",
+   "contact": "",
+   "sources": [
+    "https://www.ecfr.gov/current/title-6/chapter-I/part-5",
+    "https://www.law.cornell.edu/cfr/text/6/appendix-A_to_part_5",
+    "https://www.dhs.gov/foia-contact-information",
+    "https://dhs.gov/sites/default/files/publications/reassigment-of-certain-foia-appeals-to-uscg-administrative-law-judges_1.pdf"
+   ]
+  },
+  "DOS": {
+   "reg": "22 CFR 171.15",
+   "rule": "To be considered timely it must be postmarked, or in the case of electronic submissions, transmitted, within 90 calendar days of the date of the adverse determination.",
+   "contact": "FOIAAppeals@state.gov · U.S. Department of State, Appeals Office, Information Access Programs (A/SKS/IAP), 2201 C Street, N.W., Suite B266, Washington, D.C. 20520 (fax 202-485-1718)",
+   "sources": [
+    "https://www.ecfr.gov/current/title-22/chapter-I/subchapter-R/part-171",
+    "https://foia.state.gov/Request/Appeals2.aspx"
+   ]
+  },
+  "Treasury": {
+   "reg": "31 CFR 1.6",
+   "rule": "To be considered timely it must be postmarked, or in the case of electronic submissions, transmitted, within 90 calendar days after the date of the component's final response.",
+   "contact": "FOIA@treasury.gov · Freedom of Information Appeal, Departmental Offices, FOIA and Transparency, Department of the Treasury, Washington, DC (full street address in 31 CFR part 1 subpart A App. A)",
+   "sources": [
+    "https://www.ecfr.gov/current/title-31/subtitle-A/part-1/subpart-A"
+   ]
+  },
+  "IRS": {
+   "reg": "26 CFR 601.702(c)(10); 31 CFR part 1 subpart A, App. B",
+   "rule": "90 days, postmarked, per the IRS FOIA page and IRM 8.7.14 (26 CFR 601.702 still says 35 days; that text is out of date). Expedited-processing denials: 10 days.",
+   "contact": "IRS Independent Office of Appeals, Attn: FOIA Appeals, 3211 S. Northpointe Drive, M/S 55205, Fresno, CA 93725 (mark envelope 'Freedom of Information Act Appeal')",
+   "sources": [
+    "https://www.ecfr.gov/current/title-26/chapter-I/subchapter-H/part-601/subpart-G/section-601.702",
+    "https://www.irs.gov/foiaguidelines",
+    "https://www.irs.gov/irm/part8/irm_08-007-014",
+    "https://www.ecfr.gov/current/title-31/subtitle-A/part-1/subpart-A"
+   ]
+  },
+  "DoD": {
+   "reg": "32 CFR 286.11",
+   "rule": "It must be postmarked, or in the case of electronic submissions, transmitted, within 90 calendar days of the date of the response.",
+   "contact": "",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/32/286.11",
+    "https://www.law.cornell.edu/cfr/text/32/286.3",
+    "https://www.law.cornell.edu/cfr/text/32/part-286",
+    "https://www.esd.whs.mil/FOID/"
+   ]
+  },
+  "Army": {
+   "reg": "32 CFR 286.11 (DoD-wide); Army Regulation 25-55",
+   "rule": "Per 32 CFR 286.11: postmarked, or if electronic transmitted, within 90 calendar days of the date of the response.",
+   "contact": "",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/32/286.11",
+    "https://home.army.mil/knox/index.php/about/Garrison/directorate-human-resources/administrative-services-division/foia"
+   ]
+  },
+  "Navy": {
+   "reg": "32 CFR 286.11 (DoD-wide); SECNAVINST 5720.42/5430.27",
+   "rule": "Per 32 CFR 286.11: postmarked, or if electronic transmitted, within 90 calendar days of the date of the response.",
+   "contact": "Office of the Judge Advocate General, ATTN: General Litigation Division (Code 14), 1322 Patterson Ave., Suite 3000, Washington Navy Yard, DC 20374-5066 (for JAG-cognizance appeals)",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/32/286.11",
+    "https://jag.navy.mil/foia/"
+   ]
+  },
+  "USAF": {
+   "reg": "32 CFR 286.11 (DoD-wide)",
+   "rule": "Air Force handbook: 'Your appeal must be received within ninety (90) calendar days from the date of your final response letter.' (32 CFR 286.11 uses postmark/transmission.)",
+   "contact": "Send through the FOIA Requester Service Center that issued the final decision (online or mail).",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/32/286.11",
+    "https://www.compliance.af.mil/Library/Handbook/"
+   ]
+  },
+  "DIA": {
+   "reg": "32 CFR 286.11 (DoD-wide)",
+   "rule": "Per 32 CFR 286.11: postmarked, or if electronic transmitted, within 90 calendar days of the date of the response.",
+   "contact": "",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/32/286.11",
+    "https://www.dia.mil/FOIA"
+   ]
+  },
+  "NSA": {
+   "reg": "32 CFR 286.11 (DoD-wide); 32 CFR part 299",
+   "rule": "Per 32 CFR 286.11: postmarked, or if electronic transmitted, within 90 calendar days of the date of the response (NSA handbook states no deadline).",
+   "contact": "NSA/CSS FOIA Appeal Authority, National Security Agency, 9800 Savage Road STE 6932, Fort George G. Meade, MD 20755-6932",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/32/286.11",
+    "https://www.nsa.gov/resources/everyone/foia/foia-handbook"
+   ]
+  },
+  "DISA": {
+   "reg": "32 CFR 286.11; DISA Instruction 630-225-8",
+   "rule": "DISA instruction: appeals must be 'postmarked or electronically transmitted within 90 days of the date of the initial denial letter.'",
+   "contact": "General Counsel, Defense Information Systems Agency, P.O. Box 549, Fort Meade, MD 20755 (fax 301-225-0510); mark 'Freedom of Information Act Appeal'",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/32/286.11",
+    "https://disa.mil/-/media/Files/DISA/About/Legal/FOIA/6302258--Freedom-of-Information-Act-FOIA-Program-for-DISA.PDF"
+   ]
+  },
+  "HHS": {
+   "reg": "45 CFR 5.61-5.63",
+   "rule": "To be considered timely it must be postmarked, or in the case of electronic submissions, transmitted within 90 calendar days from the date of such determination; if the postmark is illegible, timeliness is based on the date HHS receives the appeal.",
+   "contact": "Send to the review official at the address in the denial letter (45 CFR 5.62(b)); 5.62(b)(2) lists addresses only for CMS (Principal Deputy Administrator) and OS (Deputy Agency Chief FOIA Officer, OASPA).",
+   "sources": [
+    "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-A/part-5",
+    "https://hhs.gov/foia/appeals/index.html"
+   ]
+  },
+  "EPA": {
+   "reg": "40 CFR 2.108",
+   "rule": "Within 90 calendar days from the date of the letter communicating the Agency's adverse determination; electronic appeals submitted after 5 p.m. ET are considered received the next business day.",
+   "contact": "https://www.epa.gov/foia · U.S. Mail: National FOIA Office, U.S. EPA, 1200 Pennsylvania Avenue NW (2310A), Washington, DC 20460; overnight delivery: National FOIA Office, 1200 Pennsylvania Ave NW, Room 7309C, Washington, DC 20460",
+   "sources": [
+    "https://www.ecfr.gov/current/title-40/chapter-I/subchapter-A/part-2/subpart-A"
+   ]
+  },
+  "USDA": {
+   "reg": "7 CFR 1.9",
+   "rule": "The appeal must be postmarked, or in the case of electronic submissions transmitted, within 90 calendar days of the date of the adverse determination.",
+   "contact": "",
+   "sources": [
+    "https://www.ecfr.gov/current/title-7/subtitle-A/part-1/subpart-A"
+   ]
+  },
+  "DOI": {
+   "reg": "43 CFR 2.57-2.60",
+   "rule": "Appeals must be received by the FOIA Appeals Officer no later than 90 workdays from the date of the final response; appeals arriving after 5 p.m. ET are deemed received the next workday.",
+   "contact": "FOIA.Appeals@sol.doi.gov · Department of the Interior, Office of the Solicitor, 1849 C Street, N.W., MS-6556 MIB, Washington, DC 20240, Attn: FOIA Appeals Office (fax 202-208-6677)",
+   "sources": [
+    "https://www.ecfr.gov/current/title-43/subtitle-A/part-2/subpart-H",
+    "https://www.doi.gov/foia/appeals"
+   ]
+  },
+  "DOC": {
+   "reg": "15 CFR 4.10",
+   "rule": "Within 90 calendar days of the date of the written denial; the appeal must be received by the Office of the General Counsel during normal business hours (after-hours receipt counts as next business day).",
+   "contact": "FOIAAppeals@doc.gov · Assistant General Counsel for Employment, Litigation, and Information, U.S. Department of Commerce, Room 5896, 1401 Constitution Avenue NW, Washington, DC 20230",
+   "sources": [
+    "https://www.ecfr.gov/current/title-15/subtitle-A/part-4"
+   ]
+  },
+  "DOE": {
+   "reg": "10 CFR 1004.8",
+   "rule": "The requester may, within 90 calendar days of its receipt, appeal the determination to the Office of Hearings and Appeals; an appeal is considered received upon receipt by the Appeal Authority.",
+   "contact": "OHA.Filings@hq.doe.gov · Director, Office of Hearings and Appeals, Department of Energy, 1000 Independence Avenue SW, Washington, DC 20585-1615",
+   "sources": [
+    "https://www.ecfr.gov/current/title-10/chapter-X/part-1004"
+   ]
+  },
+  "ED": {
+   "reg": "34 CFR 5.40",
+   "rule": "A requester must submit an appeal within 90 calendar days of the date on the adverse determination letter.",
+   "contact": "U.S. Department of Education, Office of the Deputy Secretary, FOIA Service Center, 400 Maryland Avenue, SW, LBJ 7W106A, Washington, DC 20202-4536, ATTN: FOIA Public Liaison (mark 'FOIA Appeal'); fax (202) 401-0920",
+   "sources": [
+    "https://www.ecfr.gov/current/title-34/subtitle-A/part-5",
+    "https://www.ed.gov/about/ed-overview/required-notices/freedom-of-information-act-foia/how-make-freedom-of-information-act-foia-request-or-appeal"
+   ]
+  },
+  "DOL": {
+   "reg": "29 CFR 70.22",
+   "rule": "The appeal must be filed within 90 days of the date of the action being appealed.",
+   "contact": "foiaappeal@dol.gov · Solicitor of Labor, Office of the Solicitor, FOIA Appeals Unit, Room N-2420, 200 Constitution Avenue NW, Washington, DC 20210 (fax 202-693-5538)",
+   "sources": [
+    "https://www.ecfr.gov/current/title-29/subtitle-A/part-70"
+   ]
+  },
+  "DOT": {
+   "reg": "49 CFR 7.32",
+   "rule": "Postmarked or, in the case of electronic or facsimile transmissions, transmitted within ninety calendar days from the date the initial determination is signed.",
+   "contact": "Appropriate DOT component appeal official per DOT FOIA Reference Guide at transportation.gov/foia (mark 'FOIA Appeal')",
+   "sources": [
+    "https://www.ecfr.gov/current/title-49/subtitle-A/part-7"
+   ]
+  },
+  "HUD": {
+   "reg": "24 CFR 15.109",
+   "rule": "Mailed appeals: 'must be postmarked within 90 calendar days of the date of HUD's letter of determination.' Electronic or other non-USPS appeals: 'must be received in the appropriate office' by close of business on the 30th calendar day after the date of HUD's letter.",
+   "contact": "",
+   "sources": [
+    "https://www.ecfr.gov/current/title-24/subtitle-A/part-15",
+    "https://www.law.cornell.edu/cfr/text/24/15.109"
+   ]
+  },
+  "VA": {
+   "reg": "38 CFR 1.559",
+   "rule": "Must be received or postmarked no later than 90 calendar days after the date of the adverse determination.",
+   "contact": "ogcfoiaappeals@va.gov · Office of the General Counsel (024), Department of Veterans Affairs, 810 Vermont Avenue, NW, Washington, DC 20420",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/38/1.559",
+    "https://www.law.cornell.edu/cfr/text/38/1.554",
+    "https://department.va.gov/foia/"
+   ]
+  },
+  "SBA": {
+   "reg": "13 CFR 102.9",
+   "rule": "To be considered timely it must be postmarked, or in the case of electronic submissions, transmitted, within 90 working days after the date of the response.",
+   "contact": "foia@sba.gov · FOI/PA Office, U.S. Small Business Administration, 409 3rd St SW, Washington, DC 20416 (fax 202-205-7059)",
+   "sources": [
+    "https://www.ecfr.gov/current/title-13/chapter-I/part-102"
+   ]
+  },
+  "SSA": {
+   "reg": "20 CFR 402.105",
+   "rule": "Be received, or in the case of electronic submissions, transmitted within 90 calendar days from the date of the determination the requester is appealing.",
+   "contact": "FOIA.Public.Liaison@ssa.gov · Social Security Administration, ATTN: Freedom of Information Officer, 6401 Security Boulevard, Baltimore, MD 21235",
+   "sources": [
+    "https://www.ecfr.gov/current/title-20/chapter-III/part-402"
+   ]
+  },
+  "NASA": {
+   "reg": "14 CFR 1206.700",
+   "rule": "Within 90 days from the date of the initial determination letter.",
+   "contact": "Administrator, NASA Headquarters, Executive Secretariat, Washington, DC 20546 (mark 'Appeal under the Freedom of Information Act'); OIG records: Inspector General, NASA HQ, Room 8U71, 300 E Street SW, Washington, DC 20546",
+   "sources": [
+    "https://www.ecfr.gov/current/title-14/chapter-V/part-1206"
+   ]
+  },
+  "NARA": {
+   "reg": "36 CFR 1250.72",
+   "rule": "All appeals must be in writing and received by NARA within 90 calendar days from the date of our determination letter.",
+   "contact": "FOIA@nara.gov · Deputy Archivist of the United States, FOIA Appeal Staff, Room 4200, NARA, 8601 Adelphi Road, College Park, MD 20740-6001 (OIG denials to the Archivist at same address; Presidential records to the Presidential library director, subject 'PRA/FOIA appeal')",
+   "sources": [
+    "https://www.ecfr.gov/current/title-36/chapter-XII/subchapter-C/part-1250"
+   ]
+  },
+  "OPM": {
+   "reg": "5 CFR 294.110",
+   "rule": "No appeal deadline stated in 5 CFR 294.110 or on OPM's FOIA appeals page; statute (5 U.S.C. 552(a)(6)(A)(i)(III)(aa)) guarantees not less than 90 days. Use 90 days conservatively.",
+   "contact": "Office of the General Counsel, U.S. Office of Personnel Management, 1900 E Street, N.W., Washington, D.C. 20415-1300 (if OGC holds the records: Deputy Director, same street, 20415-0001); mark 'Freedom of Information Act Appeal'",
+   "sources": [
+    "https://www.ecfr.gov/current/title-5/chapter-I/subchapter-B/part-294",
+    "https://www.opm.gov/information-management/freedom-of-information-act/tabs/appeals/"
+   ]
+  },
+  "GSA": {
+   "reg": "41 CFR 105-60.700",
+   "rule": "The GSA FOIA Officer must receive the requester's appeal no later than 90 calendar days after receipt by the requester of any adverse determination by GSA.",
+   "contact": "GSA.FOIA@gsa.gov · GSA FOIA Requester Service Center (H3), 1800 F Street NW, Room 7308, Washington, DC 20405-0001 (fax 202-501-2727); mark 'Freedom of Information Act Appeal'",
+   "sources": [
+    "https://www.ecfr.gov/current/title-41/subtitle-C/chapter-105/part-105-60"
+   ]
+  },
+  "SEC": {
+   "reg": "17 CFR 200.80(f)",
+   "rule": "The appeal must be received within 90 calendar days of the date of the written denial of the adverse determination ... no later than 11:59 p.m., Eastern Time, on the 90th day.",
+   "contact": "foiapa@sec.gov · Office of FOIA Services, U.S. Securities and Exchange Commission, 100 F Street NE, Washington, DC 20549 (fax 202-772-9337)",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/17/200.80"
+   ]
+  },
+  "FTC": {
+   "reg": "16 CFR 4.11(a)(3)",
+   "rule": "Within 90 days after the adverse determination (for partial grants, 90 days after the date of the final letter); improperly marked mailed appeals are deemed received when OGC actually receives them.",
+   "contact": "FOIAAppeal@ftc.gov · Office of the General Counsel, Federal Trade Commission, 600 Pennsylvania Avenue NW, Washington, DC 20580 (fax 202-326-3198)",
+   "sources": [
+    "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-A/part-4/section-4.11"
+   ]
+  },
+  "FCC": {
+   "reg": "47 CFR 0.461(j)",
+   "rule": "The application [for review] shall be filed within 90 calendar days after the date of the written ruling by the custodian of records; it is considered filed when received by the Commission.",
+   "contact": "FOIA-Appeal@fcc.gov · Delivered or mailed to the General Counsel, FCC",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/47/0.461"
+   ]
+  },
+  "NLRB": {
+   "reg": "29 CFR 102.117(c)(2)(v)",
+   "rule": "An appeal must be filed within 90 calendar days of the service of the notification of the adverse determination.",
+   "contact": "Division of Legal Counsel, NLRB, Washington, DC (address/email per denial notice)",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/29/102.117",
+    "https://www.nlrb.gov/guidance/freedom-of-information-act-foia/foia-reference-guide-0"
+   ]
+  },
+  "NRC": {
+   "reg": "10 CFR 9.29",
+   "rule": "Must be postmarked or submitted electronically within 90 calendar days of the date of an adverse determination (expedited-processing denials: 10 calendar days).",
+   "contact": "https://www.nrc.gov/reading-rm/foia/foia-privacy.html · Per NRC website (U.S. Nuclear Regulatory Commission, Washington, DC 20555-0001); label 'Freedom of Information Act Appeal'",
+   "sources": [
+    "https://www.ecfr.gov/current/title-10/chapter-I/part-9/subpart-A"
+   ]
+  },
+  "CIA": {
+   "reg": "32 CFR 1900.42",
+   "rule": "Appeals must be received by the Coordinator within ninety (90) calendar days of the date of the Agency's initial decision; extra 30 business days may be allowed for good cause.",
+   "contact": "Address as specified in 32 CFR 1900.03 (CIA Information and Privacy Coordinator)",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/32/1900.42",
+    "https://www.law.cornell.edu/cfr/text/32/1900.41",
+    "https://www.law.cornell.edu/cfr/text/32/1900.12"
+   ]
+  },
+  "ODNI": {
+   "reg": "32 CFR 1700.7",
+   "rule": "The appeal must be transmitted if sent by email, or postmarked if sent by U.S. mail, within 90 days of the date on the adverse determination letter.",
+   "contact": "",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/32/1700.7",
+    "https://www.law.cornell.edu/cfr/text/32/1700.4"
+   ]
+  },
+  "USPS": {
+   "reg": "39 CFR 265.8",
+   "rule": "Postmarked, or transmitted for electronic submissions, within 90 calendar days after the date of the response.",
+   "contact": "foiaappeal@usps.gov · General Counsel, U.S. Postal Service, 475 L'Enfant Plaza SW, Washington, DC 20260",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/39/265.8"
+   ]
+  },
+  "FRB": {
+   "reg": "12 CFR 261.14",
+   "rule": "To be considered timely, an appeal must be postmarked, or in the case of electronic submissions, transmitted, within 90 days from the date of the adverse determination.",
+   "contact": "FOIA-Appeals@frb.gov · Office of the Secretary, Board of Governors of the Federal Reserve System, Washington, DC, Attn: FOIA Appeals (fax 202-872-7565); mark 'FREEDOM OF INFORMATION ACT APPEAL'",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/12/261.14",
+    "https://www.law.cornell.edu/cfr/text/12/261.13"
+   ]
+  },
+  "FDIC": {
+   "reg": "12 CFR 309.5(i)",
+   "rule": "Within 90 calendar days after receipt of notification of the denial.",
+   "contact": "efoia@fdic.gov · FDIC, Legal Division, FOIA/PA Group, 550 17th Street, N.W., Washington, DC 20429",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/12/309.5",
+    "https://www.fdic.gov/foia/appeals"
+   ]
+  },
+  "CFPB": {
+   "reg": "12 CFR 1070.21",
+   "rule": "Must be postmarked or submitted electronically on a date that is within ninety (90) calendar days of the initial determination (or of the transmittal letter for the last release, whichever later); expedited denials 10 days.",
+   "contact": "https://www.consumerfinance.gov · Officer named in 1070.21(e) at the address in 12 CFR 1070.14(b); label 'Freedom of Information Act Appeal'",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/12/1070.21"
+   ]
+  },
+  "EEOC": {
+   "reg": "29 CFR 1610.11",
+   "rule": "It must be postmarked, or in the case of electronic submissions, transmitted, within 90 calendar days of the date of the response.",
+   "contact": "FOIA@eeoc.gov · https://publicportalfoiapal.eeoc.gov · Mail per 29 CFR 1610.11 (Office of Legal Counsel, EEOC); fax (202) 827-7545; mark 'Freedom of Information Act Appeal'",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/29/1610.11"
+   ]
+  },
+  "PC": {
+   "reg": "22 CFR 303.12",
+   "rule": "The requester must appeal no later than 90 days after the date of the denial.",
+   "contact": "Mailing address provided in the denial notice",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/22/303.12",
+    "https://www.law.cornell.edu/cfr/text/22/303.8"
+   ]
+  },
+  "USAID": {
+   "reg": "22 CFR 212.11",
+   "rule": "To be considered timely, the appeal must be postmarked, or in the case of electronic submissions, transmitted, within 90 calendar days after the date of the response.",
+   "contact": "foia@usaid.gov · FOIA Appeals Officer, Bureau for Management, Office of Management Services, USAID, Washington, DC; OIG records: Deputy Inspector General (foiaoig@usaid.gov)",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/22/212.11",
+    "https://www.federalregister.gov/documents/2025/09/16/2025-17820/freedom-of-information-act-still-interested-inquiry"
+   ]
+  },
+  "OMB": {
+   "reg": "5 CFR 1303.70",
+   "rule": "Within 90 calendar days after the date of such adverse determination.",
+   "contact": "OMBFOIA@omb.eop.gov · https://www.foia.gov · FOIA Officer, Office of Management and Budget, 725 17th Street NW, Room 9272, Washington, DC 20503 (fax 202-395-3504)",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/5/1303.70",
+    "https://www.law.cornell.edu/cfr/text/5/1303.20"
+   ]
+  },
+  "USTR": {
+   "reg": "15 CFR 2004.8",
+   "rule": "Within ninety calendar days after the date of our response.",
+   "contact": "FOIA@ustr.eop.gov · FOIA Office, Office of the United States Trade Representative, Anacostia Naval Annex, Building 410/Door 123, 250 Murray Lane SW, Washington DC 20509",
+   "sources": [
+    "https://www.law.cornell.edu/cfr/text/15/2004.8"
+   ]
+  },
+  "CEQ": {
+   "reg": "40 CFR 1515.21",
+   "rule": "CEQ must receive your appeal within 90 calendar days of the date CEQ notified you of the determination.",
+   "contact": "efoia@ceq.eop.gov",
+   "sources": [
+    "https://www.ecfr.gov/current/title-40/chapter-V/subchapter-B/part-1515",
+    "https://www.law.cornell.edu/cfr/text/40/1515.5"
+   ]
+  },
+  "OSTP": {
+   "reg": "32 CFR 2402.8",
+   "rule": "An appeal must be postmarked, or in the case of electronic submissions, transmitted no later than ninety (90) calendar days after the initial adverse determination.",
+   "contact": "ostpfoia@ostp.eop.gov · Chief FOIA Officer, Office of Science and Technology Policy, Eisenhower Executive Office Building, 1650 Pennsylvania Avenue NW, Washington, DC 20504",
+   "sources": [
+    "https://www.ecfr.gov/current/title-32/subtitle-B/chapter-XXIV/part-2402"
+   ]
+  }
+ }
+}

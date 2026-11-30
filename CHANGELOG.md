@@ -94,6 +94,33 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
   run again from that day, on the federal holiday calendar
   (5 U.S.C. § 552(a)(6)(A)(ii)), and the timeline notes how many days were
   tolled. No schema change.
+- **The full federal FOIA directory.** Add Federal Agencies… now lists
+  409 offices from FOIA.gov's agency list, up from 31: each with its
+  intake email, mail address, portal or FOIA.gov request form, public
+  liaison, reading room, median processing days, and, for 319 of them,
+  the agency's own appeal window and where to send an appeal, sourced to
+  its FOIA regulations. Search it by name or department; agencies that
+  take requests only online (DHS since January 2026) say so.
+- **Refresh from FOIA.gov** (Settings → Agencies) downloads FOIA.gov's
+  current agency list when you press it, and only then. It is read-only,
+  sends nothing but an API key (FOIA.gov's shared demo key, or your own
+  free api.data.gov key, kept in the Keychain), and keeps the curated
+  details where FOIA.gov's data is stale. Use Bundled Directory goes back.
+  This is the app's only outgoing connection apart from update checks
+  and iCloud.
+- **Filing Helper** (toolbar and Request menu). FOIA.gov and agency
+  portals split a request into separate boxes, so pasting one letter
+  isn't enough: the helper lists each answer (subject, description, fee
+  category, the most you'll pay, expedited processing, delivery format,
+  your contact details, the full letter) with its own Copy button, and
+  opens the agency's FOIA.gov form, its portal or a new email. Nothing is
+  submitted for you; FOIA.gov has no submission API.
+- **FOIA fee limits.** When an agency misses its deadline (or sends its
+  unusual-circumstances notice late), the fees section says which fees
+  it may no longer charge for your requester category
+  (5 U.S.C. § 552(a)(4)(A)(viii)).
+- **Federal official links:** the statute, FOIA.gov, the DOJ Guide and
+  regulations, and OGIS, in the request inspector.
 - **Acrobat PDF portfolios open everywhere.** A portfolio (the PDF that
   only says "open this PDF portfolio in Acrobat X") is unpacked when you
   attach or import it: it becomes one ordinary PDF of the documents
@@ -106,11 +133,43 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
 
 ### Changed
 
+- **Federal FOIA guidance corrected** against the statute, DOJ OIP and
+  agency regulations: appeal windows vary by agency (DHS and SBA allow 90
+  working days, some count from receipt), OGIS contact details, expedite
+  decisions due in 10 calendar days, misrouted requests (10 days to reach
+  the right component), constructive exhaustion when an agency misses its
+  deadline, and shutdowns not stopping the clock. Custodian still counts
+  the conservative 90 calendar days from the letter.
 - **Undo is precise.** Undoing an assistant's change takes back only what
   it did, so it works after later, unrelated changes. It's refused only
   when a later change depends on it.
 - The assistant rate limit is 120 changes a minute; imports and uploads
   don't count, and a refusal says how long to wait.
+
+### Fixed
+
+- **New Jersey OPRA, checked against the law as amended by P.L. 2024,
+  c. 16.**
+  - Lincoln's Birthday is no longer a holiday on the OPRA calendar: State
+    offices stay open on February 12 (N.J.S.A. 36:1-1(d)). OPRA deadlines
+    worked out from now on that run over February 12 end a business day
+    sooner; due dates already stored don't move.
+  - Complaints to the Government Records Council have the same 45-day
+    filing deadline as court (N.J.S.A. 47:1A-6). New appeals get it;
+    appeals already started keep the deadline they were given.
+  - The 14-business-day "redaction" extension was really the Daniel's Law
+    review track, and is now named that. The storage track runs up to 21
+    business days from the custodian's notice, not from your request.
+    Extensions already granted keep their dates.
+  - The commercial-purpose and legal-proceeding certifications are marked
+    required on every request; fees in court are discretionary; the
+    personal-information exemption lists what the statute covers; and two
+    exemptions added in 2024 (indecent images, minors' identifying
+    information) are in the catalog.
+  - The correspondence check uses the statute's wording (job title or
+    accounts, subject matter, reasonable time period) and covers text
+    messages and social media. The footage check no longer fires on
+    body-worn camera requests, which a different statute covers.
 
 ## 1.3 (build 8) — 2026-11-30
 

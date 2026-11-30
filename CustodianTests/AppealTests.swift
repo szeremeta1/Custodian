@@ -38,14 +38,14 @@ private func makeTestEnvironment() -> AppEnvironment {
 struct AppealVenueTests {
     let law = NewJerseyOPRA()
 
-    @Test("OPRA offers the GRC (no fixed window) and Superior Court (45 calendar days)")
+    @Test("OPRA offers the GRC and Superior Court, both within 45 calendar days")
     func venues() {
         let venues = law.appealOptions
         #expect(venues.count == 2)
 
         let grc = venues.first { $0.id == "nj-grc" }
         #expect(grc != nil)
-        #expect(grc?.filingWindow == nil)
+        #expect(grc?.filingWindow == .calendarDays(45))
 
         let court = venues.first { $0.id == "nj-superior-court" }
         #expect(court != nil)
@@ -152,7 +152,7 @@ struct AppealWorkflowTests {
         #expect(request.statusKey == BuiltInStatus.denied.rawValue)
     }
 
-    @Test("GRC appeals have no filing deadline")
+    @Test("GRC appeals have the 45-day statutory deadline (N.J.S.A. 47:1A-6)")
     func startGRCAppeal() {
         let environment = makeTestEnvironment()
         let context = environment.modelContainer.mainContext
@@ -165,8 +165,11 @@ struct AppealWorkflowTests {
             deniedOn: date(2026, 6, 1),
             context: context
         )
-        #expect(appeal.filingDeadline == nil)
-        #expect(appeal.calendarDaysUntilFilingDeadline() == nil)
+        #expect(appeal.filingDeadline == date(2026, 7, 16))
+        // A venue with no fixed window still gets no deadline.
+        #expect(environment.deadlineEngine.appealFilingDeadline(
+            deniedOn: date(2026, 6, 1), window: nil, lawID: NewJerseyOPRA.lawID
+        ) == nil)
     }
 
     @Test("Filing moves the request to Appealed with a backdated event")

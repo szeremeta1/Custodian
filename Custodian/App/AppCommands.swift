@@ -110,6 +110,7 @@ struct AppCommands: Commands {
             requestButton("Email Custodian", requestActions?.emailCustodian)
             requestButton("Generate Letter", requestActions?.generateLetter)
                 .keyboardShortcut("g", modifiers: [.command, .option])
+            requestButton("Filing Helper…", requestActions?.openFilingHelper)
 
             Divider()
 

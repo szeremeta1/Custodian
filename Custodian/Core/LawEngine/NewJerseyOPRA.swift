@@ -33,8 +33,9 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
         )
     }
 
-    /// Seven business days after receipt (N.J.S.A. 47:1A-5(i)); the day of
-    /// receipt is day zero.
+    /// Seven business days after the custodian receives the request
+    /// (N.J.S.A. 47:1A-5(i), (h)); the day of receipt is day zero. A
+    /// commercial or Daniel's Law request runs 14, recorded as a tier.
     var responsePeriod: ResponsePeriod { .businessDays(7) }
 
     var holidayProvider: any HolidayProvider { NewJerseyHolidayProvider() }
@@ -48,20 +49,26 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
             FormDescriptor(
                 id: "nj-opra-agency-form",
                 name: "Agency OPRA Request Form",
-                summary: "Most New Jersey agencies adopt their own official request form. Using the agency's form avoids procedural objections, though a records request cannot be denied solely for not using it.",
+                summary: "Requests go on the form the custodian adopted (N.J.S.A. 47:1A-5(g)). A letter or email works only if it has everything the form asks for, certifications included; otherwise it can be denied.",
                 isRequired: false
             ),
             FormDescriptor(
                 id: "nj-opra-commercial-certification",
                 name: "Commercial Use Certification",
-                summary: "Certifies whether the records are sought for commercial purposes; required by the 2024 OPRA amendments for certain commercial requests.",
-                isRequired: false
+                summary: "Every requester must certify whether the records will be used for a commercial purpose before the request can be fulfilled (N.J.S.A. 47:1A-5(f)).",
+                isRequired: true
             ),
             FormDescriptor(
                 id: "nj-opra-conviction-certification",
                 name: "Criminal Conviction Certification",
-                summary: "Certification under N.J.S.A. 47:1A-2.2 concerning convictions for indictable offenses, required when requesting certain personal-information records.",
+                summary: "Whether you have been convicted of an indictable offense. Asked on agency and GRC model forms; N.J.S.A. 47:1A-2.2 bars such a person from victims' personal information.",
                 isRequired: false
+            ),
+            FormDescriptor(
+                id: "nj-opra-legal-proceeding-certification",
+                name: "Legal Proceeding Certification",
+                summary: "Every requester must certify whether the records are sought in connection with a legal proceeding, and identify it, before the request can be fulfilled (N.J.S.A. 47:1A-5(g)).",
+                isRequired: true
             ),
         ]
     }
@@ -71,42 +78,47 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "nj-grc",
                 name: "Government Records Council",
-                summary: "Administrative denial-of-access complaint under N.J.S.A. 47:1A-6. No filing fee; no attorney required.",
-                filingWindow: nil,
-                practiceNote: "The GRC imposes no fixed statutory deadline, but file promptly — delay can weaken the record and the Council may decline stale complaints."
+                summary: "Denial of Access Complaint under N.J.S.A. 47:1A-6. No filing fee, and requesters routinely file without a lawyer.",
+                filingWindow: .calendarDays(45),
+                practiceNote: "Within 45 days of the denial (N.J.S.A. 47:1A-6, as amended by P.L. 2024, c. 16), or of the end of the response period if the custodian never answered. Only a requester accurately identified by name may file."
             ),
             AppealVenue(
                 id: "nj-superior-court",
                 name: "Superior Court of New Jersey",
-                summary: "Summary action in the Law Division by verified complaint and order to show cause; prevailing requestors recover attorney's fees.",
+                summary: "Summary action in the Law Division by verified complaint and order to show cause. Fees are discretionary, and mandatory only for an unreasonable, bad-faith or knowing and willful denial.",
                 filingWindow: .calendarDays(45),
-                practiceNote: "A 45-day limitations period applies (Mason v. City of Hoboken, 196 N.J. 51 (2008)) — calendar the deadline from the date of denial."
+                practiceNote: "Within 45 days of the denial (N.J.S.A. 47:1A-6; earlier Mason v. City of Hoboken, 196 N.J. 51 (2008)). If the agency produces the records within seven business days of service, the case is dismissed without prejudice."
             ),
         ]
     }
 
-    /// The 2024 amendments (P.L. 2024, c. 16, effective September 3, 2024)
-    /// replaced ad-hoc extensions with statutory tracks. Each requires the
-    /// custodian to notify the requester within the ORIGINAL seven
-    /// business days — a late or missing notice is a deemed denial.
-    static let lateNoticeConsequence = "A late or missing notice is a deemed denial under P.L. 2024, c. 16."
+    /// P.L. 2024, c. 16 (effective September 3, 2024), N.J.S.A. 47:1A-5(i).
+    /// A commercial or Daniel's Law request takes 14 business days; records
+    /// in storage up to 21 business days from the notice. The custodian
+    /// must give notice within the original seven business days, and a
+    /// failure to respond in time is a deemed denial. The open-ended
+    /// "unforeseen circumstances" extension has no fixed length, so it is
+    /// recorded as a custom date. Tier ids are persisted: "nj-redaction"
+    /// keeps its id for the Daniel's Law track.
+    static let lateNoticeConsequence = "Without timely notice, a failure to respond in time is a deemed denial (N.J.S.A. 47:1A-5(i), as amended by P.L. 2024, c. 16)."
 
     var extensionTiers: [ExtensionTier] {
         [
             ExtensionTier(
                 id: "nj-redaction",
-                name: "Records require redaction",
+                name: "Daniel's Law review",
                 totalBusinessDays: 14,
                 citation: "N.J.S.A. 47:1A-5(i), as amended by P.L. 2024, c. 16",
-                note: "Applies when responsive records need conversion to another medium or redaction. Notice must arrive within the original seven business days.",
+                note: "Fourteen business days from receipt when records must be reviewed for Daniel's Law (P.L. 2021, c. 371) addresses. Notice of the extra time must arrive within the original seven business days.",
                 lateNoticeConsequence: Self.lateNoticeConsequence
             ),
             ExtensionTier(
                 id: "nj-storage",
                 name: "Records in storage or archived",
-                totalBusinessDays: 21,
+                window: .businessDays(21),
+                anchor: .notice,
                 citation: "N.J.S.A. 47:1A-5(i), as amended by P.L. 2024, c. 16",
-                note: "Applies when responsive records are in storage or archived. Notice must arrive within the original seven business days.",
+                note: "Up to 21 business days from the date you're told the records are in storage, given within seven business days (14 for a commercial or Daniel's Law request). If they aren't available by then, access is deemed denied.",
                 lateNoticeConsequence: Self.lateNoticeConsequence
             ),
             ExtensionTier(
@@ -114,7 +126,7 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
                 name: "Commercial-purpose request",
                 totalBusinessDays: 14,
                 citation: "N.J.S.A. 47:1A-5, as amended by P.L. 2024, c. 16",
-                note: "Commercial requests run on a fourteen-business-day track; expedited commercial handling may cost up to twice the duplication fee.",
+                note: "Commercial requests get 14 business days from receipt, with notice of the extra time within seven. To get the records in seven, the custodian may charge up to twice the cost of production.",
                 lateNoticeConsequence: Self.lateNoticeConsequence
             ),
         ]
@@ -144,13 +156,13 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
                 id: "opra-privacy",
                 name: "Reasonable expectation of privacy",
                 citation: "N.J.S.A. 47:1A-1",
-                summary: "The Doe v. Poritz balancing factors weigh disclosure against personal privacy."
+                summary: "Courts weigh disclosure against a citizen's reasonable expectation of privacy using the Burnett v. County of Bergen factors (from Doe v. Poritz)."
             ),
             ExemptionDescriptor(
                 id: "opra-pii",
                 name: "Personal identifying information",
                 citation: "N.J.S.A. 47:1A-1.1, as amended by P.L. 2024, c. 16",
-                summary: "Expanded by the 2024 amendments to cover birth dates, personal email addresses, and home addresses."
+                summary: "Social Security, credit and debit card and bank account numbers, month and day of birth, telephone and driver's license numbers, and personal email addresses required for government services (expanded by the 2024 amendments). Home addresses are exempt only for judges, police, prosecutors and child protective investigators under Daniel's Law."
             ),
             ExemptionDescriptor(
                 id: "opra-security",
@@ -161,8 +173,8 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
             ExemptionDescriptor(
                 id: "opra-footage",
                 name: "Security camera footage",
-                citation: "P.L. 2024, c. 16",
-                summary: "Footage requests must identify a specific incident or a specific date and limited time period."
+                citation: "N.J.S.A. 47:1A-1.1, as amended by P.L. 2024, c. 16",
+                summary: "Security system footage of a public building, facility or grounds is public only when the request names a specific incident, or a specific date and limited time, and release wouldn't compromise the system."
             ),
             ExemptionDescriptor(
                 id: "opra-attorney-client",
@@ -174,33 +186,48 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
                 id: "opra-personnel",
                 name: "Personnel and pension records",
                 citation: "N.J.S.A. 47:1A-10",
-                summary: "Personnel records beyond name, title, position, salary, and dates of service."
+                summary: "Personnel records beyond name, title, position, salary, payroll record, length of service, date of and reason for separation, and the amount and type of any pension."
             ),
             ExemptionDescriptor(
                 id: "opra-victim",
                 name: "Victims' records",
                 citation: "N.J.S.A. 47:1A-1.1",
-                summary: "Records concerning victims of crimes, including domestic violence."
+                summary: "Individually identifiable files held by a victims' rights agency, and domestic violence offense reports."
+            ),
+            ExemptionDescriptor(
+                id: "opra-indecent-images",
+                name: "Indecent or graphic images",
+                citation: "N.J.S.A. 47:1A-1.1, 47:1A-5.2",
+                summary: "Indecent or graphic images of a person's intimate parts, added by P.L. 2024, c. 16."
+            ),
+            ExemptionDescriptor(
+                id: "opra-minor-pii",
+                name: "Minors' personal identifying information",
+                citation: "N.J.S.A. 47:1A-1.1",
+                summary: "Personal identifying information of anyone under 18, added by P.L. 2024, c. 16."
             ),
         ]
     }
 
     var appealGuidance: String {
         """
-        A denial of access may be challenged in either of two venues: \
-        by filing a denial-of-access complaint with the Government Records \
-        Council (no filing fee), or by filing an action in the Superior Court \
-        of New Jersey. Court actions are generally subject to a 45-day \
-        limitations period, so calendar promptly after any denial.
+        A denial of access may be challenged in either of two venues within \
+        45 days of the denial (N.J.S.A. 47:1A-6): a Denial of Access \
+        Complaint with the Government Records Council (no filing fee), or \
+        an action in the Superior Court of New Jersey. Only a requester \
+        accurately identified by name may file.
         """
     }
 
     var practiceNotes: [String] {
         [
             "Budgets, bills, vouchers, contracts, and salary information are “immediate access” records — though under the 2024 amendments, immediate access no longer applies to records older than 24 months.",
-            "The 2024 amendments give custodians statutory extension tracks (14 days for redaction, 21 for storage, 14 for commercial) — but notice must arrive within the original seven business days, or the request is deemed denied.",
+            "Seven business days is the default. A commercial or Daniel's Law request gets 14; records in storage up to 21 more from the notice; a fire district with one custodian gets seven more. Notice of any extra time must arrive within the original seven business days.",
+            "A reasonable extension for unforeseen circumstances is also allowed, with notice within seven business days; it has no fixed length, so record the date the custodian gives.",
+            "Every request must say whether it's for a commercial purpose and whether it's connected to a legal proceeding, or it won't be fulfilled (N.J.S.A. 47:1A-5(f), (g)).",
+            "During a declared state of emergency, public health emergency or local disaster emergency the deadlines don't apply; the custodian must make a reasonable effort to respond (P.L. 2024, c. 16).",
             "Special service charges now carry a rebuttable presumption of reasonableness (P.L. 2024, c. 16) — demand a written, itemized estimate before agreeing.",
-            "Anonymous requests remain allowed, but anonymous requesters cannot appeal a denial to the GRC or in court.",
+            "Anonymous requests remain allowed, but anonymous requesters cannot appeal a denial to the GRC or in court, and a missed deadline isn't a deemed denial for them.",
         ]
     }
 
@@ -253,7 +280,7 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
             issues.append(ValidationIssue(
                 severity: .warning,
                 message: "This request is marked for commercial use.",
-                suggestion: "Attach a Commercial Use Certification; commercial requests run on a 14-business-day track and expedited handling may cost up to twice the duplication fee (P.L. 2024, c. 16)."
+                suggestion: "Certify the commercial purpose on the request. Commercial requests get 14 business days; to get the records in seven, the custodian may charge up to twice the cost of production (N.J.S.A. 47:1A-5(i))."
             ))
         }
 
@@ -261,20 +288,24 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
         // custodian simply not to respond, so they are worth catching
         // before the request goes out.
 
-        if containsAny(lowered, of: ["correspondence", "email", "e-mail", "letters", "communications"]) {
+        if containsAny(lowered, of: ["correspondence", "email", "e-mail", "letters", "communications",
+                                     "text message", "texts", "social media"]) {
             let missingDate = !containsYear(body)
             issues.append(ValidationIssue(
                 severity: missingDate ? .warning : .info,
                 message: "Correspondence requests must satisfy the 2024 specificity rule.",
-                suggestion: "Name the specific individuals or job titles, the subject matter, and a discrete, limited time period (P.L. 2024, c. 16). Requests missing any of the three may be denied as improper."
+                suggestion: "Identify a specific job title or accounts to be searched, a specific subject matter, and a reasonable time period (N.J.S.A. 47:1A-5(g)). Without all three the custodian doesn't have to complete the request."
             ))
         }
 
-        if containsAny(lowered, of: ["footage", "video", "camera", "bodycam", "body-worn", "cctv", "surveillance recording"]) {
+        // The rule covers security-system footage of public buildings and
+        // grounds; body-worn camera recordings have their own statute.
+        let isBodyCamera = containsAny(lowered, of: ["bodycam", "body cam", "body-worn", "body worn"])
+        if !isBodyCamera, containsAny(lowered, of: ["footage", "video", "camera", "cctv", "surveillance recording"]) {
             issues.append(ValidationIssue(
                 severity: containsYear(body) ? .info : .warning,
-                message: "Camera-footage requests must identify a specific incident or time window.",
-                suggestion: "Cite the specific incident, or give a specific date and a limited time period (P.L. 2024, c. 16). Open-ended footage requests may be denied outright."
+                message: "Security-footage requests must identify a specific incident or time window.",
+                suggestion: "Cite the specific incident, or give a specific date and a limited time period at a particular building or grounds (N.J.S.A. 47:1A-1.1). Open-ended footage requests may be denied outright."
             ))
         }
 

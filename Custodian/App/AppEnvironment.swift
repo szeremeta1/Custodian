@@ -38,6 +38,9 @@ final class AppEnvironment {
     let ai: AIServiceRegistry
     /// Sparkle software updates; inert outside release builds.
     let updates: UpdateService
+    /// The federal FOIA agency directory: bundled, or refreshed by the
+    /// user from FOIA.gov.
+    let federalDirectory: FederalDirectoryStore
     /// AI assistant access: the gate, the Activity log and the port the
     /// `custodian-mcp` helper talks to.
     let assistants: AssistantHub
@@ -59,7 +62,8 @@ final class AppEnvironment {
         updates: UpdateService = .disabled(),
         defaults: UserDefaults = .standard,
         assistantPortName: String? = nil,
-        assistantLogURL: URL? = nil
+        assistantLogURL: URL? = nil,
+        federalDirectoryCacheURL: URL? = nil
     ) {
         let lawRegistry = LawRegistry.standard()
         let deadlineEngine = DeadlineEngine(lawRegistry: lawRegistry)
@@ -89,6 +93,7 @@ final class AppEnvironment {
         self.backup = BackupService()
         self.ai = ai
         self.updates = updates
+        self.federalDirectory = FederalDirectoryStore(cacheURL: federalDirectoryCacheURL)
         self.intelligence = intelligence
         let portfolios = PortfolioUnpacker(store: attachmentStore, ocr: ocr)
         self.portfolios = portfolios
@@ -154,7 +159,8 @@ final class AppEnvironment {
             attachmentStore: .makeDefault(),
             updates: UpdateService(availability: .current(isHostingTests: false)),
             assistantPortName: AssistantHub.livePortName(),
-            assistantLogURL: AssistantActivityLog.defaultFileURL()
+            assistantLogURL: AssistantActivityLog.defaultFileURL(),
+            federalDirectoryCacheURL: FederalDirectoryStore.defaultCacheURL()
         )
         // Linked files restored from a backup become stored attachments
         // wherever the original can't be reached on this Mac.

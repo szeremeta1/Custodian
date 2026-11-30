@@ -206,7 +206,9 @@ the archive date in an Archived column that Import reads back.
 2. **Generate** the letter (toolbar → Generate) and send it by **Email**
    (Apple Mail, Outlook or your default client), through the agency's
    **Portal** (the letter is copied for you and the portal opens), by fax,
-   mail or in person.
+   mail or in person. For FOIA.gov and portals that ask for each answer in
+   its own box, **Filing Helper** lists every answer with a Copy button and
+   opens the agency's FOIA.gov form, portal or a new email.
 3. **Mark Submitted…** records the date, method and confirmation number.
    The deadline engine computes the statutory due date: 7 business days on
    the New Jersey holiday calendar for OPRA, 20 working days on the
@@ -352,8 +354,14 @@ workspaces leave the sidebar list and collect under **Archived**.
 fax (a first-class OPRA channel), website, submission portal, mailing
 address, preferred submission method, appeal office, notes, and which law
 governs its requests. Picking a federal agency on a request makes it a FOIA
-request automatically. **Add Federal Agencies…** browses a bundled, sourced
-directory of 31 federal FOIA offices; nothing is added until you choose.
+request automatically. **Add Federal Agencies…** browses a bundled directory
+of 409 federal FOIA offices built from FOIA.gov's agency list: intake email,
+mail address, portal or FOIA.gov form, public liaison, median processing
+days and, for most, the agency's own appeal window and appeal address.
+Search by name or department; nothing is added until you choose.
+**Settings → Agencies → Refresh from FOIA.gov** downloads the current list
+when you press it (the only time Custodian goes online for it); add your
+own free api.data.gov key there if the shared demo key is busy.
 
 **Contacts** are people (clerks, liaisons, lawyers), optionally tied to an
 agency or workspace.
@@ -499,6 +507,7 @@ imports back cleanly.
 | Statuses | Rename and recolor statuses, add your own, mark which count as open |
 | Storage & Sync | Attachment storage (copy in or reference in place), library location and size, Back Up Now…, Restore from Backup…, iCloud sync |
 | Email | Which mail app composes messages |
+| Agencies | Refresh the federal directory from FOIA.gov, go back to the bundled one, and an optional api.data.gov key |
 | Assistants | Let AI assistants such as Claude read Custodian, and optionally record changes; which workspaces they see; setup for each assistant (see [ASSISTANTS.md](ASSISTANTS.md)) |
 | Security | Require Touch ID or your password to open Custodian; Lock Now |
 

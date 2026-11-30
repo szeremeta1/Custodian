@@ -42,15 +42,22 @@ struct ExtensionTierTests {
     @Test("OPRA exposes the three c.16 tracks; FOIA exposes unusual circumstances")
     func tiersExist() {
         let opra = LawRegistry.standard().law(id: NewJerseyOPRA.lawID)!
+        // The ids are persisted on requests, so "nj-redaction" keeps its id
+        // although the track it names is the Daniel's Law review.
         #expect(opra.extensionTiers.map(\.id) == ["nj-redaction", "nj-storage", "nj-commercial"])
-        #expect(opra.extensionTiers.map(\.totalBusinessDays) == [14, 21, 14])
+        #expect(opra.extensionTiers.map(\.totalBusinessDays) == [14, nil, 14])
+        #expect(opra.extensionTiers[0].name.contains("Daniel's Law"))
+        // 47:1A-5(i): storage or archive runs up to 21 business days from
+        // the date the requestor is advised, not from submission.
+        #expect(opra.extensionTiers[1].window == .businessDays(21))
+        #expect(opra.extensionTiers[1].anchor == .notice)
 
         let foia = LawRegistry.standard().law(id: FederalFOIA.lawID)!
         #expect(foia.extensionTiers.map(\.id) == ["foia-unusual"])
         #expect(foia.extensionTiers.first?.totalBusinessDays == 30)
     }
 
-    @Test("The redaction tier computes 14 business days on the NJ calendar")
+    @Test("The Daniel's Law tier computes 14 business days on the NJ calendar")
     func redactionTierDate() {
         let opra = LawRegistry.standard().law(id: NewJerseyOPRA.lawID)!
         let tier = opra.extensionTiers.first { $0.id == "nj-redaction" }!
@@ -78,7 +85,7 @@ struct ExtensionTierTests {
         // Notice arrives AFTER the original seven-day window.
         let lateNotice = calendar.date(byAdding: .day, value: 3, to: originalDue)!
         let newDate = environment.deadlineEngine.extensionDueDate(
-            forSubmissionOn: date(2026, 6, 1), tier: tier, lawID: NewJerseyOPRA.lawID
+            forSubmissionOn: date(2026, 6, 1), tier: tier, lawID: NewJerseyOPRA.lawID, noticeOn: lateNotice
         )!
         environment.workflow.grantExtension(
             request, until: newDate, tier: tier, noticeOn: lateNotice, context: context
@@ -92,6 +99,37 @@ struct ExtensionTierTests {
         let extensionEvent = request.eventList.first { $0.kind == .extensionGranted }
         #expect(extensionEvent?.detail.contains("deemed denial") == true)
         #expect(extensionEvent?.detail.contains(tier.name) == true)
+    }
+
+    @Test("The storage tier runs 21 business days from the notice")
+    func storageFromNotice() {
+        let opra = LawRegistry.standard().law(id: NewJerseyOPRA.lawID)!
+        let tier = opra.extensionTiers.first { $0.id == "nj-storage" }!
+        // Notice Friday June 5, 2026; 21 NJ business days skip Juneteenth
+        // (June 19) and Independence Day observed (Friday July 3) and land
+        // Wednesday July 8.
+        let due = engine.extensionDueDate(
+            forSubmissionOn: date(2026, 6, 1), tier: tier, lawID: NewJerseyOPRA.lawID, noticeOn: date(2026, 6, 5)
+        )
+        #expect(due == date(2026, 7, 8))
+    }
+
+    @Test("Both venues have the statutory 45-day window (47:1A-6)")
+    func appealWindows() {
+        let opra = NewJerseyOPRA()
+        #expect(opra.appealOptions.map(\.filingWindow) == [.calendarDays(45), .calendarDays(45)])
+        // Denied Monday June 1, 2026: day 45 is Thursday July 16.
+        let grc = engine.appealFilingDeadline(
+            deniedOn: date(2026, 6, 1), window: opra.appealOptions[0].filingWindow, lawID: NewJerseyOPRA.lawID
+        )
+        #expect(grc == date(2026, 7, 16))
+    }
+
+    @Test("Every requester certifies commercial purpose and any legal proceeding")
+    func certifications() {
+        let forms = NewJerseyOPRA().forms
+        #expect(forms.first { $0.id == "nj-opra-commercial-certification" }?.isRequired == true)
+        #expect(forms.first { $0.id == "nj-opra-legal-proceeding-certification" }?.isRequired == true)
     }
 
     @Test("Timely notice is not flagged")
@@ -138,6 +176,19 @@ struct RequestLinterTests {
         let bounded = law.validate(draft("Emails between the mayor and the administrator, January–March 2026."))
         #expect(bounded.contains { $0.severity == .info && $0.message.contains("Correspondence") })
         #expect(!bounded.contains { $0.severity == .warning && $0.message.contains("Correspondence") })
+    }
+
+    @Test("Text messages fall under the correspondence rule, worded as the statute is")
+    func correspondenceWording() {
+        let issues = law.validate(draft("Text messages sent by the borough administrator."))
+        let issue = issues.first { $0.message.contains("Correspondence") }
+        #expect(issue?.suggestion?.contains("job title or accounts") == true)
+    }
+
+    @Test("Body-worn camera requests aren't held to the security-footage rule")
+    func bodyCameraIsNotSecurityFootage() {
+        let issues = law.validate(draft("Body-worn camera recordings of the arrest on Main Street."))
+        #expect(!issues.contains { $0.message.contains("footage") })
     }
 
     @Test("Open-ended footage requests draw a warning")

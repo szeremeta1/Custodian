@@ -450,7 +450,7 @@ private final class DemoLibraryBuilder {
         let bids = request("Bid tabulations and contract award", in: park, agency: borough, created: day(-19),
             text: "The bid tabulation sheet, the engineer's recommendation of award, and the executed contract for the Riverside Park renovation (Bid No. 2026-07).")
         submit(bids, on: day(-18), via: .email)
-        extend(bids, tierID: "nj-redaction", noticeOn: day(-14), note: "Custodian invoked the redaction track for bidder financial statements.")
+        extend(bids, tierID: "nj-redaction", noticeOn: day(-14), note: "Custodian invoked the 14-day Daniel's Law review for bidder contact details.")
         bids.addTag(priority)
 
         let inspections = request("Engineering inspection reports", in: park, agency: authority, created: day(-33),

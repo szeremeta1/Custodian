@@ -4,8 +4,8 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Standard macOS Settings scene: General, Deadlines & Notifications,
-//  Statuses, Records Register, Storage & Sync, Email, Assistants and
-//  Security.
+//  Statuses, Records Register, Agencies, Storage & Sync, Email,
+//  Assistants and Security.
 //
 
 import SwiftData
@@ -40,6 +40,9 @@ struct SettingsView: View {
                     .tabItem { Label("Register", systemImage: "list.number") }
                     .tag("register")
             }
+            AgencyDirectorySettingsPane()
+                .tabItem { Label("Agencies", systemImage: "building.columns") }
+                .tag("agencies")
             StorageSettingsPane()
                 .tabItem { Label("Storage & Sync", systemImage: "externaldrive") }
                 .tag("storage")

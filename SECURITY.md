@@ -30,13 +30,18 @@ folders the user picks in an open or save panel (user-selected read/write),
 kept across launches as security-scoped bookmarks: referenced attachments,
 the records register and the Hub folder.
 
-**Network.** The app has no outgoing network entitlement and no analytics
-or telemetry. Two things use the network: the software update check, which
-Sparkle's sandboxed downloader service makes (it fetches the signed update
-feed from GitHub, sends no system profile, and runs daily only if automatic
-checks are on in Settings → General), and the optional iCloud sync, carried
-out by the system's CloudKit service. Opening an agency portal or composing an email hands off to the
-browser or mail app.
+**Network.** The app has no analytics or telemetry. It holds the outgoing
+network entitlement for one feature: **Settings → Agencies → Refresh from
+FOIA.gov**, a read-only download of FOIA.gov's public agency list
+(`api.foia.gov`) that runs only when the user presses the button and sends
+nothing but an API key (FOIA.gov's shared demo key, or the user's own
+api.data.gov key, kept in the Keychain). Two other things use the network:
+the software update check, which Sparkle's sandboxed downloader service
+makes (it fetches the signed update feed from GitHub, sends no system
+profile, and runs daily only if automatic checks are on in Settings →
+General), and the optional iCloud sync, carried out by the system's
+CloudKit service. Opening an agency portal or composing an email hands off
+to the browser or mail app.
 
 **Data at rest.** The library (SwiftData store, attachments, settings) lives
 in the app's sandbox container and is protected by FileVault when FileVault

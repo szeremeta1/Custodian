@@ -22,6 +22,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Request menu | Generate a letter | `generate_letter`, `list_templates` |
 | Request menu | Draft a follow-up | `generate_letter` |
 | Request menu | Email the custodian | Not offered. Custodian never sends anything: the user sends email from their own mail app. Assistants can draft the text with generate_letter. |
+| Request menu | Filing helper: form answers, FOIA.gov form and portal | `get_request`, `generate_letter` |
 | Request menu | Duplicate | `duplicate_request`, `create_template` |
 | Request menu | Archive and unarchive | `archive_request` |
 | Request list | Set status of selected requests | `set_status` |
@@ -62,6 +63,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Settings → Notifications | Reschedule notifications | `update_settings` (Maintenance with no data in it; every assistant change already reschedules reminders.) |
 | Settings → Storage & Sync | iCloud sync | Not offered. Where the library is stored and synced is the user's decision. |
 | Settings → Storage & Sync | Back up and restore | Not offered. Backups are written where the user chooses, and restoring replaces the whole library. |
+| Settings → Agencies | Refresh the federal directory from FOIA.gov | Not offered. Going online and storing an API key in the Keychain are the user's decisions. |
 | Settings → Security | App lock | Not offered. Security settings are the user's alone. |
 | Settings → Assistants | Assistant access | Not offered. Assistants can never change their own access. |
 | Custodian menu | Updates | Not offered. Installing software is the user's decision. |

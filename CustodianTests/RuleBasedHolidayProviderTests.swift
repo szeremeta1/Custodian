@@ -40,7 +40,6 @@ private let federalRules: [HolidayRule] = [
 private let newJerseyRules: [HolidayRule] = [
     HolidayRule("New Year's Day", .fixed(month: 1, day: 1)),
     HolidayRule("Martin Luther King Jr. Day", .nthWeekday(3, weekday: 2, month: 1)),
-    HolidayRule("Lincoln's Birthday", .fixed(month: 2, day: 12)),
     HolidayRule("Presidents Day", .nthWeekday(3, weekday: 2, month: 2)),
     HolidayRule("Good Friday", .goodFriday),
     HolidayRule("Memorial Day", .lastWeekday(weekday: 2, month: 5)),
