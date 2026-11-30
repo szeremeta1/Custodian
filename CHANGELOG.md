@@ -23,7 +23,9 @@ Assistants can do what you can do.
 
 ### Removed
 
-- **iCloud sync** (Settings → Storage & Sync, and the Setup Assistant).
+- **iCloud sync** (Settings → Storage & Sync, and the Setup Assistant),
+  and with it the app's iCloud and push entitlements. Release builds that
+  carry either are refused.
 - **The hidden records-register and corrections code.** The register
   sync, the Hub folder, Apply Corrections File…, the R-number chips and
   sort, and the switch that turned them on are gone. Nothing in a library
