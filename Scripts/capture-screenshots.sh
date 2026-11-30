@@ -53,7 +53,7 @@ shoot() {
   pid="$(pgrep -n -f "Debug/Custodian.app/Contents/MacOS/Custodian -demoData" || true)"
   # The window can be replaced while SwiftUI settles; retry with a fresh id.
   for _ in 1 2 3; do
-    [[ -n "$pid" ]] && id="$("$WINDOW_ID" "$pid" 2>/dev/null || true)"
+    [[ -n "$pid" ]] && id="$("$WINDOW_ID" "$pid" ${TITLE:+"$TITLE"} 2>/dev/null || true)"
     if [[ -n "$id" ]] && screencapture -o -x -l"$id" "$OUT/$name.png" 2>/dev/null; then
       captured=1
       break
@@ -80,6 +80,13 @@ for appearance in light dark; do
   shoot "register$suffix" "$appearance" -demoScreen "workspace:Harbor Dredging" \
     -demoRequest "permit review file" -demoInspector off
 done
+
+# Assistants: the Settings pane and the Activity window (light only),
+# captured by window title.
+TITLE="Assistants" shoot "assistants-settings" light -demoAssistants read-write \
+  -demoWindow settings -demoSettingsTab assistants
+TITLE="Assistant Activity" shoot "assistants-activity" light -demoAssistants read-write \
+  -demoAssistantActivity -demoWindow assistant-activity
 
 # Optional lossy-but-invisible compression (about 4x smaller).
 if command -v pngquant >/dev/null; then
