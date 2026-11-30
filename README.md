@@ -183,8 +183,14 @@ a primary source marked unverified, and the full table is in
 - **Dashboard.** Up Next, open, due and overdue counts, response times,
   denial and appeal rates, fees, monthly volume, status mix, top agencies
   and exemptions cited, in Swift Charts you can hover.
-- **Reports.** Request Summary, By Agency, Fee Ledger and Monthly
-  Activity, each as CSV and PDF, for all workspaces, one, or none.
+- **Statistics and reports.** A Statistics page of headline figures and
+  charts (deadlines kept, response times, release and denial rates,
+  backlog, agency scorecard, fees), 48 ready-made reports (overdue aging,
+  deadline compliance by agency and law, agency scorecards, fee ledgers,
+  appeal outcomes, exemption frequency, chronologies for complaints and
+  appeals), and a builder for your own: columns, grouping, figures,
+  filters, sorting and a chart, saved under My Reports and exported as
+  CSV, PDF or a printout.
 - **Workspaces.** Group requests by matter (an incident, a lawsuit, a
   town), each with its own default law; drag requests between them.
 
