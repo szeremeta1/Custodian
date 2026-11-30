@@ -15,7 +15,7 @@
 
 ## Checklist
 
-- [ ] No real requests, correspondence, register rows or requester details
+- [ ] No real requests, correspondence or requester details
       in code, tests, screenshots or this description
 - [ ] Schema changes add a new schema version, a migration stage and a
       `MigrationTests` case; persisted raw values are only appended
@@ -24,3 +24,5 @@
 - [ ] `CHANGELOG.md` has an entry under Unreleased
 - [ ] README / ARCHITECTURE / Docs/USER-GUIDE updated if affected
       (including keyboard shortcuts and screenshots)
+- [ ] New buttons, menu items or toggles have an `AssistantParity` entry,
+      and `Docs/MCP-PARITY.md` is regenerated

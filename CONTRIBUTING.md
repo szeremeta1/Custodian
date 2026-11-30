@@ -15,13 +15,15 @@ Report security problems privately, as [SECURITY.md](SECURITY.md) says.
 ## Ground rules
 
 - **No real records in the repository.** Never commit real requests,
-  correspondence, agency replies, register rows, requester details, or
+  correspondence, agency replies, requester details, or
   screenshots of a real library. Test fixtures and sample data are
   invented: agencies like "Township of Example", addresses on the reserved
   `.example` domain, phone numbers in the 555-01xx range.
 - **No new dependencies, network calls, analytics or telemetry.** Custodian
-  is built on Apple frameworks. The one exception is Sparkle, for software
-  updates only (see [Docs/RELEASING.md](Docs/RELEASING.md)).
+  is built on Apple frameworks. The one dependency is Sparkle, for
+  software updates only (see [Docs/RELEASING.md](Docs/RELEASING.md)). The
+  only network uses are Sparkle's update check and the opt-in, read-only
+  Refresh from FOIA.gov in Settings → Agencies.
 - **Behavior goes through services.** Views never write lifecycle state or
   compute deadlines (see [ARCHITECTURE.md](ARCHITECTURE.md)).
 
@@ -59,9 +61,13 @@ The suite must stay green on every commit that lands on `main`.
 
 **Continuous integration.** `.github/workflows/tests.yml` runs the same
 command on a GitHub-hosted `xcode-27` runner (Apple Silicon, macOS 27). It
-is manual for now (Actions → Tests → Run workflow), because macOS minutes
-on a private repository are billed; once a manual run is green it can be
-switched on for pull requests by adding a `pull_request` trigger.
+is manual until it has had a green run on a hosted runner (Actions → Tests
+→ Run workflow); then it can be switched on for pull requests by adding a
+`pull_request` trigger. The App Group port test skips under ad-hoc
+signing, because an unsigned build can't publish the port.
+
+Some tests are opt-in: the 5,000-file import scale test runs with
+`TEST_RUNNER_CUSTODIAN_PERF=1` in the environment.
 
 **Count the tests** with `grep -r "@Test" CustodianTests | wc -l`.
 
@@ -77,9 +83,13 @@ screenshots:
 open -n build/dd/Build/Products/Debug/Custodian.app --args -demoData -demoScreen dashboard
 ```
 
-The other demo arguments (`-demoAppearance`, `-demoRequest`, `-demoFilter`,
-`-demoSearch`, `-demoInspector`, `-demoWindowSize`, `-demoQuitAfter`) are
-listed at the top of that file. When the app is launched from a script
+The other demo arguments pick the appearance, screen, request, filter,
+search, inspector, window size and a quit timer, start from an empty
+library or the sample data, open the Setup Assistant at a step, run the
+Import sheet to a stage over invented files, fill Assistant Activity, let
+assistants in (`-demoAssistants read-write`), and keep windows behind
+other apps (`-demoBackground`). They are all listed at the top of that
+file. When the app is launched from a script
 while another app is in front, the main window may only appear after a
 second `open -a` of the same app (a reopen event).
 
@@ -96,7 +106,8 @@ Never replace them with captures of a real library.
   lower case, saying what changes for the user, e.g.
   `fix(import): a completion date never leaves a request open and resolved`.
   Types in use: `feat`, `fix`, `perf`, `refactor`, `docs`. Scopes are areas
-  of the app (`requests`, `dashboard`, `register`, `backup`, `generator`, …).
+  of the app (`requests`, `dashboard`, `import`, `law-engine`, `backup`,
+  `assistants`, …).
 - Keep commits small and self-contained; each one builds and passes tests.
 - Open a pull request to `main` using the template. The maintainer reviews
   and merges.
@@ -132,7 +143,7 @@ The schema is versioned (`Custodian/Core/Models/CustodianSchema*.swift`) and
 CloudKit-compatible. To change it:
 
 1. Freeze the current live schema as a snapshot (nested model classes that
-   exist only for the migration plan), as `CustodianSchemaV1`–`V3` are.
+   exist only for the migration plan), as `CustodianSchemaV1`–`V6` are.
 2. Add the next `CustodianSchemaV…` listing the live classes and point
    `CurrentSchema` at it.
 3. Add a migration stage to `CustodianMigrationPlan` (lightweight when
@@ -166,13 +177,20 @@ Update the docs in the same pull request as the change:
 - `Docs/USER-GUIDE.md` — anything a user sees, including keyboard
   shortcuts (they come from `Custodian/App/AppCommands.swift` and
   `SidebarDestinations.swift`).
+- A new button, menu item, toggle or workflow step needs an entry in
+  `AssistantParity.swift` (the tools that do the same, or why it's the
+  user's alone); then regenerate `Docs/MCP-PARITY.md` with
+  `python3 Scripts/mcp-parity-doc.py`. `AssistantParityTests` fails
+  otherwise.
+- `Docs/JURISDICTIONS.md` and `Docs/Jurisdictions/<ST>.md` for a law
+  change.
 - Screenshots, if a pictured screen changed visibly.
 
 ## Versioning and releases
 
-The version lives in the project file: `MARKETING_VERSION` (1.1) and
-`CURRENT_PROJECT_VERSION` (build 4), set identically on the app and test
-targets for Debug and Release. The build number only ever goes up: Sparkle
+The version lives in the project file: `MARKETING_VERSION` and
+`CURRENT_PROJECT_VERSION` (the build number), set identically on every
+target for Debug and Release. The build number only ever goes up: Sparkle
 compares it. Releases are cut by the maintainer from `main`;
 [Docs/RELEASING.md](Docs/RELEASING.md) is the whole process.
 

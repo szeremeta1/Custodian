@@ -20,7 +20,7 @@ A short description of the incorrect behavior.
 
 ## Law and dates (for deadline problems)
 
-- Governing law: OPRA / FOIA
+- Governing law (as shown in the request inspector):
 - Submission date:
 - Date shown by Custodian:
 - Date you expected, and why (statute or holiday involved):
