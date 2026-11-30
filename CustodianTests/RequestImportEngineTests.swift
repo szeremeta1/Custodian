@@ -142,7 +142,7 @@ struct AgencyMatcherTests {
 @Suite("Import requests: dry run, dedupe, merge, undo and revert")
 @MainActor
 struct RequestImportEngineTests {
-    private func plan(_ csv: String, _ environment: AppEnvironment) throws -> (ImportPreview, RequestImportOptions, RequestImportPlan) {
+    private func makePlan(_ csv: String, _ environment: AppEnvironment) throws -> (ImportPreview, RequestImportOptions, RequestImportPlan) {
         let context = environment.modelContainer.mainContext
         let preview = try ImportService.preview(csvData: Data(csv.utf8))
         let options = environment.importEngine.automaticOptions(for: preview, context: context)
@@ -151,7 +151,7 @@ struct RequestImportEngineTests {
 
     @discardableResult
     private func importCSV(_ csv: String, _ environment: AppEnvironment) throws -> ImportBatch {
-        let (preview, options, plan) = try plan(csv, environment)
+        let (preview, options, plan) = try makePlan(csv, environment)
         return environment.importEngine.applyRequests(
             plan: plan, preview: preview, options: options, workspace: nil,
             sourceSummary: "test.csv", context: environment.modelContainer.mainContext
@@ -164,7 +164,7 @@ struct RequestImportEngineTests {
     func dryRun() throws {
         let environment = makeImportEnvironment()
         let csv = header + "Budget,Example County,2025-01-06,Pending,W100,\nPayroll,Example County,2025-01-07,Denied,W101,\n,,,,,\n"
-        let (_, _, plan) = try plan(csv, environment)
+        let (_, _, plan) = try makePlan(csv, environment)
         #expect(plan.counts() == RequestImportCounts(add: 2, update: 0, skip: 0, needsReview: 0))
         #expect(try environment.modelContainer.mainContext.fetch(FetchDescriptor<RecordsRequest>()).isEmpty)
     }
@@ -174,7 +174,7 @@ struct RequestImportEngineTests {
         let environment = makeImportEnvironment()
         let csv = header + "Budget,Example County,2025-01-06,Pending,W100,\nPayroll,Example County,2025-01-07,Denied,,\n"
         try importCSV(csv, environment)
-        let (_, _, again) = try plan(csv, environment)
+        let (_, _, again) = try makePlan(csv, environment)
         #expect(again.counts().add == 0)
         #expect(again.counts().skip + again.counts().update == 2)
     }
@@ -184,7 +184,7 @@ struct RequestImportEngineTests {
         let environment = makeImportEnvironment()
         try importCSV(header + "Budget,Example County,2025-01-06,Pending,W100,\nPayroll,Example County,2025-01-07,Pending,,\n", environment)
         // Retitled but same number: tier 2. Same title/agency/date, no number: tier 3.
-        let (_, _, plan) = try plan(header + "2025 budget docs,Example County,2025-01-06,Pending,W-100,\nPayroll,Example County,2025-01-07,Pending,,2025-01-20\n", environment)
+        let (_, _, plan) = try makePlan(header + "2025 budget docs,Example County,2025-01-06,Pending,W-100,\nPayroll,Example County,2025-01-07,Pending,,2025-01-20\n", environment)
         #expect(plan.counts().add == 0)
         #expect(plan.rows.allSatisfy { if case .add = $0.suggestion { false } else { true } })
     }
@@ -193,7 +193,7 @@ struct RequestImportEngineTests {
     func looksSimilar() throws {
         let environment = makeImportEnvironment()
         try importCSV(header + "Police overtime records,Example County,2025-01-06,Pending,,\n", environment)
-        let (_, _, plan) = try plan(header + "Police overtime record,Example County,2025-01-08,Pending,,\n", environment)
+        let (_, _, plan) = try makePlan(header + "Police overtime record,Example County,2025-01-08,Pending,,\n", environment)
         #expect(plan.counts().needsReview == 1)
         #expect(plan.counts(decisions: [0: .add]).add == 1)
     }
@@ -201,7 +201,7 @@ struct RequestImportEngineTests {
     @Test("A repeated row inside one sheet is imported once")
     func inFileRepeats() throws {
         let environment = makeImportEnvironment()
-        let (_, _, plan) = try plan(header + "Budget,Example County,2025-01-06,Pending,W100,\nBudget,Example County,2025-01-06,Pending,W100,\n", environment)
+        let (_, _, plan) = try makePlan(header + "Budget,Example County,2025-01-06,Pending,W100,\nBudget,Example County,2025-01-06,Pending,W100,\n", environment)
         #expect(plan.counts().add == 1)
         #expect(plan.counts().skip == 1)
     }
@@ -228,7 +228,7 @@ struct RequestImportEngineTests {
         try context.save()
 
         let csv = "Title,Agency,Confirmation #,Custodian,Notes\nBudget,Example County,W100,Someone Else,\n"
-        let (preview, options, plan) = try plan(csv, environment)
+        let (preview, options, plan) = try makePlan(csv, environment)
         guard case .merge = plan.rows[0].suggestion else {
             Issue.record("Expected a merge, got \(plan.rows[0].suggestion)")
             return
@@ -239,7 +239,7 @@ struct RequestImportEngineTests {
         #expect(batch.requestsUpdated + batch.skipped == 1)
 
         let csvWithText = "Title,Agency,Confirmation #,Request Text\nBudget,Example County,W100,All 2025 budget workpapers\n"
-        let (p2, o2, plan2) = try plan(csvWithText, environment)
+        let (p2, o2, plan2) = try makePlan(csvWithText, environment)
         let fill = environment.importEngine.applyRequests(plan: plan2, preview: p2, options: o2,
                                                            workspace: nil, sourceSummary: "text.csv", context: context)
         #expect(request.requestText == "All 2025 budget workpapers")

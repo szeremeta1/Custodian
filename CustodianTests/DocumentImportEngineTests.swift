@@ -169,7 +169,7 @@ struct DocumentImportEngineTests {
         #expect(batch.emailsAdded == 1)
         #expect(budget.attachmentList.map(\.fileName) == ["W123456 letter.txt"])
         #expect(budget.emailList.count == 1)
-        let inbox = try context.fetch(FetchDescriptor<Attachment>()).filter { $0.request == nil }
+        let inbox = try context.fetch(FetchDescriptor<Custodian.Attachment>()).filter { $0.request == nil }
         #expect(inbox.map(\.fileName) == ["mystery.txt"])
         #expect(inbox.first?.needsReview == true)
         #expect(budget.attachmentList.first?.sha256.count == 64)
@@ -182,7 +182,7 @@ struct DocumentImportEngineTests {
         undoManager.undo()
         for _ in 0..<50 where batch.state != .reverted { try await Task.sleep(for: .milliseconds(20)) }
         #expect(batch.state == .reverted)
-        #expect(try context.fetchCount(FetchDescriptor<Attachment>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Custodian.Attachment>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<EmailMessage>()) == 0)
         #expect(budget.eventList.allSatisfy { $0.importBatchID == nil })
     }
@@ -243,7 +243,7 @@ struct DocumentImportEngineTests {
         await environment.importEngine.resume(batch, progress: DocumentImportProgress(), context: context)
         #expect(batch.state == .completed)
         #expect(batch.resumeData == nil)
-        let filed = try context.fetch(FetchDescriptor<Attachment>())
+        let filed = try context.fetch(FetchDescriptor<Custodian.Attachment>())
         #expect(filed.count == 6)
         #expect(Set(filed.map(\.sha256)).count == 6)
         #expect(environment.importEngine.interruptedImports(context: context).isEmpty)
@@ -260,7 +260,7 @@ struct DocumentImportEngineTests {
         let (plan, progress) = try await scan([folder.url], environment)
         await environment.importEngine.importDocuments(plan: plan, decisions: .init(), options: .init(readScans: false),
                                                        progress: progress, context: context)
-        let tray = try context.fetch(FetchDescriptor<Attachment>()).filter(\.needsReview)
+        let tray = try context.fetch(FetchDescriptor<Custodian.Attachment>()).filter(\.needsReview)
         #expect(tray.count == 2)
         for attachment in tray { await environment.importEngine.file(attachment, on: request, context: context) }
         #expect(request.emailList.map(\.subject) == ["Hello"])
