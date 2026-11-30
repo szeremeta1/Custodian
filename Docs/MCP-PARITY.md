@@ -1,0 +1,151 @@
+# Assistant parity
+
+Custodian promises that anything you can do in the app, an assistant connected through MCP can do too, except for a few things that are deliberately yours alone. This page is that promise written out. It is generated from `AssistantParity.swift` by `Scripts/mcp-parity-doc.py`, and a test (`AssistantParityTests`) fails the build when a new button, menu item, toggle or workflow step appears in the app without a matching tool or a reason here.
+
+## App actions and their tools
+
+| Where | What | Assistant tools |
+|---|---|---|
+| File menu | New request | `create_request` |
+| Request editor | Commercial use and expedited processing | `create_request`, `update_request` |
+| Request inspector | Edit title, text, agency, law, venue, custodian, confirmation number, register number, dates, tags | `update_request` |
+| Request inspector | Agency received date, filed date correction, last reply | `update_request` |
+| Request inspector | Set or clear a manual deadline | `update_request` |
+| Request inspector | Stop and restart the statutory clock | `pause_clock`, `resume_clock` |
+| Request inspector | Record an interim reply | `record_reply` |
+| Request menu | Mark submitted | `set_status` |
+| Request menu | Record the agency's response | `record_response` |
+| Request menu | Record an extension | `grant_extension` |
+| Request menu | Add a fee | `add_fee`, `mark_fee_paid` |
+| Request menu | Start an appeal | `add_appeal` |
+| Request menu | Generate a letter | `generate_letter`, `list_templates` |
+| Request menu | Draft a follow-up | `generate_letter` |
+| Request menu | Email the custodian | Not offered. Custodian never sends anything: the user sends email from their own mail app. Assistants can draft the text with generate_letter. |
+| Request menu | Duplicate | `duplicate_request`, `create_template` |
+| Request menu | Archive and unarchive | `archive_request` |
+| Request list | Set status of selected requests | `set_status` |
+| Request list | Move to a workspace | `move_to_workspace` |
+| Request detail | Delete a request | Not offered. Deleting a request removes its history and files for good; assistants archive (archive_request) instead. |
+| Request detail | Delete a note, fee, email, exemption or timeline entry | `remove_note`, `remove_fee`, `remove_email`, `remove_exemption`, `remove_timeline_event` |
+| Request detail | Add a note, milestone or exemption | `add_note`, `add_milestone`, `add_exemption`, `update_exemption` |
+| Request detail | Follow-up date | `set_follow_up` |
+| Request detail | Appeals: withdraw, delete, record a decision | `update_appeal`, `remove_appeal` |
+| Request detail | Open an email's original | Not offered. Opens a file in another app on the user's screen; assistants read its text with get_attachment. |
+| Request detail | Attach files and emails | `attach_file`, `file_correspondence`, `begin_upload`, `upload_chunk`, `finish_upload` |
+| Attachments | Remove an attachment | `remove_attachment` |
+| Attachments | Re-run text recognition | `rerun_text_recognition` |
+| Attachments | Open, Quick Look, Show in Finder | Not offered. Shows a file on the user's screen; assistants read documents with get_attachment. |
+| Documents | File, confirm or move to the Inbox | `file_document`, `move_attachment`, `list_documents` |
+| Documents | New request from a document | `create_request`, `file_document` |
+| Documents | Unpack PDF portfolios | `unpack_portfolio` |
+| Documents | Go to a document's request | `get_request` |
+| Attachments | Rename a document | `rename_attachment` |
+| File menu | Import requests or documents | `plan_import`, `import_requests`, `bulk_attach` |
+| File menu | Import history: revert an import | Not offered. Reverting an import removes requests and documents in bulk; the user does it from Import History (an assistant's own import can be undone there or in Assistant Activity). |
+| File menu | Export requests | `export_requests` |
+| File menu | Apply a corrections file | Not offered. Applies a signed register-corrections file the user chooses on disk; assistants make the same corrections with update_request. |
+| Reports | Report as PDF | `get_dashboard`, `export_requests` |
+| Dashboard | Overdue and due requests | `get_dashboard`, `list_deadlines`, `search_requests` |
+| Search | Search everything | `search_requests` |
+| Agencies | New agency, federal agencies | `create_agency` |
+| Agencies | Edit an agency | `update_agency`, `get_agency`, `list_agencies` |
+| Agencies | Delete an agency | `remove_agency` |
+| Contacts | New, edit, delete contacts | `create_contact`, `update_contact`, `remove_contact`, `list_contacts` |
+| Workspaces | New and edit workspaces | `create_workspace`, `update_workspace`, `list_workspaces` |
+| Workspaces | Delete a workspace and its requests | Not offered. Deletes every request in it for good; only the user can. |
+| Templates | Templates: new, edit, duplicate, delete | `create_template`, `update_template`, `remove_template`, `list_templates` |
+| Forms | Blank forms: add, delete | `add_form`, `remove_form`, `list_forms` |
+| Settings → General, Requester, Notifications, Documents | Everyday settings | `get_settings`, `update_settings` |
+| Settings → Statuses | Add, edit, delete statuses | `list_statuses`, `create_status`, `update_status`, `remove_status` |
+| Settings → Register | Register file and sync | `update_settings` (Choosing the register file or hub folder grants the sandbox access to it, which only a person can give. Assistants can turn automatic sync on or off (update_settings register_auto_sync).) |
+| Settings → Notifications | Reschedule notifications | `update_settings` (Maintenance with no data in it; every assistant change already reschedules reminders.) |
+| Settings → Storage & Sync | iCloud sync | Not offered. Where the library is stored and synced is the user's decision. |
+| Settings → Storage & Sync | Back up and restore | Not offered. Backups are written where the user chooses, and restoring replaces the whole library. |
+| Settings → Security | App lock | Not offered. Security settings are the user's alone. |
+| Settings → Assistants | Assistant access | Not offered. Assistants can never change their own access. |
+| Custodian menu | Updates | Not offered. Installing software is the user's decision. |
+| Help menu | Setup Assistant | `update_settings`, `import_requests`, `bulk_attach`, `create_workspace` |
+| App | Quit, and the launch prompt to finish an interrupted import | Not offered. Controls the app itself. |
+
+## Every tool
+
+Read tools work in any access mode. Write tools need write access, are logged in Assistant Activity and can be undone with `undo_change` (or Undo in the app) unless noted. Transfer tools move a large file in pieces for a later write; they need write access but change nothing by themselves.
+
+| Tool | Kind | What it does |
+|---|---|---|
+| `create_agency` | write | Add an agency |
+| `update_agency` | write | Edit an agency |
+| `remove_agency` | write | Remove an agency |
+| `create_contact` | write | Add a contact |
+| `update_contact` | write | Edit a contact |
+| `remove_contact` | write | Remove a contact |
+| `create_workspace` | write | Add a workspace |
+| `update_workspace` | write | Edit a workspace |
+| `list_statuses` | read | List statuses |
+| `create_status` | write | Add a status |
+| `update_status` | write | Edit a status |
+| `remove_status` | write | Remove a status |
+| `list_templates` | read | List letter templates |
+| `create_template` | write | Add a letter template |
+| `update_template` | write | Edit a letter template |
+| `remove_template` | write | Remove a letter template |
+| `generate_letter` | read | Generate a letter |
+| `list_forms` | read | List blank forms |
+| `add_form` | write | Add a blank form |
+| `remove_form` | write | Remove a blank form |
+| `list_documents` | read | List documents to review |
+| `file_document` | write | File a document |
+| `rerun_text_recognition` | write | Re-run text recognition |
+| `unpack_portfolio` | write | Unpack a PDF portfolio |
+| `export_requests` | read | Export requests |
+| `remove_attachment` | write | Remove a document |
+| `remove_email` | write | Remove an email |
+| `remove_note` | write | Remove a note |
+| `remove_fee` | write | Remove a fee entry |
+| `remove_timeline_event` | write | Remove a timeline entry |
+| `rename_attachment` | write | Rename a document |
+| `move_attachment` | write | Move a document to another request |
+| `record_reply` | write | Record an interim reply |
+| `pause_clock` | write | Stop the statutory clock |
+| `resume_clock` | write | Restart the statutory clock |
+| `add_appeal` | write | Start an appeal |
+| `update_appeal` | write | Update an appeal |
+| `remove_appeal` | write | Remove an appeal |
+| `add_exemption` | write | Record a claimed exemption |
+| `update_exemption` | write | Record an exemption's outcome |
+| `remove_exemption` | write | Remove a claimed exemption |
+| `duplicate_request` | write | Duplicate a request |
+| `get_settings` | read | Get settings |
+| `update_settings` | write | Change settings |
+| `list_workspaces` | read | List workspaces |
+| `search_requests` | read | Search requests |
+| `get_request` | read | Get a request |
+| `get_dashboard` | read | Get the dashboard |
+| `list_deadlines` | read | List deadlines |
+| `list_agencies` | read | List agencies |
+| `get_agency` | read | Get an agency |
+| `list_contacts` | read | List contacts |
+| `get_attachment` | read | Read a document |
+| `find_duplicates` | read | Find duplicate requests |
+| `plan_import` | read | Plan an import |
+| `create_request` | write | Create a request |
+| `update_request` | write | Update a request |
+| `set_status` | write | Set a request's status |
+| `record_response` | write | Record an agency response |
+| `add_milestone` | write | Add a timeline milestone |
+| `add_fee` | write | Add a fee |
+| `mark_fee_paid` | write | Record a fee as paid |
+| `grant_extension` | write | Record an extension |
+| `set_follow_up` | write | Set a follow-up date |
+| `add_note` | write | Add a note |
+| `attach_file` | write | Attach a file |
+| `file_correspondence` | write | File an email |
+| `move_to_workspace` | write | Move to a workspace |
+| `archive_request` | write | Archive a request |
+| `import_requests` | write | Import requests |
+| `bulk_attach` | write | Import documents |
+| `begin_upload` | transfer | Start an upload |
+| `upload_chunk` | transfer | Send part of an upload |
+| `finish_upload` | transfer | Finish an upload |
+| `cancel_upload` | transfer | Cancel an upload |
+| `undo_change` | write | Undo an earlier assistant change |
