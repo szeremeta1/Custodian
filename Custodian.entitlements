@@ -19,6 +19,14 @@
 		<string>/Library/Containers/aszeremeta.Custodian/Data/Library/Application Support/</string>
 		<string>/Library/Containers/aszeremeta.Custodian/Data/Library/Preferences/</string>
 	</array>
+	<!-- Lets the sandboxed app publish the local port the custodian-mcp
+	     helper (AI assistants) talks to: a sandboxed app may only publish
+	     ports named after one of its App Groups. Team-prefixed, so it needs
+	     no provisioning profile under Developer ID. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(TeamIdentifierPrefix)aszeremeta.CustodianApp</string>
+	</array>
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spks</string>
