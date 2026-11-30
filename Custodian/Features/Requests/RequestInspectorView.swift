@@ -171,6 +171,20 @@ struct RequestInspectorView: View {
                         }
                     }
 
+                    if !law.officialResources.isEmpty {
+                        DisclosureGroup("Official links") {
+                            ForEach(law.officialResources) { resource in
+                                Link(destination: resource.url) {
+                                    Label(resource.title, systemImage: resource.kind.systemImage)
+                                }
+                                .font(.caption)
+                                .help(resource.summary.isEmpty
+                                      ? "\(resource.kind.displayName): \(resource.url.absoluteString)"
+                                      : resource.summary)
+                            }
+                        }
+                    }
+
                     let holidays = environment.deadlineEngine.upcomingHolidays(lawID: request.lawID)
                     if !holidays.isEmpty {
                         DisclosureGroup("Upcoming holidays") {
