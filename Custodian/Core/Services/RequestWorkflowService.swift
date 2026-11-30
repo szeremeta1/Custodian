@@ -297,6 +297,39 @@ final class RequestWorkflowService {
         rescheduleNotifications(context: context)
     }
 
+    /// Records that the agency stopped the response clock (FOIA tolling)
+    /// on `tolledOn` and that it restarted on `resumedOn`, when the agency
+    /// received the requester's answer. The days left when the clock
+    /// stopped run again from the restart, and the result becomes the
+    /// deadline override so it outranks the statutory and extension dates.
+    /// Returns the new due date, or nil when the request has no deadline.
+    @discardableResult
+    func recordTolling(
+        _ request: RecordsRequest,
+        rule: TollingRule,
+        tolledOn: Date,
+        resumedOn: Date,
+        note: String = "",
+        context: ModelContext
+    ) -> Date? {
+        guard let due = request.effectiveDueDate else { return nil }
+        let newDue = deadlineEngine.tolledDueDate(
+            dueDate: due, tolledOn: tolledOn, resumedOn: resumedOn, lawID: request.lawID
+        )
+        let stopped = deadlineEngine.tolledBusinessDays(
+            tolledOn: tolledOn, resumedOn: resumedOn, lawID: request.lawID
+        )
+        request.overrideDueAt = newDue
+        request.updatedAt = .now
+
+        var detail = "\(rule.name) (\(rule.citation)). Clock stopped \(Formatters.date.string(from: tolledOn)), restarted \(Formatters.date.string(from: resumedOn)): \(stopped) business day\(stopped == 1 ? "" : "s") tolled. New response date: \(Formatters.date.string(from: newDue))."
+        if !note.isEmpty { detail += " " + note }
+        appendEvent(.custom, to: request, title: "Clock Tolled", detail: detail, occurredAt: resumedOn)
+        save(context, undoName: "Record Tolling")
+        rescheduleNotifications(context: context)
+        return newDue
+    }
+
     /// Manual deadline override (or nil to clear it). Pass
     /// `logEvent: false` for live date-picker adjustments so scrubbing a
     /// date doesn't flood the timeline; the initial set logs once.

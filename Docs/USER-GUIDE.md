@@ -216,7 +216,10 @@ the archive date in an Archived column that Import reads back.
    storage, 14 for commercial requests) and the date the custodian's notice
    arrived; notice after the original seven-day window is flagged as
    deemed-denial evidence. FOIA offers the 10-working-day unusual
-   circumstances extension.
+   circumstances extension. **Record Tolling…** (FOIA only) records that
+   the agency stopped the clock to ask you for information or to settle
+   fees: the working days left when it stopped run again from the day the
+   agency received your answer.
 5. **Record Response…** with an outcome: records provided, partial
    response (keeps the request open), no responsive records, or denied.
 6. **Add Fee…** records estimates, charges, payments, refunds and waivers.

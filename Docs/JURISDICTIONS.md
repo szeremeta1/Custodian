@@ -146,10 +146,11 @@ What each requirement drives:
 | `appealOptions` | The Appeal sheet's venues; `filingWindow` feeds `DeadlineEngine.appealFilingDeadline` (nil = no fixed window) |
 | `appealGuidance`, `practiceNotes` | Guidance on denial and pointers in the request editor |
 | `extensionTiers` | The Grant Extension sheet's reasons; `requiresNoticeWithinOriginalWindow` drives the sheet's late-notice warning (note that `RecordsRequest.extensionNoticeWasLate`, which flags the timeline and inspector, applies to every tier) |
+| `tollingRules` | The Record Tolling sheet's grounds (FOIA: request for information, fee clarification); empty hides the action |
 | `exemptionCatalog` | The Exemptions Cited menu and the dashboard's win rates (free-form codes still work without it) |
 | `validate(_:)` | The request editor's linter. Takes a plain `RequestDraft`; never touches SwiftData |
 
-`extensionTiers` and `exemptionCatalog` have empty defaults, so a provider
+`extensionTiers`, `tollingRules` and `exemptionCatalog` have empty defaults, so a provider
 can start without them.
 
 Calendar-day windows (`.calendarDays`) apply the last-day rule: a window
