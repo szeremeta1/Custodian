@@ -61,11 +61,13 @@ struct AssistantActivityEntry: Codable, Identifiable, Equatable {
     var before: RequestSnapshot?
     var after: RequestSnapshot?
     var createdRequest = false
+    /// For an import: its batch, which Undo reverts as a whole.
+    var importBatchID: UUID?
     var undoneAt: Date?
 
     /// Whether Undo applies: a change that went through, not undone yet.
     var isUndoable: Bool {
-        isWrite && outcome == .succeeded && undoneAt == nil && after != nil
+        isWrite && outcome == .succeeded && undoneAt == nil && (after != nil || importBatchID != nil)
     }
 }
 

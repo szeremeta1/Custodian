@@ -3,6 +3,52 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
+## 1.3 (build 8) — 2026-11-30
+
+A Setup Assistant for new libraries, and importing from anywhere.
+
+**This release changes stored data. Back up first (Settings → Storage &
+Sync → Back Up Now…).** The upgrade is automatic and only adds fields.
+
+### Added
+
+- **Setup Assistant.** Seven short, skippable steps on first launch: about
+  you, storage and sync, workspaces, bringing in what you have, deadlines
+  and reminders, and a summary of anything worth a look. It resumes after
+  a quit, says where each choice lives in Settings, and reopens from
+  Help → Setup Assistant… or the empty request list.
+- **Sample data.** Explore with Sample Data adds seven invented requests as
+  one import; Remove Sample Data in the sidebar takes them out again.
+- **File → Import…** (⇧⌘I) for everything, also from toolbar buttons,
+  drops on the window or Dock icon, Open With in the Finder, and a
+  Shortcuts action, **Import into Custodian**.
+- **Requests from spreadsheets:** CSV, TSV, Excel (.xlsx), JSON and pasted
+  tables. Many more heading spellings, a live preview of the first rows,
+  remembered column choices, a table that maps your status wording,
+  agency names matched across spellings ("Twp." and "Township", "NJDOT"),
+  due dates computed unless the sheet gives one, and a dry run that shows
+  what will be added, updated, skipped or needs you before anything is
+  written. Rows that only look like an existing request are never guessed.
+- **Documents and email in bulk:** files, folders, zip archives and saved
+  mail (.eml, .emlx) with their attachments. Each is filed on the request
+  it belongs to by folder name, confirmation number, email thread or
+  agency, with the reason shown; weaker matches are flagged Needs Review
+  and the rest wait in the Inbox. Optional text recognition for scans,
+  suggested status, fee and response changes you tick to apply, duplicate
+  files skipped, original names kept. Big imports run in the background,
+  can be stopped, and carry on after a quit.
+- **Documents → Show:** Needs Review, Inbox and Imported Today, and a
+  Document Type filter. Right-click to confirm, refile, start a new
+  request from a document, or move it to the Inbox.
+- **File → Import History.** Every import, what it brought in, and Revert,
+  which also restores fields an import filled on existing requests. Undo
+  works right after any import too.
+
+### Changed
+
+- File → Import Requests from CSV… is now File → Import…, and the import
+  screen is new.
+
 ## 1.2 (build 7) — 2026-11-30
 
 AI assistants can now use Custodian.

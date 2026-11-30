@@ -1,12 +1,12 @@
 # Custodian User Guide
 
 How to use each part of Custodian, from a first request to an appeal.
-Screen names and menu items match the app as of version 1.1. The images
+Screen names and menu items match the app as of version 1.3. The images
 come from the built-in demo library, so every agency and record in them is
 invented.
 
 - [The window](#the-window)
-- [First launch](#first-launch)
+- [Setting up Custodian](#setting-up-custodian)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Dashboard](#dashboard)
 - [Requests](#requests)
@@ -18,7 +18,8 @@ invented.
 - [Workspaces](#workspaces)
 - [Agencies and contacts](#agencies-and-contacts)
 - [Generator, templates and forms](#generator-templates-and-forms)
-- [Import and export](#import-and-export)
+- [Importing requests and documents](#importing-requests-and-documents)
+- [Export](#export)
 - [Settings](#settings)
 - [Apple Intelligence](#apple-intelligence)
 
@@ -36,9 +37,46 @@ Custodian has one main window in three columns, like Mail:
 
 Custodian reopens to the sidebar section and request you were last on.
 
-## First launch
+## Setting up Custodian
 
-On first launch Custodian sets up:
+![The Setup Assistant's first step](Screenshots/setup-welcome.png)
+
+The first time Custodian opens on an empty library, the Setup Assistant
+walks through seven short steps. Every step can be skipped, every choice
+can be changed later, and each step says where its setting lives
+afterwards. Quit halfway and it picks up at the same step next time.
+Open it again any time from **Help → Setup Assistant…** or from the
+empty request list.
+
+1. **Welcome.** What Custodian does, in three lines. **Get Started** goes
+   through the steps; **Explore with Sample Data** loads a few invented
+   requests instead (see below).
+2. **About You.** Your name and email for the letters Custodian drafts,
+   and the law you usually file under. (Settings → General.)
+3. **Storage and Sync.** Whether documents you add are copied into
+   Custodian or linked where they are, and iCloud sync. Decide this before
+   bringing anything in. (Settings → Storage & Sync.)
+4. **Workspaces.** Rename the ones you have, or tick Personal, Work or
+   Research to add them.
+5. **Bring In What You Have.** The same choices as File → Import… (see
+   [Importing requests and documents](#importing-requests-and-documents)),
+   with a running count of what's in the library so far.
+6. **Deadlines and Reminders.** Turn reminders on and choose how many
+   business days ahead to warn. A worked example shows when a request
+   filed today is due under your usual law, in business and calendar days.
+   (Settings → Deadlines.)
+7. **Done.** What's in the library, and anything worth a look first:
+   documents that need a request confirmed and requests already past due.
+
+![Bring In What You Have](Screenshots/setup-bringin.png)
+
+**Sample data.** Explore with Sample Data adds seven invented requests in
+a "Sample Library" workspace, as one import. A banner at the foot of the
+sidebar says sample data is showing; **Remove Sample Data** there (or
+Revert in Import History) takes it all out again, and nothing you added
+yourself is touched.
+
+Custodian also sets up, on any first launch:
 
 - the fifteen built-in statuses (Draft through Litigation),
 - ten built-in templates: the standard OPRA request, the commercial-use and
@@ -47,9 +85,6 @@ On first launch Custodian sets up:
   FOIA request, FOIA administrative appeal, FOIA fee-waiver request and
   Still-Interested response,
 - a starter workspace, **Municipal Requests**.
-
-Then open **Settings → General** and enter your name, address, email and
-phone. Generated letters fill them in.
 
 ## Keyboard shortcuts
 
@@ -60,7 +95,9 @@ and the standard SwiftUI command groups it installs).
 | --- | --- | --- |
 | ⌘N | New Request | File |
 | ⇧⌘N | New Workspace | File |
-| ⇧⌘I | Import Requests from CSV… | File |
+| ⇧⌘I | Import… | File |
+| — | Import History | File |
+| — | Setup Assistant… | Help |
 | ⇧⌘E | Export Requests… | File |
 | ⌘K | Search Everything… (command palette) | Edit |
 | ⌘1 | Dashboard | Go |
@@ -236,7 +273,9 @@ Every document filed on any request, as Quick Look thumbnails. Filter by
 workspace and kind (PDF, image, audio, video, archive, text, other), sort,
 or filter by name. Press Space to preview. Right-click to open, show in
 Finder, re-run text recognition, go to the owning request, or remove the
-file from Custodian. Emails stay in their request's Correspondence.
+file from Custodian. Emails stay in their request's Correspondence, except
+imported mail not yet filed on a request, which waits in the Inbox. See
+[The review tray](#the-review-tray).
 
 Text in PDFs is read from their text layer; scans and images go through
 on-device text recognition (Vision). Either way the text feeds search.
@@ -297,16 +336,124 @@ and can be duplicated; your own templates are edited in place, with
 `{{TOKEN}}` placeholders that the Generator fills (the editor lists them). **Forms** stores municipalities'
 official request forms as files, so each is added once.
 
-## Import and export
+## Importing requests and documents
 
-**Import Requests from CSV…** (⇧⌘I) reads a spreadsheet saved as CSV (or a
-JSON file). Custodian guesses the columns (title, agency, filed date, due
-date, status, confirmation number, notes and more; or asks Apple
-Intelligence to), lets you change any of them, and tells you how many
-requests are new before anything is written. Importing the same file again
-is safe: a row is skipped when its confirmation number (at the same agency)
-or its title, agency and filed date is already in Custodian, and the result
-says how many were skipped. From Excel, save the sheet as CSV first.
+Bring in requests you already track and the letters, records and email
+that came back. Start an import from:
+
+- **File → Import…** (⇧⌘I), or the Import button in the request list
+  and Documents toolbars;
+- dropping files or folders on the window or on Custodian's Dock icon;
+- **Open With → Custodian** in the Finder;
+- the Shortcuts action **Import into Custodian**, which imports without
+  asking anything (as if you accepted every suggestion) and leaves
+  anything it can't place in the Inbox.
+
+![Choosing what to import](Screenshots/import-choose.png)
+
+Nothing is written until the last button. Every import is one step you
+can undo with Edit → Undo, and one entry in **File → Import History**,
+where **Revert** takes it back later: what it added is removed, and fields
+it filled in on existing requests go back to how they were.
+
+### Requests from a spreadsheet
+
+Custodian reads CSV and TSV, Excel (.xlsx), JSON, and tables pasted from
+Numbers, Excel or Google Sheets. From Numbers, choose File → Export To →
+CSV.
+
+1. **Columns.** Custodian recognises the usual headings, in many
+   spellings ("Sent to", "Date sent", "Tracking #", "Case No.") and shows
+   the first rows as they'll be stored. Change any column, or let Apple
+   Intelligence suggest them. Your choices are remembered for the next
+   sheet with the same headings.
+
+   ![Columns](Screenshots/import-columns.png)
+
+2. **Values.** The workspace the requests go into; a table of each status
+   wording in the sheet ("awaiting response", "closed – records received")
+   and the Custodian status it becomes; and each agency name, matched to
+   an agency you already have where it's the same one under another
+   spelling ("Twp. of Example" and "Township of Example", "NJDOT" and "NJ
+   Department of Transportation"). Close but uncertain matches are marked
+   **Similar** and kept as new agencies until you say otherwise.
+
+   ![Values](Screenshots/import-values.png)
+
+3. **Review.** How many requests will be added, updated, skipped, and
+   need you to decide. A row is the same request when it has the same
+   unique ID, the same confirmation number at the same agency, or the same
+   title, agency and filed date; Custodian then only fills in fields that
+   are empty, and skips the row if there's nothing to fill. A row that only
+   **looks similar** (same agency, a title at least 75% alike, filed
+   within a week) is never guessed: choose Add, Skip or Update for it.
+   Rows repeated within the sheet are skipped.
+
+   ![Review](Screenshots/import-review.png)
+
+Due dates are worked out from the filed date and the law, the same way as
+for a request you add by hand. If the sheet gives a due date, Custodian
+keeps it as given.
+
+### Documents and email
+
+Choose files, folders or zip archives, or saved mail (.eml from any mail
+app, .emlx from Apple Mail). Attachments inside an email are imported too.
+Outlook's .msg format isn't read; save those messages as .eml first.
+Custodian reads every file, without changing it, and decides which request
+each belongs to, strongest evidence first:
+
+1. a folder named for the request's confirmation number or title, or for
+   an agency with only one request;
+2. the request's confirmation, case or tracking number in the file name,
+   the email subject, or the text;
+3. an email that replies to one already filed on a request;
+4. the agency's name in the text, with a date while the request was open.
+
+![Documents to file](Screenshots/import-documents.png)
+
+Strong evidence files the document. Weaker evidence files it but marks it
+**Needs Review**. With no good match it goes to the **Inbox**. Each row says
+why. Change any row's request, send it to the Inbox, or skip it.
+Custodian also says what each document looks like (an acknowledgment, a
+fee letter or invoice, a denial, records), and may suggest a change to its
+request, such as moving it to Acknowledged or recording a $12.50 fee. A
+suggestion is applied only when you tick it.
+
+Options on the same screen:
+
+- **Read scanned pages and photos.** Recognises text in scans and images on this Mac,
+  so they can be matched too. Slower; on by default.
+- **Copy into Custodian** or **Link where they are**, as in Settings.
+  Files that came out of a zip or an email are always copied.
+
+The same file is never imported twice: a file whose contents are already
+in Custodian is listed as a duplicate and skipped. Files keep their
+original names. A file that can't be read is listed with the reason, and
+the rest go ahead.
+
+Large folders import in the background with a progress bar and a Stop
+button. Stopping keeps what's already filed. If Custodian quits
+mid-import, it offers to carry on next time, and picks up where it left
+off.
+
+![Finished](Screenshots/import-filed.png)
+
+### The review tray
+
+In **Documents**, the **Show** menu picks All, **Needs Review**, **Inbox**
+or **Imported Today**. Right-click a document to **Confirm Request**, **File on Another Request…**, **New Request from
+Document**, or **Move to Inbox**. An email filed from the Inbox joins its
+request's Correspondence.
+
+![Needs Review](Screenshots/documents-needs-review.png)
+
+![Import History](Screenshots/import-history.png)
+
+Imported text is treated as data, never as instructions. Custodian only
+reads the files you choose, and nothing leaves your Mac.
+
+## Export
 
 **Export Requests…** (⇧⌘E) writes CSV, Excel-flavored CSV, JSON or Markdown
 for all workspaces or one, optionally open requests only. A CSV you export

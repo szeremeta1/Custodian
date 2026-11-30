@@ -113,6 +113,7 @@ Reading:
 | `list_contacts` | Contacts, optionally at one agency. |
 | `get_attachment` | A document's extracted text, or an email's body, a page at a time. |
 | `find_duplicates` | Whether a request, or one about to be filed, looks like one already there. |
+| `plan_import` | The dry run for an import: what each spreadsheet row or file would do, and why. Writes nothing. |
 
 Changing (Read and Make Changes, or with your approval):
 
@@ -131,9 +132,14 @@ Changing (Read and Make Changes, or with your approval):
 | `file_correspondence` | File an email (.eml file or raw message). |
 | `move_to_workspace` | Move a request between workspaces. |
 | `archive_request` | Archive or unarchive. |
+| `import_requests` | Import a spreadsheet of requests, as File → Import… does. |
+| `bulk_attach` | Import documents and email, each filed on the request it belongs to; anything uncertain is marked Needs Review or left in the Inbox for you. |
 | `undo_change` | Take back one of the assistant's own changes. |
 
-There is no delete tool.
+There is no delete tool. The three import tools match against your whole
+library, so they need access to every workspace. An import shows in File →
+Import History like your own, and you take it back with Undo in Assistant
+Activity or Revert in Import History; an assistant can't revert one itself.
 
 Each request is also offered as a resource, `custodian://request/{id}`, and
 there are two ready-made prompts: **Weekly records review** and **Draft
