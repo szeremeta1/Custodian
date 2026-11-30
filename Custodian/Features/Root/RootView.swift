@@ -198,7 +198,7 @@ private struct ContentColumnView: View {
         case .search:
             SearchFiltersColumnView()
         case .reports:
-            ReportKindListView()
+            ReportListView()
         }
     }
 }

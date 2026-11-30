@@ -26,6 +26,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
     let settings: AppSettings
     let importEngine: ImportEngine
     let generator: RequestGeneratorService
+    let reporting: ReportingService
     /// The moment "now" is; fixed in tests.
     var now: () -> Date = { .now }
 
@@ -46,6 +47,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         settings = environment.settings
         importEngine = environment.importEngine
         generator = environment.generator
+        reporting = environment.reporting
         uploads = AssistantUploadStore()
     }
 
@@ -81,6 +83,9 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "list_forms": return listForms()
         case "list_documents": return try listDocuments(arguments, scope)
         case "export_requests": return try exportRequests(arguments, scope)
+        case "list_reports": return listReports()
+        case "run_report": return try runReport(arguments, scope)
+        case "get_statistics": return try getStatistics(arguments, scope)
         default: throw AssistantToolError.notFound("No read tool named \(name).")
         }
     }
@@ -106,6 +111,8 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "import_requests": return try prepareImportRequests(arguments, scope)
         case "bulk_attach": return try prepareBulkAttach(arguments, scope)
         case "update_settings": return try prepareUpdateSettings(arguments, scope)
+        case "save_report": return try prepareSaveReport(arguments, scope)
+        case "remove_report": return try prepareRemoveReport(arguments, scope)
         case "remove_attachment": return try prepareRemoveAttachment(arguments, scope)
         case "remove_email": return try prepareRemoveEmail(arguments, scope)
         case "remove_note": return try prepareRemoveNote(arguments, scope)
@@ -280,10 +287,15 @@ struct AssistantScope {
 
 extension CustodianAssistantToolbox {
     func settingValue(_ name: String) -> String? {
-        AssistantSettingField.field(named: name)?.read(settings)
+        if name == AssistantToolCatalog.savedReportsSetting { return settings.savedReportsJSON }
+        return AssistantSettingField.field(named: name)?.read(settings)
     }
 
     func restoreSetting(_ name: String, to value: String) throws {
+        if name == AssistantToolCatalog.savedReportsSetting {
+            settings.savedReportsJSON = value
+            return
+        }
         guard let field = AssistantSettingField.field(named: name) else {
             throw AssistantToolError.notFound("No setting named \(name).")
         }

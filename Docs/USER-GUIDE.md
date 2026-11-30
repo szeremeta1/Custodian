@@ -361,12 +361,50 @@ fees" and "records received".
 
 ## Reports
 
-**Reports** turns the library into documents you can read, print and
-share: summaries of your requests, how each agency has responded, fees,
-and activity over time. Every report uses the same figures as the
-dashboard (archived requests left out), can be narrowed to a workspace,
-and exports for use elsewhere. This section is being redesigned; the
-screen itself is the guide to its current reports and formats.
+The Reports section lists **Statistics** first, then **My Reports** (the
+reports you've saved), then the library, grouped: Overview, Deadlines &
+Compliance, Agencies, Outcomes, Fees, Appeals & Exemptions, Activity &
+Workload, and Chronologies & Evidence. Type in the search field above
+the list to find a report by name or description.
+
+**Statistics** shows the headline figures (open, overdue, due this week,
+deadlines kept, median days to first response and to completion,
+records released, appeals won, fees paid, documents) and charts of
+requests filed and resolved by month, the backlog, outcomes, deadline
+results overall and by law, time to first response, overdue aging, an
+agency scorecard, fees by month, exemptions claimed and how requests
+were sent. Pick a workspace, a law and a period in the toolbar. Click a
+figure or a chart's arrow to open the report behind it.
+
+**A report** shows its chart (for grouped reports), its table and its
+totals. Click a column header to sort. Double-click a row to open the
+request, or, for a group, to see the requests in it. **Notes** under the
+table say exactly how the figures are counted. The toolbar picks the
+workspace and period, **Export** saves CSV, CSV for Excel or PDF or
+prints, and **Edit Report** opens the builder:
+
+- **Kind:** a list of requests (one row each), a grouped summary (one
+  row per agency, law, status, outcome, month, county, tag, exemption
+  and more, with the figures you choose), or a chronology (every dated
+  milestone, letter, fee and appeal step, oldest first, ready for a
+  complaint or an appeal).
+- **Columns or figures**, in the order you drag them.
+- **Order:** sort by any column, and show only the top 5 to 100.
+- **Which requests:** filed, open, resolved or drafts; a period by
+  filed, resolved, due or created date (or custom dates); workspaces,
+  laws, agencies, statuses, outcomes and tags; only overdue, missed
+  deadlines, follow-ups due, with fees or appealed; and archived
+  requests, which are otherwise left out.
+
+Changes apply at once. **Save as My Report…** keeps a library report
+with your changes; a saved report has **Save Changes**, **Save As New
+Report…** and **Revert to Saved**. **New Report** (+) starts one from
+scratch. Right-click a report to duplicate or delete it. Saved reports
+are kept with your settings and carried in backups.
+
+Overdue, on time and late are worked out by the same deadline rules as
+the Dashboard and the request badges, counting business days on each
+request's own holiday calendar.
 
 ## Workspaces
 

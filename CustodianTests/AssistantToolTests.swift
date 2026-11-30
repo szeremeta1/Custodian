@@ -650,3 +650,76 @@ struct AssistantChangeToolTests {
         #expect(try fixture.context.fetch(FetchDescriptor<RecordsRequest>()).count == 3)
     }
 }
+
+@Suite("Assistants: reports")
+@MainActor
+struct AssistantReportToolTests {
+    @Test("list_reports lists the library, saved reports and the vocabulary")
+    func listReports() async {
+        let fixture = AssistantFixture()
+        let result = await fixture.call("list_reports")
+        #expect(!result.isError)
+        #expect((result["reports"]?.arrayValue?.count ?? 0) == ReportLibrary.all.count)
+        #expect((result["measures"]?.arrayValue?.count ?? 0) == ReportMeasure.allCases.count)
+    }
+
+    @Test("run_report returns the same rows the app shows")
+    func runLibraryReport() async throws {
+        let fixture = AssistantFixture()
+        let result = await fixture.call("run_report", ["report": "builtin.overdue"])
+        #expect(!result.isError)
+        let appResult = fixture.environment.reporting.run(
+            try #require(ReportLibrary.report(id: "builtin.overdue")),
+            requests: try fixture.context.fetch(FetchDescriptor<RecordsRequest>()),
+            asOf: AssistantFixture.today
+        )
+        #expect(result["row_count"]?.numberValue == Double(appResult.rows.count))
+        #expect(result["matched_requests"]?.numberValue == 1)
+        let ids = result["rows"]?.arrayValue?.first?["request_ids"]?.arrayValue?.compactMap(\.stringValue)
+        #expect(ids == [fixture.overdue.uid.uuidString])
+    }
+
+    @Test("run_report builds a grouped report from arguments, and can return CSV")
+    func runCustomReport() async {
+        let fixture = AssistantFixture()
+        let grouped = await fixture.call("run_report", ["layout": "grouped", "group_by": "agency", "measures": ["requests", "overdue"], "state": "filed"])
+        #expect(!grouped.isError)
+        #expect(grouped["rows"]?.arrayValue?.count == 2)
+        let csv = await fixture.call("run_report", ["report": "builtin.register", "format": "csv"])
+        #expect(csv["csv"]?.stringValue?.contains("Council meeting minutes") == true)
+        let bad = await fixture.call("run_report", ["layout": "grouped", "measures": ["no-such-figure"]])
+        #expect(bad.isError)
+    }
+
+    @Test("get_statistics matches the Dashboard's overdue count")
+    func statistics() async {
+        let fixture = AssistantFixture()
+        let stats = await fixture.call("get_statistics")
+        let dashboard = await fixture.call("get_dashboard")
+        #expect(stats["overdue"]?.numberValue == dashboard["overdue_count"]?.numberValue)
+        #expect(stats["requests"]?.numberValue == 3)
+    }
+
+    @Test("save_report and remove_report change My Reports, and Undo puts them back")
+    func saveAndRemove() async throws {
+        let fixture = AssistantFixture()
+        let reporting = fixture.environment.reporting
+        let saved = await fixture.call("save_report", ["report": "builtin.overdue", "name": "Late Ones", "limit": 5])
+        #expect(!saved.isError)
+        let id = try #require(saved["report"]?.stringValue)
+        #expect(!id.hasPrefix(ReportDefinition.builtInPrefix))
+        #expect(reporting.savedReports.map(\.name) == ["Late Ones"])
+        #expect(reporting.savedReports.first?.limit == 5)
+
+        let removed = await fixture.call("remove_report", ["report": .string(id)])
+        #expect(!removed.isError)
+        #expect(reporting.savedReports.isEmpty)
+
+        let activity = try #require(removed["activity_id"]?.stringValue.flatMap(UUID.init(uuidString:)))
+        try await fixture.hub.undo(activity)
+        #expect(reporting.savedReports.map(\.name) == ["Late Ones"])
+
+        let library = await fixture.call("remove_report", ["report": "builtin.overdue"])
+        #expect(library.isError)
+    }
+}

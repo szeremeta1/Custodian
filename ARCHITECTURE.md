@@ -200,7 +200,7 @@ entry and save as one undoable step; the status and deadlines are never
 touched. One rule decides what counts, `Sequence<RecordsRequest>.unarchived`,
 and it is applied where the numbers are made rather than per screen:
 `DeadlineAgendaService.agenda` (Overdue, Due This Week, Up Next, Needs
-Attention), `DashboardMetrics`, `ReportContent` (every report) and
+Attention), `DashboardMetrics`, `ReportingService` (every report and statistic) and
 `deadlineReminders` (notifications). The request list asks
 `SidebarItem.listIncludes`, so All Requests and workspaces show
 unarchived requests and `SidebarItem.archive` shows only archived ones.
@@ -411,9 +411,23 @@ Feature seams that accept a smarter implementation without UI changes:
 
 `ExportService` projects requests into a flat, Codable
 `RequestExportRecord` (the stable export/import vocabulary) and encodes
-CSV, Excel-flavored CSV (UTF-8 BOM), JSON, and Markdown. Reports reuse the
-same projections plus `DashboardMetrics` (pure, testable metric
-computation shared with the dashboard).
+CSV, Excel-flavored CSV (UTF-8 BOM), JSON, and Markdown.
+
+Reports live in `Core/Services/Reporting`. `ReportingService` (built in
+`AppEnvironment`) turns each request into a `ReportFact`: a plain,
+Sendable snapshot whose deadline compliance and overdue days come from
+`DeadlineAgendaService`, business days from `DeadlineEngine`, fees from
+`FeeSettlement` and statuses from `StatusCatalog`, so no view ever
+recomputes a deadline. `ReportEngine` is pure: it filters facts with a
+`ReportFilter` (archived requests out unless asked), then lays them out
+as a list of requests, groups with `ReportMeasure` figures, or a dated
+chronology, returning one `ReportResult` that the table, chart, PDF,
+printout, CSV and the assistants' `run_report` all read.
+`ReportStatistics` builds the Statistics page from the same measures.
+`ReportLibrary` holds the built-in `ReportDefinition`s (ids never
+change); saved definitions are JSON in `AppSettings.savedReportsJSON`,
+decoded tolerantly so a newer build's fields are dropped rather than
+fatal, and carried in backups through `SettingsSnapshot`.
 
 Every import goes through `ImportEngine` (`Core/Services/Import`, built
 once in `AppEnvironment`), whether it starts from the Import sheet, the

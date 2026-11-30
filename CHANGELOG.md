@@ -37,6 +37,22 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
 
 ### Added
 
+- **Reports, rebuilt.** A Statistics page (open, overdue, deadlines kept,
+  median days to first response and to completion, release, denial and
+  appeal rates, fees; charts of filed vs. resolved by month, backlog,
+  outcomes, deadlines by law, response-time and overdue-age buckets, an
+  agency scorecard, exemptions and fees by month), a library of 48
+  reports in eight groups (deadlines and compliance, agency scorecards,
+  outcomes, fees, appeals and exemptions, activity, and dated
+  chronologies for complaints and appeals), and a report builder: pick
+  the columns, or group by any of 20 dimensions with any of 43 figures,
+  filter by workspace, law, agency, status, outcome, tag, period and
+  flags, sort, keep the top N, and chart it. Save reports under My
+  Reports; export CSV, Excel CSV or PDF, or print. Deadlines and overdue
+  figures come from the same rules as the Dashboard. Saved reports are
+  kept in settings and carried in backups (no change to stored data).
+- **Reports for assistants:** `list_reports`, `run_report`,
+  `get_statistics`, `save_report` and `remove_report`.
 - **A designed installer window.** The disk image opens on a branded,
   correctly sized window with Custodian and the Applications folder side
   by side and an arrow to drag along, instead of a large empty window.

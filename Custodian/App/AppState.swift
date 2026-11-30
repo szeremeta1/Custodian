@@ -98,7 +98,9 @@ final class AppState {
     // Section models
     let search = SearchModel()
     let documentLibrary = DocumentLibraryModel()
-    var selectedReportKind: ReportKind? = .summary
+    var selectedReport: ReportSelection? = .statistics
+    /// The report builder inspector beside a report.
+    var isReportBuilderPresented = false
 
     // Presentation
     var isCommandPalettePresented = false
