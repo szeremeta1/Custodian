@@ -235,6 +235,9 @@ Sparkle; there is no status scraping and no automated submission.
 
 ## Part 2 — Design
 
+The design as planned for the first FOIA release. Where the build went
+another way, a note says so.
+
 1. **Agency identity** — additive, optional-by-default fields on the
    existing `Agency` model (no fork): `parentOrganization` ("U.S.
    Department of Justice" over a component named "Federal Bureau of
@@ -262,12 +265,16 @@ Sparkle; there is no status scraping and no automated submission.
    RecordsRequest: `feeCategoryRaw` (string, default ""),
    `expeditedRequested` (bool, default false). All additive with
    defaults, CloudKit-safe, same lightweight-migration class as the 1.1
-   fax field and the appeals model — **no `CustodianSchemaV2` needed**.
+   fax field and the appeals model. *As built:* these fields became
+   `CustodianSchemaV2`, with a lightweight V1 → V2 stage and an on-disk
+   migration test, the pattern every later schema change follows.
    New `BuiltInStatus.referred` + `TimelineEventKind.referred` are seed
    data, not schema. NJ OPRA behavior untouched.
 5. **Templates** — three seeded FOIA templates (identifier-keyed
    gap-fill, like the GRC complaint): standard FOIA request letter,
-   FOIA administrative appeal, fee-waiver justification. New tokens:
+   FOIA administrative appeal, fee-waiver justification. *As built:* a
+   fourth, the Still-Interested response, came with the correspondence
+   tripwire. New tokens:
    `{{FEE_CATEGORY_STATEMENT}}`, `{{EXPEDITED_SECTION}}` (rendered from
    the stored fields), reusing `{{DENIAL_DATE}}`/`{{DENIAL_REASON}}` for
    appeals.
@@ -276,4 +283,7 @@ Sparkle; there is no status scraping and no automated submission.
    `retrievedAt`), imported **only** through an explicit "Add Federal
    Agencies…" browser in the Agencies section: checkbox list, skips
    agencies already present (by name), never auto-seeds. New agencies
-   are a JSON edit, never a Swift change.
+   are a JSON edit, never a Swift change. *As built:* the file is
+   generated from FOIA.gov's full component list (409 records) by
+   `Scripts/federal-directory/build.py`, and can be refreshed in the app
+   on request (section 9).
