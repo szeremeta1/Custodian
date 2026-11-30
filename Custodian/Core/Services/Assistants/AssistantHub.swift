@@ -365,7 +365,8 @@ final class AssistantHub {
     /// Whether `entry` can still be undone, or why not.
     func undoBlocker(for entry: AssistantActivityEntry) -> String? {
         if entry.isUndoable, let batchID = entry.importBatchID {
-            return toolbox?.importUndoBlocker(batchID) ?? "Custodian is shutting down."
+            guard let toolbox else { return "Custodian is shutting down." }
+            return toolbox.importUndoBlocker(batchID)
         }
         guard entry.isUndoable, let after = entry.after else { return "This entry made no change that can be undone." }
         guard let request = request(uid: after.uid) else { return "The request is gone." }

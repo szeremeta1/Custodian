@@ -333,8 +333,8 @@ struct AssistantReadToolTests {
         let fixture = AssistantFixture()
         let tools = fixture.hub.toolDefinitions
         let names = Set(tools.compactMap { $0["name"]?.stringValue })
-        #expect(names.count == 25)
-        #expect(names.isSuperset(of: ["get_dashboard", "record_response", "add_fee", "undo_change"]))
+        #expect(names.count == 28)
+        #expect(names.isSuperset(of: ["get_dashboard", "record_response", "add_fee", "undo_change", "plan_import", "import_requests", "bulk_attach"]))
         #expect(!names.contains { $0.contains("delete") || $0.contains("send") || $0.contains("pay") })
         for tool in tools {
             #expect(tool["inputSchema"]?["additionalProperties"]?.boolValue == false)
