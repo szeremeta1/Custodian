@@ -132,8 +132,11 @@ private nonisolated func assistantPortCallback(
 ) -> Unmanaged<CFData>? {
     guard let info else { return nil }
     let body = data.map { $0 as Data } ?? Data()
+    // The pointer crosses into the main actor as a plain address.
+    let address = UInt(bitPattern: info)
     let reply = MainActor.assumeIsolated {
-        Unmanaged<AssistantPortListener>.fromOpaque(info).takeUnretainedValue()
+        guard let pointer = UnsafeMutableRawPointer(bitPattern: address) else { return Data() }
+        return Unmanaged<AssistantPortListener>.fromOpaque(pointer).takeUnretainedValue()
             .receive(messageID: messageID, body: body)
     }
     return Unmanaged.passRetained(reply as CFData)
