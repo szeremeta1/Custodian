@@ -128,10 +128,12 @@ nonisolated struct AssistantPortClient: Sendable {
     }
 
     private func send(_ id: AssistantWire.MessageID, _ body: Data) throws -> Data {
+        // Not invalidated afterwards: Core Foundation hands every caller the
+        // same remote port for a name, so invalidating it would cut off any
+        // other exchange in flight on another thread.
         guard let port = CFMessagePortCreateRemote(nil, portName as CFString) else {
             throw Failure.unreachable
         }
-        defer { CFMessagePortInvalidate(port) }
         var reply: Unmanaged<CFData>?
         let status = CFMessagePortSendRequest(
             port, id.rawValue, body as CFData, timeout, timeout,
