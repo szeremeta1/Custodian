@@ -287,7 +287,10 @@ final class RequestWorkflowService {
             detail = "\(tier.name) (\(tier.citation)). " + detail
         }
         if request.extensionNoticeWasLate {
-            detail += " Notice arrived after the original response deadline — a deemed denial under P.L. 2024, c. 16."
+            detail += " Notice arrived after the original response deadline."
+            if let consequence = tier?.lateNoticeConsequence, !consequence.isEmpty {
+                detail += " " + consequence
+            }
         }
         appendEvent(.extensionGranted, to: request, detail: detail, occurredAt: eventDate)
         save(context, undoName: "Grant Extension")

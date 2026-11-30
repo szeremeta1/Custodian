@@ -69,9 +69,9 @@ struct RequestInspectorView: View {
                 }
                 if let extended = request.extendedDueAt {
                     LabeledRow(label: "Extension until", value: extended.custodianDateText)
-                    if !request.extensionTierID.isEmpty,
-                       let tier = environment.lawRegistry.law(id: request.lawID)?
-                        .extensionTiers.first(where: { $0.id == request.extensionTierID }) {
+                    let tier = environment.lawRegistry.law(id: request.lawID)?
+                        .extensionTiers.first(where: { $0.id == request.extensionTierID })
+                    if let tier {
                         LabeledRow(label: "Extension type", value: tier.name)
                     }
                     if let notice = request.extensionNoticeOn {
@@ -79,7 +79,9 @@ struct RequestInspectorView: View {
                     }
                     if request.extensionNoticeWasLate {
                         Label(
-                            "Notice arrived after the original deadline — a deemed denial under P.L. 2024, c. 16.",
+                            ["Notice arrived after the original deadline.", tier?.lateNoticeConsequence ?? ""]
+                                .filter { !$0.isEmpty }
+                                .joined(separator: " "),
                             systemImage: "exclamationmark.triangle"
                         )
                         .font(.caption)
