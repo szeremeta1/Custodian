@@ -213,8 +213,13 @@ struct DocumentGridView: View {
 
     @Query(sort: \Attachment.addedAt, order: .reverse) private var attachments: [Attachment]
 
+    @Environment(\.modelContext) private var modelContext
+
     @State private var selectedID: PersistentIdentifier?
     @State private var quickLookURL: URL?
+    /// Documents still in Acrobat's portfolio form, found in the background.
+    @State private var portfolios: [Attachment] = []
+    @State private var isUnpacking = false
 
     private var model: DocumentLibraryModel { appState.documentLibrary }
 
@@ -307,6 +312,14 @@ struct DocumentGridView: View {
                 .help("Sort documents")
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if !portfolios.isEmpty {
+                PortfolioBanner(count: portfolios.count, isUnpacking: isUnpacking, unpack: unpackPortfolios)
+            }
+        }
+        .task(id: attachments.count) {
+            portfolios = await environment.portfolios.portfolios(context: modelContext)
+        }
         .quickLookPreview($quickLookURL)
         .onKeyPress(.space) {
             if let selectedID, let selected = documents.first(where: { $0.persistentModelID == selectedID }) {
@@ -319,6 +332,70 @@ struct DocumentGridView: View {
 
     private func quickLook(_ attachment: Attachment) {
         quickLookURL = environment.ocr.fileURL(for: attachment)
+    }
+
+    private func unpackPortfolios() {
+        guard !isUnpacking else { return }
+        isUnpacking = true
+        Task {
+            await environment.portfolios.unpack(portfolios, context: modelContext)
+            portfolios = await environment.portfolios.portfolios(context: modelContext)
+            isUnpacking = false
+        }
+    }
+}
+
+// MARK: - Portfolio banner
+
+/// Offers to unpack Acrobat PDF portfolios already in the library: like
+/// Mail's banner over a message, it sits above the documents until the
+/// job is done.
+private struct PortfolioBanner: View {
+    let count: Int
+    let isUnpacking: Bool
+    let unpack: () -> Void
+
+    @State private var isConfirming = false
+
+    private var noun: String { count == 1 ? "1 document is an Acrobat PDF portfolio" : "\(count) documents are Acrobat PDF portfolios" }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "doc.on.doc")
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(noun)
+                    .font(.callout.weight(.medium))
+                Text("Outside Acrobat they show only a cover page. Custodian can turn each into a PDF of the documents inside and keep the original.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 12)
+            if isUnpacking {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityLabel("Unpacking portfolios")
+            } else {
+                Button("Unpack…") { isConfirming = true }
+                    .fixedSize()
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
+        .accessibilityElement(children: .combine)
+        .confirmationDialog(
+            count == 1 ? "Unpack 1 PDF Portfolio?" : "Unpack \(count) PDF Portfolios?",
+            isPresented: $isConfirming
+        ) {
+            Button("Unpack") { unpack() }
+        } message: {
+            Text("Each becomes a PDF of the documents inside, with a bookmark for each one. The original portfolio is kept in its folder, and files inside that aren't documents are added to the same request. This changes stored data: back up first if you haven't (Settings → Storage & Sync → Backup).")
+        }
     }
 }
 
@@ -384,7 +461,7 @@ private struct DocumentCell: View {
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { onOpen() }
         .onTapGesture { onSelect() }
-        .task(id: attachment.persistentModelID) {
+        .task(id: "\(attachment.persistentModelID.hashValue)-\(attachment.relativePath)-\(attachment.byteCount)") {
             await loadThumbnail()
         }
         .contextMenu {
@@ -394,6 +471,11 @@ private struct DocumentCell: View {
             }
             Button("Show in Finder") {
                 if let fileURL { NSWorkspace.shared.activateFileViewerSelecting([fileURL]) }
+            }
+            if let original = environment.portfolios.originalURL(for: attachment) {
+                Button("Show Original Portfolio in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([original])
+                }
             }
             Divider()
             if let request = attachment.request {
@@ -427,7 +509,9 @@ private struct DocumentCell: View {
         } message: {
             Text(attachment.storageMode == .referenced
                  ? "The document is removed from its request; the original file stays where it is on disk."
-                 : "The stored file is deleted with it and cannot be recovered.")
+                 : environment.portfolios.originalURL(for: attachment) == nil
+                    ? "The stored file is deleted with it and cannot be recovered."
+                    : "The stored file and the original PDF portfolio kept with it are deleted and cannot be recovered.")
         }
     }
 
@@ -452,7 +536,7 @@ private struct DocumentCell: View {
 
     private func loadThumbnail() async {
         guard let fileURL else { return }
-        let key = "\(attachment.persistentModelID.hashValue)-\(attachment.byteCount)"
+        let key = "\(attachment.persistentModelID.hashValue)-\(attachment.relativePath)-\(attachment.byteCount)"
         thumbnail = await appState.documentLibrary.thumbnail(for: fileURL, key: key, side: 280)
     }
 }

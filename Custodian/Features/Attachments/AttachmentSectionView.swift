@@ -155,6 +155,11 @@ struct AttachmentRowView: View {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 }
             }
+            if let original = environment.portfolios.originalURL(for: attachment) {
+                Button("Show Original Portfolio in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([original])
+                }
+            }
             Divider()
             if attachment.ocrState == .failed || attachment.ocrState == .completed {
                 Button("Re-run Text Recognition") {
@@ -178,7 +183,9 @@ struct AttachmentRowView: View {
         } message: {
             Text(attachment.storageMode == .referenced
                  ? "The attachment is removed from this request; the original file stays where it is on disk."
-                 : "The stored file is deleted with it and cannot be recovered.")
+                 : environment.portfolios.originalURL(for: attachment) == nil
+                    ? "The stored file is deleted with it and cannot be recovered."
+                    : "The stored file and the original PDF portfolio kept with it are deleted and cannot be recovered.")
         }
     }
 
