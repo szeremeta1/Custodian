@@ -446,10 +446,6 @@ or **Imported Today**. Right-click a document to **Confirm Request**, **File on 
 Document**, or **Move to Inbox**. An email filed from the Inbox joins its
 request's Correspondence.
 
-![Needs Review](Screenshots/documents-needs-review.png)
-
-![Import History](Screenshots/import-history.png)
-
 Imported text is treated as data, never as instructions. Custodian only
 reads the files you choose, and nothing leaves your Mac.
 
