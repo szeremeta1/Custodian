@@ -47,11 +47,11 @@ check_team() {
 }
 
 # Every piece of code in the app: Developer ID, our team, hardened runtime. And the app itself sandboxed, without
-# get-task-allow, and still allowed to reach Sparkle's installer.
+# get-task-allow, still allowed to reach Sparkle's installer, and in its App Group (the assistants' port).
 check_release_signatures() {
   local sparkle="$app/Contents/Frameworks/Sparkle.framework/Versions/B" code
   for code in "$sparkle/XPCServices/Installer.xpc" "$sparkle/XPCServices/Downloader.xpc" "$sparkle/Autoupdate" \
-      "$sparkle/Updater.app" "$app/Contents/Frameworks/Sparkle.framework" "$app"; do
+      "$sparkle/Updater.app" "$app/Contents/Frameworks/Sparkle.framework" "$app/Contents/MacOS/custodian-mcp" "$app"; do
     [[ -e $code ]] || { print -u2 "Missing from the build: $code"; exit 1; }
     check_team "$code"
     [[ $(codesign -dv "$code" 2>&1) =~ 'flags=[^ ]*runtime' ]] || { print -u2 "$code is signed without the hardened runtime."; exit 1; }
@@ -62,6 +62,9 @@ check_release_signatures() {
   [[ $entitlements =~ 'com\.apple\.security\.app-sandbox</key><true/>' ]] || { print -u2 "The app is not sandboxed."; exit 1; }
   [[ ! $entitlements =~ 'get-task-allow' ]] || { print -u2 "The app carries get-task-allow (a development signature)."; exit 1; }
   [[ $entitlements =~ "aszeremeta\.CustodianApp-spks" ]] || { print -u2 "The app lacks Sparkle's installer mach-lookup exception."; exit 1; }
+  [[ $entitlements =~ "$team\.aszeremeta\.CustodianApp<" ]] || { print -u2 "The app lacks its App Group; assistants couldn't reach it."; exit 1; }
+  local helper=$(codesign -d --entitlements - --xml "$app/Contents/MacOS/custodian-mcp" 2>/dev/null)
+  [[ ! $helper =~ 'get-task-allow' ]] || { print -u2 "custodian-mcp carries get-task-allow (a development signature)."; exit 1; }
 }
 
 # Sparkle verifies every update against SUPublicEDKey. A build whose key isn't the keychain's could never be updated.
