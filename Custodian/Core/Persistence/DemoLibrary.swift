@@ -296,14 +296,16 @@ enum DemoLibrary {
     /// ordinary windows: never in front of another app's, and still
     /// captured whole by `screencapture -l`.
     private static func keepWindowsBehindOtherApps() {
-        let below = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
-        func lower() {
-            for window in NSApp.windows where window.level != below { window.level = below }
-        }
-        lower()
+        lowerWindows()
         Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
-            MainActor.assumeIsolated { lower() }
+            MainActor.assumeIsolated { lowerWindows() }
         }
+    }
+
+    private static func lowerWindows() {
+        let below = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
+        // NSApplication.shared, not NSApp: this first runs before NSApp is set.
+        for window in NSApplication.shared.windows where window.level != below { window.level = below }
     }
 
     private static var mainWindow: NSWindow? {

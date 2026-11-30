@@ -35,6 +35,7 @@ if [[ -z "$SKIP_BUILD" ]]; then
   xcodebuild -project "$ROOT/Custodian.xcodeproj" -scheme Custodian -configuration Debug \
     -destination 'platform=macOS' -derivedDataPath "$BUILD/dd" \
     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= \
+    PRODUCT_BUNDLE_IDENTIFIER=org.example.custodian-screenshots \
     build -quiet
 fi
 
@@ -53,9 +54,13 @@ shoot() {
   sleep 3
   # Started from a script while another app is frontmost, SwiftUI may hold
   # the main window back until a reopen event, which a second open sends.
-  open -g -a "$APP_BUNDLE"
+  local pid
+  pid="$(pgrep -n -f "Debug/Custodian.app/Contents/MacOS/Custodian -demoData" || true)"
+  # Only ever to the demo copy: with none running, `open` would start a
+  # plain one.
+  [[ -n "$pid" ]] && open -g -a "$APP_BUNDLE"
   sleep 6  # navigation, charts and Quick Look thumbnails settle
-  local pid id="" captured=""
+  local id="" captured=""
   pid="$(pgrep -n -f "Debug/Custodian.app/Contents/MacOS/Custodian -demoData" || true)"
   # The window can be replaced while SwiftUI settles; retry with a fresh id.
   for _ in 1 2 3; do
