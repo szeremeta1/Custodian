@@ -255,14 +255,7 @@ struct ArchiveTests {
             let destinationContext = destination.context
             let mapping = ImportService.guessMapping(headers: preview.headers)
             #expect(mapping.columns[.archivedDate] != nil)
-            _ = ImportService.apply(
-                preview: preview,
-                mapping: mapping,
-                workspace: nil,
-                statusCatalog: destination.environment.statusCatalog,
-                deadlineEngine: destination.environment.deadlineEngine,
-                context: destinationContext
-            )
+            _ = ImportService.importThroughEngine(preview: preview, mapping: mapping, workspace: nil, environment: destination.environment, context: destinationContext)
             let landed = try destinationContext.fetch(FetchDescriptor<RecordsRequest>())
             let archived = try #require(landed.first { $0.uid == request.uid })
             let kept = try #require(landed.first { $0.uid == visible.uid })
@@ -275,14 +268,7 @@ struct ArchiveTests {
     func importArchivedFlag() throws {
         let csv = Data("Title,Archived\nOld request,Yes\nNew request,No\n".utf8)
         let preview = try ImportService.preview(csvData: csv)
-        _ = ImportService.apply(
-            preview: preview,
-            mapping: ImportService.guessMapping(headers: preview.headers),
-            workspace: nil,
-            statusCatalog: environment.statusCatalog,
-            deadlineEngine: environment.deadlineEngine,
-            context: context
-        )
+        _ = ImportService.importThroughEngine(preview: preview, mapping: ImportService.guessMapping(headers: preview.headers), workspace: nil, environment: environment, context: context)
         let landed = try everyRequest()
         #expect(landed.first { $0.title == "Old request" }?.isArchived == true)
         #expect(landed.first { $0.title == "New request" }?.isArchived == false)

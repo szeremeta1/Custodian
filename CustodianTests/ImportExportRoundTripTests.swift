@@ -69,14 +69,7 @@ struct ImportExportRoundTripTests {
         let preview = try ImportService.preview(csvData: csv)
         let mapping = ImportService.guessMapping(headers: preview.headers)
 
-        let first = ImportService.apply(
-            preview: preview,
-            mapping: mapping,
-            workspace: nil,
-            statusCatalog: destination.statusCatalog,
-            deadlineEngine: destination.deadlineEngine,
-            context: destinationContext
-        )
+        let first = ImportService.importThroughEngine(preview: preview, mapping: mapping, workspace: nil, environment: destination, context: destinationContext)
         #expect(first.created == 2)
         #expect(first.skipped == 0)
 
@@ -104,14 +97,7 @@ struct ImportExportRoundTripTests {
 
         // Importing the same file again duplicates nothing: every row's uid
         // is already in the store, so every row is skipped.
-        let second = ImportService.apply(
-            preview: preview,
-            mapping: mapping,
-            workspace: nil,
-            statusCatalog: destination.statusCatalog,
-            deadlineEngine: destination.deadlineEngine,
-            context: destinationContext
-        )
+        let second = ImportService.importThroughEngine(preview: preview, mapping: mapping, workspace: nil, environment: destination, context: destinationContext)
         #expect(second.created == 0)
         #expect(second.skipped == 2)
 
@@ -169,14 +155,7 @@ struct ImportExportRoundTripTests {
         let destination = makeTestEnvironment()
         let context = destination.modelContainer.mainContext
         let preview = try ImportService.preview(jsonData: json)
-        _ = ImportService.apply(
-            preview: preview,
-            mapping: ImportService.guessMapping(headers: preview.headers),
-            workspace: nil,
-            statusCatalog: destination.statusCatalog,
-            deadlineEngine: destination.deadlineEngine,
-            context: context
-        )
+        _ = ImportService.importThroughEngine(preview: preview, mapping: ImportService.guessMapping(headers: preview.headers), workspace: nil, environment: destination, context: context)
         let landed = try #require(try context.fetch(FetchDescriptor<RecordsRequest>()).first)
         #expect(landed.uid == request.uid)
         #expect(landed.requestText == request.requestText)
@@ -211,14 +190,7 @@ struct ImportExportRoundTripTests {
 
             let destination = makeTestEnvironment()
             let context = destination.modelContainer.mainContext
-            _ = ImportService.apply(
-                preview: preview,
-                mapping: ImportService.guessMapping(headers: preview.headers),
-                workspace: nil,
-                statusCatalog: destination.statusCatalog,
-                deadlineEngine: destination.deadlineEngine,
-                context: context
-            )
+            _ = ImportService.importThroughEngine(preview: preview, mapping: ImportService.guessMapping(headers: preview.headers), workspace: nil, environment: destination, context: context)
             let landed = try #require(try context.fetch(FetchDescriptor<RecordsRequest>()).first)
             #expect(landed.title == request.title)
             #expect(landed.assignedTo == "@desk")
@@ -238,14 +210,7 @@ struct ImportExportRoundTripTests {
         No status,,2026-03-02,2026-03-09
         """.utf8)
         let preview = try ImportService.preview(csvData: csv)
-        _ = ImportService.apply(
-            preview: preview,
-            mapping: ImportService.guessMapping(headers: preview.headers),
-            workspace: nil,
-            statusCatalog: environment.statusCatalog,
-            deadlineEngine: environment.deadlineEngine,
-            context: context
-        )
+        _ = ImportService.importThroughEngine(preview: preview, mapping: ImportService.guessMapping(headers: preview.headers), workspace: nil, environment: environment, context: context)
         let requests = try context.fetch(FetchDescriptor<RecordsRequest>())
         for request in requests {
             let open = environment.statusCatalog.isOpen(request.statusKey)
@@ -273,14 +238,7 @@ struct ImportExportRoundTripTests {
         Ambiguous,"1,23"
         """.utf8)
         let preview = try ImportService.preview(csvData: csv)
-        _ = ImportService.apply(
-            preview: preview,
-            mapping: ImportService.guessMapping(headers: preview.headers),
-            workspace: nil,
-            statusCatalog: environment.statusCatalog,
-            deadlineEngine: environment.deadlineEngine,
-            context: context
-        )
+        _ = ImportService.importThroughEngine(preview: preview, mapping: ImportService.guessMapping(headers: preview.headers), workspace: nil, environment: environment, context: context)
         let requests = try context.fetch(FetchDescriptor<RecordsRequest>())
         func paid(_ title: String) -> Decimal? {
             requests.first { $0.title == title }.map { $0.feeTotal(.paid) }

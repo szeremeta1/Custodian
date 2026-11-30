@@ -28,16 +28,9 @@ private func makeEnvironment() -> AppEnvironment {
 }
 
 @MainActor
-private func run(_ csv: String, in environment: AppEnvironment) throws -> ImportResult {
+private func run(_ csv: String, in environment: AppEnvironment) throws -> RequestImportOutcome {
     let preview = try ImportService.preview(csvData: Data(csv.utf8))
-    return ImportService.apply(
-        preview: preview,
-        mapping: ImportService.guessMapping(headers: preview.headers),
-        workspace: nil,
-        statusCatalog: environment.statusCatalog,
-        deadlineEngine: environment.deadlineEngine,
-        context: environment.modelContainer.mainContext
-    )
+    return ImportService.importThroughEngine(preview: preview, mapping: ImportService.guessMapping(headers: preview.headers), workspace: nil, environment: environment, context: environment.modelContainer.mainContext)
 }
 
 private let header = "Title,Agency,Filed Date,Due Date,Status,Confirmation #,Notes"
@@ -70,13 +63,13 @@ struct CSVImportDedupeTests {
         let preview = try ImportService.preview(csvData: Data(csv.utf8))
         let mapping = ImportService.guessMapping(headers: preview.headers)
         let context = environment.modelContainer.mainContext
-        let before = ImportService.plan(preview: preview, mapping: mapping, context: context)
-        #expect(before.new == 2 && before.duplicates == 0 && before.untitled == 1)
+        let before = ImportService.planThroughEngine(preview: preview, mapping: mapping, environment: environment, context: context)
+        #expect(before.created == 2 && before.duplicates == 0 && before.untitled == 1)
         #expect(try context.fetchCount(FetchDescriptor<RecordsRequest>()) == 0)
 
         _ = try run(csv, in: environment)
-        let after = ImportService.plan(preview: preview, mapping: mapping, context: context)
-        #expect(after.new == 0 && after.duplicates == 2 && after.untitled == 1)
+        let after = ImportService.planThroughEngine(preview: preview, mapping: mapping, environment: environment, context: context)
+        #expect(after.created == 0 && after.duplicates == 2 && after.untitled == 1)
     }
 
     @Test("Importing the same file twice creates each request once")
@@ -92,7 +85,6 @@ struct CSVImportDedupeTests {
         let second = try run(csv, in: environment)
         #expect(second.created == 0 && second.duplicates == 2 && second.skipped == 2)
         #expect(try environment.modelContainer.mainContext.fetchCount(FetchDescriptor<RecordsRequest>()) == 2)
-        #expect(ImportView.summary(of: second) == "0 requests imported. 2 were already in Custodian, so they were skipped.")
     }
 
     @Test("Same confirmation number is a duplicate even when the title was edited")

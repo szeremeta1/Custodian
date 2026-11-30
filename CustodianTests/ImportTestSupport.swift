@@ -204,3 +204,56 @@ extension Data {
         Swift.withUnsafeBytes(of: value.littleEndian) { append(contentsOf: $0) }
     }
 }
+
+/// What a request import did, in the terms the older import tests use:
+/// rows created, rows matching a request already here (merged or
+/// skipped), and rows without a title.
+struct RequestImportOutcome {
+    var created: Int
+    var duplicates: Int
+    var untitled: Int
+    var skipped: Int { duplicates + untitled }
+}
+
+extension ImportService {
+    /// Imports through ImportEngine exactly as the Import window does with
+    /// no choices changed: header guesses (or `mapping`), suggested
+    /// statuses and agencies, every planned row applied.
+    @MainActor
+    @discardableResult
+    static func importThroughEngine(
+        preview: ImportPreview,
+        mapping: ImportMapping? = nil,
+        workspace: Workspace? = nil,
+        environment: AppEnvironment,
+        context: ModelContext
+    ) -> RequestImportOutcome {
+        let engine = environment.importEngine
+        var options = engine.automaticOptions(for: preview, context: context)
+        if let mapping { options.mapping = mapping }
+        let plan = engine.planRequests(preview: preview, options: options, context: context)
+        let batch = engine.applyRequests(plan: plan, preview: preview, options: options, workspace: workspace,
+                                         sourceSummary: "test", context: context)
+        let untitled = plan.rows.count { $0.suggestion == .skip(.noTitle) }
+        return RequestImportOutcome(created: batch.requestsAdded,
+                                    duplicates: batch.requestsUpdated + batch.skipped - untitled, untitled: untitled)
+    }
+
+    /// The dry run's counts in the same terms.
+    @MainActor
+    static func planThroughEngine(
+        preview: ImportPreview,
+        mapping: ImportMapping,
+        environment: AppEnvironment,
+        context: ModelContext
+    ) -> RequestImportOutcome {
+        let engine = environment.importEngine
+        var options = engine.automaticOptions(for: preview, context: context)
+        options.mapping = mapping
+        let plan = engine.planRequests(preview: preview, options: options, context: context)
+        let counts = plan.counts()
+        let untitled = plan.rows.count { $0.suggestion == .skip(.noTitle) }
+        return RequestImportOutcome(created: counts.add,
+                                    duplicates: counts.update + counts.skip + counts.needsReview - untitled, untitled: untitled)
+    }
+}
