@@ -766,6 +766,20 @@ final class RequestWorkflowService {
     /// Snapshots are taken synchronously so the async scheduling work never
     /// touches live models (they could be deleted mid-flight).
     func rescheduleNotifications(context: ModelContext) {
+        let reminders = deadlineReminders(context: context)
+        let notifications = notifications
+        let settings = settings
+        // Serialize rebuilds: rapid successive mutations must not let an
+        // older snapshot's clear-and-rebuild finish after a newer one.
+        rescheduleTask?.cancel()
+        rescheduleTask = Task {
+            await notifications.refreshSchedules(reminders: reminders, settings: settings)
+        }
+    }
+
+    /// Every reminder the library calls for right now: running response
+    /// deadlines, and appeal filing windows while an appeal is prepared.
+    func deadlineReminders(context: ModelContext) -> [DeadlineReminder] {
         let requests = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
         let leadDays = settings.notifyDueSoon ? settings.dueSoonLeadDays : 0
         var reminders: [DeadlineReminder] = requests.compactMap { request in
@@ -798,14 +812,7 @@ final class RequestWorkflowService {
                 leadDays: leadDays
             ))
         }
-        let notifications = notifications
-        let settings = settings
-        // Serialize rebuilds: rapid successive mutations must not let an
-        // older snapshot's clear-and-rebuild finish after a newer one.
-        rescheduleTask?.cancel()
-        rescheduleTask = Task {
-            await notifications.refreshSchedules(reminders: reminders, settings: settings)
-        }
+        return reminders
     }
 
     // MARK: Helpers
