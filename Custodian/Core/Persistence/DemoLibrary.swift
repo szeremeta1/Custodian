@@ -27,6 +27,9 @@
 //    -demoInspector on|off       show or hide the request inspector
 //    -demoWindowSize <w>x<h>     resize and center the main window
 //    -demoQuitAfter <seconds>    quit that long after navigating
+//    -demoAssistants <mode>      let AI assistants in (read-only,
+//                                read-write or confirm-writes), for
+//                                trying custodian-mcp against invented data
 //
 
 #if DEBUG
@@ -72,13 +75,21 @@ enum DemoLibrary {
             settings.appearance = appearance
         }
 
+        let assistantMode = argument("-demoAssistants").flatMap(AssistantAccessMode.init(rawValue:))
+        if let assistantMode {
+            settings.assistantAccessEnabled = true
+            settings.assistantAccessMode = assistantMode
+        }
+
         let environment = AppEnvironment(
             settings: settings,
             modelContainer: PersistenceController.makeInMemoryContainer(),
             attachmentStore: .makeEphemeral(),
-            defaults: scratch
+            defaults: scratch,
+            assistantPortName: assistantMode == nil ? nil : AssistantHub.livePortName()
         )
         DemoLibraryBuilder(environment: environment, now: now).build()
+        environment.assistants.refreshListener()
         return environment
     }
 
