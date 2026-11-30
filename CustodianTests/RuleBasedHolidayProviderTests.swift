@@ -78,8 +78,9 @@ struct RuleBasedHolidayProviderTests {
         let provider = RuleBasedHolidayProvider(regionName: "test-nearest", rules: [
             HolidayRule("New Year's Day", .fixed(month: 1, day: 1)),
         ])
-        // January 1, 2022 was a Saturday: observed Friday, December 31, 2021.
-        #expect(dates(provider, 2021) == [date(2021, 12, 31)])
+        // January 1, 2022 was a Saturday: observed Friday, December 31, 2021
+        // (2021's own New Year's Day was a Friday).
+        #expect(dates(provider, 2021) == [date(2021, 1, 1), date(2021, 12, 31)])
         #expect(dates(provider, 2022).isEmpty)
         // January 1, 2023 was a Sunday: observed Monday, January 2.
         #expect(dates(provider, 2023) == [date(2023, 1, 2)])
