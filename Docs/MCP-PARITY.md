@@ -61,7 +61,6 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Settings → Statuses | Add, edit, delete statuses | `list_statuses`, `create_status`, `update_status`, `remove_status` |
 | Settings → Register | Register file and sync | `update_settings` (Choosing the register file or hub folder grants the sandbox access to it, which only a person can give. Assistants can turn automatic sync on or off (update_settings register_auto_sync).) |
 | Settings → Notifications | Reschedule notifications | `update_settings` (Maintenance with no data in it; every assistant change already reschedules reminders.) |
-| Settings → Storage & Sync | iCloud sync | Not offered. Where the library is stored and synced is the user's decision. |
 | Settings → Storage & Sync | Back up and restore | Not offered. Backups are written where the user chooses, and restoring replaces the whole library. |
 | Settings → Agencies | Refresh the federal directory from FOIA.gov | Not offered. Going online and storing an API key in the Keychain are the user's decisions. |
 | Settings → Security | App lock | Not offered. Security settings are the user's alone. |

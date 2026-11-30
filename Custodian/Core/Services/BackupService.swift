@@ -353,9 +353,15 @@ actor BackupService {
     /// moved into a PreRestore-<timestamp> safety folder and the staged data
     /// takes their place. Synchronous by design: nothing else may touch the
     /// store while this runs.
+    ///
+    /// `storeDirectory` is where the database lives (the App Group's
+    /// container since 1.2; see LibraryLocation); attachments and the
+    /// staging folder stay in `applicationSupport`.
     nonisolated static func applyPendingRestoreIfNeeded(
-        applicationSupport: URL = defaultApplicationSupport()
+        applicationSupport: URL = defaultApplicationSupport(),
+        storeDirectory: URL? = nil
     ) -> Bool {
+        let storeDirectory = storeDirectory ?? applicationSupport
         let fileManager = FileManager.default
         let pending = applicationSupport.appending(
             path: pendingRestoreDirectoryName, directoryHint: .isDirectory
@@ -380,9 +386,9 @@ actor BackupService {
             let safetyDatabase = safety.appending(path: "Database", directoryHint: .isDirectory)
             try fileManager.createDirectory(at: safetyDatabase, withIntermediateDirectories: true)
 
-            let liveStore = applicationSupport.appending(path: "default.store")
+            let liveStore = storeDirectory.appending(path: "default.store")
             for name in storeFileNames(for: liveStore) {
-                let live = applicationSupport.appending(path: name)
+                let live = storeDirectory.appending(path: name)
                 if fileManager.fileExists(atPath: live.path) {
                     try fileManager.moveItem(at: live, to: safetyDatabase.appending(path: name))
                 }
@@ -401,7 +407,8 @@ actor BackupService {
             for name in storeFileNames(for: liveStore) {
                 let staged = pendingDatabase.appending(path: name)
                 if fileManager.fileExists(atPath: staged.path) {
-                    try fileManager.moveItem(at: staged, to: applicationSupport.appending(path: name))
+                    try fileManager.createDirectory(at: storeDirectory, withIntermediateDirectories: true)
+                    try fileManager.moveItem(at: staged, to: storeDirectory.appending(path: name))
                 }
             }
 
@@ -434,11 +441,11 @@ actor BackupService {
             // file (they move out before staged files move in), so put them
             // back rather than leaving a half-swapped store.
             logger.critical("Restore failed midway, rolling back: \(error)")
-            let liveStore = applicationSupport.appending(path: "default.store")
+            let liveStore = storeDirectory.appending(path: "default.store")
             for name in storeFileNames(for: liveStore) {
                 let saved = safety.appending(path: "Database/\(name)")
                 guard fileManager.fileExists(atPath: saved.path) else { continue }
-                let live = applicationSupport.appending(path: name)
+                let live = storeDirectory.appending(path: name)
                 try? fileManager.removeItem(at: live)
                 try? fileManager.moveItem(at: saved, to: live)
             }
@@ -607,7 +614,7 @@ actor BackupService {
     /// copy is a transactionally consistent image of every committed
     /// transaction, whatever is still sitting in the WAL, and the source's
     /// other connections (SwiftData's) can keep reading and writing.
-    private nonisolated static func snapshotDatabase(at source: URL, to destination: URL) throws {
+    nonisolated static func snapshotDatabase(at source: URL, to destination: URL) throws {
         func failure(_ db: OpaquePointer?, _ fallback: String) -> BackupError {
             .snapshotFailed(message: db.flatMap { sqlite3_errmsg($0) }.map { String(cString: $0) } ?? fallback)
         }

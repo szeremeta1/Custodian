@@ -21,7 +21,8 @@ struct SettingsView: View {
         #if DEBUG
         if DemoLibrary.isRequested, let tab = DemoLibrary.argument("-demoSettingsTab") { return tab }
         #endif
-        return "general"
+        // The library didn't open: Settings opens where Restore is.
+        return PersistenceController.openFailure == nil ? "general" : "storage"
     }
 
     var body: some View {
@@ -434,15 +435,6 @@ private struct StorageSettingsPane: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section {
-                Toggle("Sync with iCloud", isOn: $settings.iCloudSyncEnabled)
-            } header: {
-                Text("iCloud")
-            } footer: {
-                Text("Custodian is fully functional offline. Turning sync on (or off) takes effect the next time the app launches, and requires the iCloud capability to be enabled for this build. Conflicts are resolved automatically by CloudKit with last-writer-wins per field.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
         }
         .formStyle(.grouped)
         .task {
@@ -490,9 +482,6 @@ private struct StorageSettingsPane: View {
             lines.append("Backed up \(created.formatted(date: .abbreviated, time: .shortened)).")
         }
         lines.append("Everything currently in Custodian will be replaced. Custodian will quit; reopen it to finish restoring.")
-        if environment.settings.iCloudSyncEnabled {
-            lines.append("iCloud sync will be turned off so cloud data can't merge into the restored library; re-enable it afterward if you want.")
-        }
         return lines.joined(separator: "\n")
     }
 
@@ -559,9 +548,6 @@ private struct StorageSettingsPane: View {
             do {
                 try await environment.backup.stageRestore(contents)
                 contents.settings?.apply(to: environment.settings)
-                // Otherwise the relaunch opens a CloudKit-mirrored store and
-                // cloud state merges right back into the restored data.
-                environment.settings.iCloudSyncEnabled = false
                 NSApp.terminate(nil)
             } catch {
                 backupErrorMessage = error.localizedDescription

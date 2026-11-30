@@ -149,13 +149,24 @@ final class AppEnvironment {
             defaults: .standard,
             legacyAppIsRunning: { legacyAppIsRunning }
         )
+        // One answer for where the database is, used by every step below.
+        let location = LibraryLocation.live()
         // A staged backup restore must swap store files before the
         // ModelContainer opens them.
-        _ = BackupService.applyPendingRestoreIfNeeded()
+        _ = BackupService.applyPendingRestoreIfNeeded(
+            applicationSupport: location.applicationSupport,
+            storeDirectory: location.storeDirectory
+        )
+        // A library from before the App Group is still in the app
+        // container: bring a copy over instead of opening an empty one.
+        LibrarySafety.adoptContainerStoreIfNeeded(location: location)
+        // Whatever happens next, the database as it was at launch is kept.
+        LibrarySafety.takeSafetyCopy(location: location)
         let settings = AppSettings()
+        settings.retireICloudSync()
         let environment = AppEnvironment(
             settings: settings,
-            modelContainer: PersistenceController.makeContainer(settings: settings),
+            modelContainer: PersistenceController.makeContainer(location: location),
             attachmentStore: .makeDefault(),
             updates: UpdateService(availability: .current(isHostingTests: false)),
             assistantPortName: AssistantHub.livePortName(),
