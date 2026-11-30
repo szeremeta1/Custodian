@@ -30,6 +30,8 @@ final class AppEnvironment {
     let appLock: AppLockService
     let generator: RequestGeneratorService
     let workflow: RequestWorkflowService
+    /// Every import (requests and documents, from any entry point).
+    let importEngine: ImportEngine
     let backup: BackupService
     let ai: AIServiceRegistry
     /// Sparkle software updates; inert outside release builds.
@@ -78,13 +80,22 @@ final class AppEnvironment {
         self.ai = ai
         self.updates = updates
         self.intelligence = intelligence
-        self.workflow = RequestWorkflowService(
+        let workflow = RequestWorkflowService(
             deadlineEngine: deadlineEngine,
             statusCatalog: statusCatalog,
             notifications: notifications,
             settings: settings,
             attachmentStore: attachmentStore,
             ocr: ocr
+        )
+        self.workflow = workflow
+        self.importEngine = ImportEngine(
+            deadlineEngine: deadlineEngine,
+            statusCatalog: statusCatalog,
+            settings: settings,
+            attachmentStore: attachmentStore,
+            ocr: ocr,
+            workflow: workflow
         )
 
         SeedService.seedIfNeeded(context: modelContainer.mainContext, defaults: defaults)
