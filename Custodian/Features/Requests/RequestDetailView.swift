@@ -371,6 +371,8 @@ struct RequestDetailView: View {
                     }
                 }
                 .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                FOIAFeeLimitationNote(request: request)
             }
         }
     }

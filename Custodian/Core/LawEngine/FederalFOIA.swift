@@ -125,21 +125,21 @@ nonisolated struct FederalFOIA: PublicRecordsLaw {
                 name: "Agency FOIA Appeal",
                 summary: "Administrative appeal to the head of the agency. Free, no attorney required, and a prerequisite to suit in most cases (exhaustion). The agency must decide within 20 working days.",
                 filingWindow: .calendarDays(90),
-                practiceNote: "The FOIA Improvement Act of 2016 guarantees at least 90 calendar days from the adverse determination (5 U.S.C. § 552(a)(6)(A)(i)(III)(aa)); some agencies' regulations allow more, never less. Send it to the agency's appeal office — often a different address than request intake."
+                practiceNote: "The FOIA Improvement Act of 2016 guarantees at least 90 days from the adverse determination (5 U.S.C. § 552(a)(6)(A)(i)(III)(aa)). Custodian counts 90 calendar days from the letter date, the earliest any agency allows. Some give more (DHS and SBA: 90 working days), and some count when the appeal is received rather than sent (EPA, Interior, Commerce, Energy, SSA, SEC, CIA), so file early. Send it to the agency's appeal office, often a different address than request intake."
             ),
             AppealVenue(
                 id: "foia-ogis",
                 name: "OGIS Mediation",
-                summary: "Non-binding dispute resolution by the FOIA ombudsman at the National Archives (5 U.S.C. § 552(h)). Voluntary for both sides; OGIS cannot compel release.",
+                summary: "Non-binding dispute resolution by the FOIA ombudsman at the National Archives (5 U.S.C. § 552(h)). Voluntary for both sides; OGIS cannot compel release. Contact: ogis@nara.gov, 202-741-5770, or OGIS, 8601 Adelphi Road, College Park, MD 20740-6001.",
                 filingWindow: nil,
-                practiceNote: "No filing deadline, but seeking mediation does not stop or extend the administrative-appeal window or any court deadline — calendar those independently."
+                practiceNote: "No filing deadline, and you need not appeal first, though OGIS encourages it and won't take a matter already in court. Mediation does not stop or extend the appeal window or any court deadline; calendar those independently."
             ),
             AppealVenue(
                 id: "foia-district-court",
                 name: "United States District Court",
                 summary: "Suit under 5 U.S.C. § 552(a)(4)(B); the court reviews de novo and the government bears the burden. Substantially prevailing plaintiffs may recover fees.",
                 filingWindow: nil,
-                practiceNote: "FOIA itself sets no limitations period. Courts generally apply the 6-year catch-all for suits against the United States (28 U.S.C. § 2401(a)), but when the clock starts is genuinely unsettled — confirm current law or consult counsel well before relying on the outer bound."
+                practiceNote: "If the agency misses its deadline you may sue without appealing (constructive exhaustion, § 552(a)(6)(C)(i)), but once it answers before you file, courts require the appeal first (Oglesby v. Department of the Army, D.C. Cir. 1990). FOIA sets no limitations period; courts apply the 6-year catch-all of 28 U.S.C. § 2401(a), and some hold it starts when the agency first misses its deadline. Confirm current law or consult counsel well before relying on the outer bound."
             ),
         ]
     }
@@ -154,7 +154,8 @@ nonisolated struct FederalFOIA: PublicRecordsLaw {
                 name: "Unusual circumstances",
                 totalBusinessDays: 30,
                 citation: "5 U.S.C. § 552(a)(6)(B)",
-                note: "One-time ten-working-day extension for records at field facilities, voluminous requests, or inter-agency consultation. The agency's written notice must arrive within the original twenty working days."
+                note: "One-time ten-working-day extension for records at field facilities, voluminous requests, or inter-agency consultation. The agency's written notice must arrive within the original twenty working days.",
+                lateNoticeConsequence: "A late notice doesn't extend the deadline: the twenty working days stand, you may sue without appealing (5 U.S.C. § 552(a)(6)(C)(i)), and the agency generally may not charge search fees (§ 552(a)(4)(A)(viii))."
             ),
         ]
     }
@@ -247,7 +248,10 @@ nonisolated struct FederalFOIA: PublicRecordsLaw {
             "The 20-working-day clock excludes Saturdays, Sundays, and federal holidays; agencies may claim one extension of up to 10 additional working days for \u{201C}unusual circumstances\u{201D} by written notice (§ 552(a)(6)(B)).",
             "Most agencies use multitrack processing (§ 552(a)(6)(D)) — simple requests move much faster, so narrow, well-described requests can shave months.",
             "Non-commercial requesters get the first 2 hours of search and the first 100 pages free (§ 552(a)(4)(A)(iv)); news-media and educational requesters pay duplication only.",
-            "Expedited processing requires a certified statement of compelling need, decided within 10 days (§ 552(a)(6)(E)).",
+            "Expedited processing requires a certified statement of compelling need; the agency must decide within 10 days, which DOJ counts as calendar days (§ 552(a)(6)(E); 28 C.F.R. § 16.5(e)).",
+            "An agency that misses its deadline may not charge search fees, or any fees to news-media and educational requesters (§ 552(a)(4)(A)(viii)). Custodian flags this on the request's fees.",
+            "The clock starts when the right component receives the request, but no later than ten days after any designated intake office gets it (§ 552(a)(6)(A)(ii)). Address the component that holds the records.",
+            "Government shutdowns don't stop the clock: the statute excludes only weekends and legal public holidays (DOJ OIP, November 2025).",
             "Requests about yourself are processed under FOIA and the Privacy Act together; DOJ components require a Certification of Identity (Form DOJ-361).",
             "Portal-only intake is spreading: DHS and its components stopped accepting mail and email requests in January 2026; the FBI's electronic channel is its eFOIPA portal.",
             "Requests are routinely referred to another agency or component that originated the records — the receiving agency answers you directly; track it with the \u{201C}Referred\u{201D} status.",
