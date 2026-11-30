@@ -63,7 +63,7 @@ struct RequestListView: View {
             if case .overdue(let days) = assessment.phase { daysOverdue = days }
             return RequestSortValues(
                 submittedAt: request.submittedAt,
-                dueDate: catalog.deadlineApplies(to: request.statusKey) ? request.effectiveDueDate : nil,
+                dueDate: environment.deadlineEngine.deadlineRuns(for: request, statusCatalog: catalog) ? request.effectiveDueDate : nil,
                 daysOverdue: daysOverdue,
                 agencyName: request.agency?.displayName ?? request.municipality,
                 statusOrder: statusOrder[request.statusKey] ?? Int.max,

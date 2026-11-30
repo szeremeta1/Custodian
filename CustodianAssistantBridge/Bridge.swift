@@ -9,6 +9,7 @@
 //
 
 import AppKit
+import CryptoKit
 import Foundation
 import Synchronization
 
@@ -30,8 +31,10 @@ final class Bridge: Sendable {
     private let state = Mutex(State())
     private let output = DispatchQueue(label: "custodian-mcp.output")
 
-    /// The largest file handed to the app (the app enforces the same).
-    static let maximumFileBytes = 50 * 1024 * 1024
+    /// The largest file handed to the app: 200 MB (the app enforces the same).
+    static let maximumFileBytes: Int64 = 200_000_000
+    /// Bytes per upload_chunk: small enough for one port message.
+    static let chunkBytes = 4 * 1024 * 1024
 
     init() {
         // …/Custodian.app/Contents/MacOS/custodian-mcp → …/Custodian.app
@@ -70,7 +73,7 @@ final class Bridge: Sendable {
         let method = object?["method"] as? String
         let id = object?["id"]
         let isInitialize = method == "initialize"
-        let message = inliningFiles(in: object) ?? raw
+        let message = uploadingFiles(in: object) ?? raw
         if isInitialize {
             state.withLock { $0.initializeMessage = message }
         }
@@ -171,10 +174,12 @@ final class Bridge: Sendable {
 
     /// A file `path` in attach_file, file_correspondence, plan_import or
     /// import_requests, and each `files[].path` in plan_import and
-    /// bulk_attach: the file's contents instead, which the sandboxed app can
-    /// accept. Nil leaves the message as it was (any problem is then
-    /// reported by the app).
-    private func inliningFiles(in object: [String: Any]?) -> Data? {
+    /// bulk_attach: uploaded to the app in chunks (the sandboxed app can't
+    /// open a path the user never chose; this helper runs with the
+    /// assistant's own access) and replaced by its `upload_id`. The file
+    /// is read a chunk at a time, so memory stays flat up to 200 MB. Nil
+    /// leaves the message as it was (the app then reports any problem).
+    private func uploadingFiles(in object: [String: Any]?) -> Data? {
         guard var object, object["method"] as? String == "tools/call",
               var params = object["params"] as? [String: Any],
               let name = params["name"] as? String,
@@ -182,22 +187,17 @@ final class Bridge: Sendable {
         var changed = false
         if let path = arguments["path"] as? String,
            ["attach_file", "file_correspondence", "plan_import", "import_requests"].contains(name),
-           let file = contents(ofFileAt: path) {
+           let id = upload(fileAt: path) {
             arguments["path"] = nil
-            if name == "file_correspondence" {
-                arguments["raw_message"] = String(data: file.data, encoding: .utf8) ?? String(decoding: file.data, as: UTF8.self)
-            } else {
-                arguments["content_base64"] = file.data.base64EncodedString()
-                arguments["file_name"] = file.name
-            }
+            arguments["upload_id"] = id
             changed = true
         }
         if ["plan_import", "bulk_attach"].contains(name), let files = arguments["files"] as? [Any] {
             arguments["files"] = files.map { entry -> Any in
                 guard let entry = entry as? [String: Any], let path = entry["path"] as? String,
-                      let file = contents(ofFileAt: path) else { return entry }
+                      let id = upload(fileAt: path) else { return entry }
                 changed = true
-                return ["content_base64": file.data.base64EncodedString(), "file_name": file.name]
+                return ["upload_id": id]
             }
         }
         guard changed else { return nil }
@@ -206,11 +206,49 @@ final class Bridge: Sendable {
         return try? JSONSerialization.data(withJSONObject: object)
     }
 
-    private func contents(ofFileAt path: String) -> (data: Data, name: String)? {
+    /// Uploads one file to the app; its upload_id, or nil if it can't be
+    /// read, is too large, or the app refused it.
+    func upload(fileAt path: String) -> String? {
         let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
-        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= Self.maximumFileBytes,
-              let data = try? Data(contentsOf: url) else { return nil }
-        return (data, url.lastPathComponent)
+        guard let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > 0,
+              Int64(size) <= Self.maximumFileBytes,
+              let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let begun = callApp("begin_upload", ["file_name": url.lastPathComponent, "size": size]),
+              let id = begun["upload_id"] as? String else { return nil }
+        var hasher = SHA256()
+        var offset = 0
+        while offset < size {
+            let sent: Bool = autoreleasepool {
+                guard let chunk = try? handle.read(upToCount: Self.chunkBytes), !chunk.isEmpty else { return false }
+                hasher.update(data: chunk)
+                let reply = callApp("upload_chunk", ["upload_id": id, "offset": offset, "content_base64": chunk.base64EncodedString()])
+                offset += chunk.count
+                return reply != nil
+            }
+            guard sent else {
+                _ = callApp("cancel_upload", ["upload_id": id])
+                return nil
+            }
+        }
+        let digest = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        guard callApp("finish_upload", ["upload_id": id, "sha256": digest]) != nil else { return nil }
+        return id
+    }
+
+    /// Calls one of the app's tools on this connection; its structured
+    /// result, or nil when the app couldn't be reached or refused.
+    private func callApp(_ tool: String, _ arguments: [String: Any]) -> [String: Any]? {
+        let message: [String: Any] = [
+            "jsonrpc": "2.0", "id": "custodian-mcp-\(UUID().uuidString)", "method": "tools/call",
+            "params": ["name": tool, "arguments": arguments],
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: message),
+              case .success(let reply?) = forward(data, isInitialize: false),
+              let object = (try? JSONSerialization.jsonObject(with: reply)) as? [String: Any],
+              let result = object["result"] as? [String: Any],
+              result["isError"] as? Bool != true else { return nil }
+        return result["structuredContent"] as? [String: Any]
     }
 
     // MARK: Answering without the app

@@ -126,3 +126,38 @@ struct DocumentImportScaleTests {
         return UInt64(usage.ru_maxrss)  // bytes on macOS
     }
 }
+
+@Suite("File → Import has no size limit")
+@MainActor
+struct ImportSizeLimitTests {
+    /// Assistants are held to 200 MB a file; the user's own File → Import
+    /// is not. A 250 MB file (sparse on disk, so the test is quick) goes
+    /// through the same plan and import the window uses and is filed.
+    @Test("A 250 MB file imports through File → Import")
+    func largeFileImports() async throws {
+        let environment = makeImportEnvironment()
+        let context = environment.modelContainer.mainContext
+        let request = environment.workflow.createRequest(title: "Body camera footage", in: nil, agency: nil, context: context)
+        request.confirmationNumber = "W200001"
+        try context.save()
+
+        let folder = try ScratchFolder("Large")
+        let file = try folder.write("W200001 footage.mov", Data())
+        let handle = try FileHandle(forWritingTo: file)
+        try handle.truncate(atOffset: 250_000_000)
+        try handle.close()
+        #expect(250_000_000 > Int64(CustodianAssistantToolbox.maximumFileBytes))
+
+        let progress = DocumentImportProgress()
+        let plan = try #require(await environment.importEngine.planDocuments(
+            [file], options: DocumentImportOptions(readScans: false), progress: progress, context: context
+        ))
+        #expect(plan.items.count == 1)
+        let batch = await environment.importEngine.importDocuments(
+            plan: plan, decisions: .init(), options: .init(readScans: false), progress: progress, context: context
+        )
+        #expect(batch.failures == 0)
+        let attachment = try #require(request.attachmentList.first)
+        #expect(attachment.byteCount == 250_000_000)
+    }
+}

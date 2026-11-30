@@ -42,6 +42,13 @@ extension CustodianAssistantToolbox {
         let text = try arguments.string("records_requested") ?? ""
         let contacts = try arguments.string("contacts") ?? ""
         let tags = try arguments.stringArray("tags")?.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } ?? []
+        let registerID = try arguments.string("register_id")?.trimmingCharacters(in: .whitespaces) ?? ""
+        if !registerID.isEmpty, let other = allRequests().first(where: { $0.registerID.caseInsensitiveCompare(registerID) == .orderedSame }) {
+            throw AssistantToolError(code: "register_id_taken", message: "\(registerID) is already the register number of “\(other.displayTitle)”.",
+                                     details: ["request": .string(other.uid.uuidString)])
+        }
+        let received = try arguments.date("agency_received_date")
+        if received != nil, filed == nil { throw AssistantToolError.invalid("agency_received_date needs filed_date.") }
         let allowDuplicate = try arguments.bool("allow_duplicate") ?? false
         let duplicateReason = try arguments.string("duplicate_reason")?.trimmingCharacters(in: .whitespaces) ?? ""
 
@@ -96,6 +103,8 @@ extension CustodianAssistantToolbox {
             if let filed {
                 workflow.markSubmitted(request, on: filed, method: method ?? request.submissionMethod, confirmationNumber: confirmation, context: context)
             }
+            if let received { workflow.setAgencyReceivedDate(request, to: received, context: context) }
+            if !registerID.isEmpty { try workflow.setRegisterID(request, to: registerID, context: context) }
             return (result(request), request)
         }
     }
@@ -144,6 +153,8 @@ extension CustodianAssistantToolbox {
         if let tags {
             preview.append(Change(field: "tags", before: request.tagList.map(\.displayName).joined(separator: ", "), after: tags.joined(separator: ", ")))
         }
+        let record = try recordCorrections(arguments, request)
+        preview += record.preview
         guard !preview.isEmpty else {
             throw AssistantToolError.invalid("Nothing to change: pass at least one field with a new value.")
         }
@@ -161,8 +172,96 @@ extension CustodianAssistantToolbox {
             if setsOverride {
                 workflow.overrideDeadline(request, to: override, context: context)
             }
+            try record.apply()
             return (result(request), request)
         }
+    }
+
+    /// The record fields update_request can correct, beyond the plain
+    /// text ones: the register number, the filed and received dates, the
+    /// last reply, the agency, the law, the venue and FOIA facts.
+    private func recordCorrections(_ arguments: AssistantArguments, _ request: RecordsRequest) throws -> (preview: [Change], apply: () throws -> Void) {
+        var preview: [Change] = []
+        var steps: [() throws -> Void] = []
+
+        if arguments.has("register_id") {
+            let value = (try arguments.string("register_id") ?? "").trimmingCharacters(in: .whitespaces)
+            if value != request.registerID {
+                if !value.isEmpty, let other = allRequests().first(where: { $0.uid != request.uid && $0.registerID.caseInsensitiveCompare(value) == .orderedSame }) {
+                    throw AssistantToolError(code: "register_id_taken", message: "\(value) is already the register number of “\(other.displayTitle)”.",
+                                             details: ["request": .string(other.uid.uuidString)])
+                }
+                preview.append(Change(field: "register_id", before: request.registerID, after: value))
+                steps.append { [self] in try workflow.setRegisterID(request, to: value, context: context) }
+            }
+        }
+        if arguments.has("filed_date") {
+            guard let filed = try arguments.date("filed_date") else { throw AssistantToolError.invalid("filed_date can't be cleared; set the status back to draft instead.") }
+            guard request.submittedAt != nil else { throw AssistantToolError.invalid("The request isn't filed yet; use set_status submitted with date.") }
+            if deadlineEngine.calendar.startOfDay(for: filed) > deadlineEngine.calendar.startOfDay(for: now()) {
+                throw AssistantToolError.invalid("filed_date can't be in the future.")
+            }
+            preview.append(Change(field: "filed_date", before: day(request.submittedAt).stringValue ?? "", after: AssistantDates.dayString(filed)))
+            steps.append { [self] in workflow.correctFiledDate(request, to: filed, context: context) }
+        }
+        if arguments.has("agency_received_date") {
+            let received = try arguments.date("agency_received_date")
+            if received != nil, request.submittedAt == nil { throw AssistantToolError.invalid("A draft has no received date; file it first.") }
+            if let received, let filed = request.submittedAt,
+               deadlineEngine.calendar.startOfDay(for: received) < deadlineEngine.calendar.startOfDay(for: filed) {
+                throw AssistantToolError.invalid("agency_received_date can't be before the filed date (\(AssistantDates.dayString(filed))).")
+            }
+            preview.append(Change(field: "agency_received_date", before: day(request.agencyReceivedAt).stringValue ?? "", after: received.map(AssistantDates.dayString) ?? ""))
+            steps.append { [self] in workflow.setAgencyReceivedDate(request, to: received, context: context) }
+        }
+        if arguments.has("last_reply_date") {
+            let reply = try arguments.date("last_reply_date")
+            preview.append(Change(field: "last_reply_date", before: day(request.lastReplyAt).stringValue ?? "", after: reply.map(AssistantDates.dayString) ?? ""))
+            steps.append { [self] in workflow.setLastReplyDate(request, to: reply, context: context) }
+        }
+        if let reference = try arguments.string("agency") {
+            let agency = try resolveAgency(reference)
+            if agency.persistentModelID != request.agency?.persistentModelID {
+                preview.append(Change(field: "agency", before: request.agency?.displayName ?? "", after: agency.displayName))
+                steps.append { [self] in workflow.changeAgency(of: request, to: agency, context: context) }
+            }
+        }
+        if let reference = try arguments.string("law") {
+            let law = try lawID(for: reference)
+            if law != request.lawID {
+                guard request.submittedAt == nil else { throw AssistantToolError.invalid("A filed request keeps the law its deadline was computed under.") }
+                preview.append(Change(field: "law", before: request.lawID, after: law))
+                steps.append { [self] in try workflow.changeLaw(of: request, to: law, context: context) }
+            }
+        }
+        var plain: [(ReferenceWritableKeyPath<RecordsRequest, String>, String, String)] = []
+        for (argument, path) in [("municipality", \RecordsRequest.municipality), ("county", \RecordsRequest.county)] {
+            if let value = try arguments.string(argument), value != request[keyPath: path] {
+                plain.append((path, value, argument))
+            }
+        }
+        if let category = try arguments.choice("fee_category", from: Dictionary(uniqueKeysWithValues: FOIAFeeCategory.allCases.map { ($0.rawValue, $0) })),
+           category.rawValue != request.feeCategoryRaw {
+            guard request.lawID == FederalFOIA.lawID else { throw AssistantToolError.invalid("fee_category applies only to FOIA requests.") }
+            plain.append((\.feeCategoryRaw, category.rawValue, "fee_category"))
+        }
+        for (path, value, name) in plain {
+            preview.append(Change(field: name, before: request[keyPath: path], after: value))
+        }
+        let expedited = try arguments.bool("expedited")
+        if let expedited, expedited != request.expeditedRequested {
+            guard request.lawID == FederalFOIA.lawID else { throw AssistantToolError.invalid("expedited applies only to FOIA requests.") }
+            preview.append(Change(field: "expedited_requested", before: request.expeditedRequested ? "yes" : "no", after: expedited ? "yes" : "no"))
+        }
+        if !plain.isEmpty || expedited != nil {
+            steps.append { [self] in
+                workflow.editDetails(of: request, context: context) { request in
+                    for (path, value, _) in plain { request[keyPath: path] = value }
+                    if let expedited { request.expeditedRequested = expedited }
+                }
+            }
+        }
+        return (preview, { for step in steps { try step() } })
     }
 
     // MARK: Status and responses
@@ -175,18 +274,28 @@ extension CustodianAssistantToolbox {
         guard key != request.statusKey || key == BuiltInStatus.submitted.rawValue else {
             throw AssistantToolError.invalid("The request is already \(statusCatalog.name(for: key)).")
         }
+        // Reopening a resolved request undoes a result: say why.
+        let reopens = !statusCatalog.isOpen(request.statusKey) && statusCatalog.isOpen(key)
+        let reason = try arguments.string("reason")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if reopens, reason.isEmpty {
+            throw AssistantToolError.invalid("“\(request.displayTitle)” is \(statusCatalog.name(for: request.statusKey)); moving it back to \(statusCatalog.name(for: key)) reopens it. Pass reason saying why (it goes on the timeline).")
+        }
         var preview = [Change(field: "status", before: statusCatalog.name(for: request.statusKey), after: statusCatalog.name(for: key))]
-        if key == BuiltInStatus.submitted.rawValue {
+        // Reopening a filed request keeps its filed date; only a first
+        // submission sets one.
+        let submits = key == BuiltInStatus.submitted.rawValue && !(reopens && request.submittedAt != nil)
+        if submits {
             guard arguments.has("date") else {
                 throw AssistantToolError.invalid("Marking a request submitted needs date: the day it was filed.")
             }
             preview.append(Change(field: "filed_date", before: day(request.submittedAt).stringValue ?? "", after: AssistantDates.dayString(date)))
         }
         return AssistantPreparedChange(request: request, summary: "Set “\(request.displayTitle)” to \(statusCatalog.name(for: key))", preview: preview) { [self] in
-            if key == BuiltInStatus.submitted.rawValue {
+            if submits {
                 workflow.markSubmitted(request, on: date, method: request.submissionMethod, context: context)
             } else {
-                workflow.changeStatus(request, to: key, note: note, on: date, context: context)
+                let line = reopens ? ["Reopened: \(reason)", note].filter { !$0.isEmpty }.joined(separator: ". ") : note
+                workflow.changeStatus(request, to: key, note: line, on: date, context: context)
             }
             return (result(request), request)
         }
@@ -344,39 +453,102 @@ extension CustodianAssistantToolbox {
 
     func prepareAttachFile(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
         let request = try requiredRequest(arguments, scope)
-        let file = try fileContents(arguments, inline: "content_base64", isText: false)
-        let name = (file.name as NSString).lastPathComponent.trimmingCharacters(in: .whitespaces)
+        let upload = try finishedUpload(arguments)
+        let file: (data: Data, name: String)? = upload == nil ? try fileContents(arguments, inline: "content_base64", isText: false) : nil
+        let rawName = upload?.fileName ?? file?.name ?? ""
+        let name = (rawName as NSString).lastPathComponent.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty, name != ".", name != ".." else {
             throw AssistantToolError.invalid("file_name is required with content_base64, including its extension (\"letter.pdf\").")
         }
-        guard file.data.count <= Self.maximumFileBytes else {
-            throw AssistantToolError.invalid("The file is \(ByteCountFormatter.string(fromByteCount: Int64(file.data.count), countStyle: .file)); assistants can attach files up to \(ByteCountFormatter.string(fromByteCount: Int64(Self.maximumFileBytes), countStyle: .file)).")
+        let bytes = upload?.bytes ?? Int64(file?.data.count ?? 0)
+        guard bytes <= Int64(Self.maximumFileBytes) else {
+            throw AssistantToolError.invalid("The file is \(AssistantUploadStore.text(bytes)); assistants can attach files up to \(AssistantUploadStore.text(Int64(Self.maximumFileBytes))).")
         }
-        let preview = [Change(field: "attachments", before: "", after: "\(name) (\(ByteCountFormatter.string(fromByteCount: Int64(file.data.count), countStyle: .file)))")]
+        let sha256 = upload?.sha256 ?? file.map { FileHasher.sha256(of: $0.data) } ?? ""
+        let isEmail = (name as NSString).pathExtension.lowercased() == "eml"
+
+        // The same bytes already on this request: nothing to do.
+        if let existing = request.attachmentList.first(where: { $0.sha256 == sha256 }) {
+            if let id = upload?.id { uploads.cancel(id) }
+            return .unchanged(request: request, summary: "“\(name)” is already attached to “\(request.displayTitle)”", result: result(request, [
+                "already_attached": true, "attachment_id": .string(existing.assistantID),
+                "existing_name": untrusted(existing.fileName), "sha256": .string(sha256),
+            ]))
+        }
+        if let existing = request.emailList.first(where: { $0.sha256 == sha256 }) {
+            if let id = upload?.id { uploads.cancel(id) }
+            return .unchanged(request: request, summary: "“\(name)” is already filed on “\(request.displayTitle)”", result: result(request, [
+                "already_attached": true, "email_id": .string(existing.assistantID), "sha256": .string(sha256),
+            ]))
+        }
+        if isEmail, let data = file?.data ?? upload.flatMap({ try? Data(contentsOf: $0.url, options: .mappedIfSafe) }),
+           let existing = existingEmail(matching: EMLParser.parse(data: data), on: request) {
+            if let id = upload?.id { uploads.cancel(id) }
+            return .unchanged(request: request, summary: "That email is already filed on “\(request.displayTitle)”", result: result(request, [
+                "already_attached": true, "email_id": .string(existing.assistantID), "matched_by": "message_id",
+            ]))
+        }
+
+        let preview = [Change(field: "attachments", before: "", after: "\(name) (\(AssistantUploadStore.text(bytes)))")]
         return AssistantPreparedChange(request: request, summary: "Attach “\(name)” to “\(request.displayTitle)”", preview: preview) { [self] in
-            let before = Set(request.attachmentList.map(\.persistentModelID)).union(request.emailList.map(\.persistentModelID))
-            await workflow.attachData(file.data, fileName: name, to: request, context: context)
-            let added = request.attachmentList.first { !before.contains($0.persistentModelID) }
-            let addedEmail = request.emailList.first { !before.contains($0.persistentModelID) }
-            guard added != nil || addedEmail != nil else {
+            let stored: (any PersistentModel)?
+            if let upload {
+                let taken = try uploads.take(upload.id)
+                stored = await workflow.attachStagedFile(at: taken.url, fileName: name, sha256: taken.sha256, to: request, context: context)
+                try? FileManager.default.removeItem(at: taken.url)
+            } else if let file {
+                let before = Set(request.attachmentList.map(\.persistentModelID)).union(request.emailList.map(\.persistentModelID))
+                await workflow.attachData(file.data, fileName: name, to: request, context: context)
+                stored = request.attachmentList.first { !before.contains($0.persistentModelID) }
+                    ?? request.emailList.first { !before.contains($0.persistentModelID) }
+            } else {
+                stored = nil
+            }
+            guard let stored else {
                 throw AssistantToolError(code: "failed", message: "Custodian couldn't store the file; the request's timeline says why.")
             }
+            let id = (stored as? Attachment)?.assistantID ?? (stored as? EmailMessage)?.assistantID
             return (result(request, [
-                "attachment_id": .optional(added?.assistantID ?? addedEmail?.assistantID),
+                "attachment_id": .optional(id),
+                "sha256": .string(sha256),
+                "bytes": .number(Double(bytes)),
                 "stored_as": "a copy inside Custodian (to link a file in place instead, the user drags it onto the request)",
             ]), request)
         }
     }
 
+    /// An email on `request` with the same Message-ID as `parsed`.
+    func existingEmail(matching parsed: ParsedEmail, on request: RecordsRequest) -> EmailMessage? {
+        guard !parsed.messageID.isEmpty else { return nil }
+        return request.emailList.first { $0.messageID.caseInsensitiveCompare(parsed.messageID) == .orderedSame }
+    }
+
     func prepareFileCorrespondence(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
         let request = try requiredRequest(arguments, scope)
-        let file = try fileContents(arguments, inline: "raw_message", isText: true)
+        let upload = try finishedUpload(arguments)
+        let file: (data: Data, name: String)
+        if let upload {
+            guard let data = try? Data(contentsOf: upload.url, options: .mappedIfSafe) else {
+                throw AssistantToolError(code: "failed", message: "Custodian couldn't read the upload.")
+            }
+            file = (data, upload.fileName)
+        } else {
+            file = try fileContents(arguments, inline: "raw_message", isText: true)
+        }
         guard file.data.count <= Self.maximumFileBytes else {
             throw AssistantToolError.invalid("The message is too large to file.")
         }
         let parsed = EMLParser.parse(data: file.data)
         guard !parsed.from.isEmpty || !parsed.subject.isEmpty || parsed.date != nil else {
             throw AssistantToolError.invalid("That doesn't look like an email: there are no From, Subject or Date headers.")
+        }
+        let sha256 = upload?.sha256 ?? FileHasher.sha256(of: file.data)
+        if let existing = existingEmail(matching: parsed, on: request) ?? request.emailList.first(where: { $0.sha256 == sha256 }) {
+            if let id = upload?.id { uploads.cancel(id) }
+            return .unchanged(request: request, summary: "That email is already filed on “\(request.displayTitle)”", result: result(request, [
+                "already_attached": true, "email_id": .string(existing.assistantID),
+                "matched_by": .string(parsed.messageID.isEmpty ? "sha256" : "message_id"),
+            ]))
         }
         let fileName: String = {
             if file.name.lowercased().hasSuffix(".eml") { return file.name }
@@ -389,6 +561,7 @@ extension CustodianAssistantToolbox {
             guard let message = await workflow.linkEmail(data: file.data, fileName: fileName, to: request, context: context) else {
                 throw AssistantToolError(code: "failed", message: "Custodian couldn't store the message; the request's timeline says why.")
             }
+            if let id = upload?.id { uploads.cancel(id) }
             // The message's file was stored: like any file step, the undo history ends.
             context.clearUndoHistory()
             return (result(request, ["email_id": .string(message.assistantID), "direction": .string(message.directionRaw)]), request)

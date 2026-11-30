@@ -116,7 +116,7 @@ enum AssistantToolCatalog {
 
     // MARK: Tools
 
-    static let tools: [AssistantTool] = readTools + writeTools
+    static let tools: [AssistantTool] = readTools + writeTools + recordTools + libraryTools + transferTools + settingsTools
 
     static let readTools: [AssistantTool] = [
         AssistantTool(
@@ -259,6 +259,8 @@ enum AssistantToolCatalog {
                 ("confirmation_number", string("The agency's receipt, tracking or confirmation number.")),
                 ("records_requested", string("The records asked for: the request text.")),
                 ("contacts", string("Who it went to (an address, portal or person).")),
+                ("register_id", string("Its records-register number (\"R-211\"); must not be in use.")),
+                ("agency_received_date", date("When the agency received it, if later than filed_date; the statutory clock starts then.")),
                 ("tags", ["type": "array", "items": ["type": "string"], "description": "Tag names; new ones are created."]),
                 ("allow_duplicate", ["type": "boolean", "description": "File it even though it looks like a duplicate."]),
                 ("duplicate_reason", string("Why it isn't really a duplicate (required with allow_duplicate).")),
@@ -268,7 +270,7 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "update_request",
             title: "Update a request",
-            description: "Changes a request's descriptive fields: only the fields you pass. Use set_status, record_response, grant_extension, set_follow_up and move_to_workspace for those changes. Pass null to clear a date.",
+            description: "Changes a request's record: only the fields you pass. Also corrects the filed date, the agency-received date, the last reply, the register number, the agency, a draft's law, the venue and FOIA facts. Use set_status, record_response, record_reply, grant_extension, set_follow_up, pause_clock and move_to_workspace for those steps. Pass null to clear a date.",
             kind: .write,
             properties: [
                 requestArgument,
@@ -287,19 +289,30 @@ enum AssistantToolCatalog {
                 ("deadline_override", ["type": ["string", "null"], "format": "date", "description": "Sets the due date by hand (wins over statutory and extended dates), YYYY-MM-DD, or null to go back to the computed one."]),
                 ("commercial_use", ["type": "boolean", "description": "Whether the records are for commercial use."]),
                 ("tags", ["type": "array", "items": ["type": "string"], "description": "The complete new list of tags."]),
+                ("register_id", string("Its records-register number (\"R-211\"), or \"\" to clear. Must not be another request's.")),
+                ("filed_date", date("Corrects the day it was filed; the statutory due date is worked out again. The status doesn't change.")),
+                ("agency_received_date", ["type": ["string", "null"], "format": "date", "description": "When the agency received it (YYYY-MM-DD), or null. When set, the statutory clock runs from it."]),
+                ("last_reply_date", ["type": ["string", "null"], "format": "date", "description": "The agency's last reply (YYYY-MM-DD), or null. record_reply sets it as it logs the reply."]),
+                ("agency", string("Another agency (id or exact name). A draft takes its law; a filed request keeps its law.")),
+                ("law", string("A draft's law (us-nj-opra, us-federal-foia, …). A filed request keeps its law.")),
+                ("municipality", string("The municipality.")),
+                ("county", string("The county.")),
+                ("fee_category", enumeration(FOIAFeeCategory.allCases.map(\.rawValue), "FOIA only: the requester's fee category.")),
+                ("expedited", ["type": "boolean", "description": "FOIA only: whether expedited processing was requested."]),
             ],
             required: ["request"]
         ),
         AssistantTool(
             name: "set_status",
             title: "Set a request's status",
-            description: "Moves a request to another status, logging it on the timeline as the status menu does. “submitted” needs date (when it was filed) and computes the statutory deadline. To record an agency's answer, prefer record_response.",
+            description: "Moves a request to another status, logging it on the timeline as the status menu does. “submitted” needs date (when it was filed) and computes the statutory deadline. Moving a resolved request back to an open status reopens it and needs reason. To record an agency's answer, prefer record_response; an interim reply, record_reply.",
             kind: .write,
             properties: [
                 requestArgument,
                 ("status", string("A status key or name: draft, ready-to-submit, submitted, acknowledged, awaiting-response, referred, withdrawn, closed, …")),
                 ("date", date("When it happened (default today).")),
                 ("note", string("A line for the timeline.")),
+                ("reason", string("Required when the move reopens a resolved request (completed, denied, closed …): why, for the timeline.")),
             ],
             required: ["request", "status"]
         ),
@@ -391,25 +404,27 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "attach_file",
             title: "Attach a file",
-            description: "Attaches a document to a request: give path (a file on this Mac; Custodian copies it in) or content_base64 with file_name. Text is extracted for search. .eml files are filed as correspondence. Web URLs aren't fetched.",
+            description: "Attaches a document to a request: give path (a file on this Mac; Custodian copies it in), content_base64 with file_name, or upload_id (begin_upload) for anything over a few megabytes, up to 200 MB. The same file already on the request isn't added again: the answer has already_attached and the existing attachment_id. Text is extracted for search. .eml files are filed as correspondence. Web URLs aren't fetched.",
             kind: .write,
             properties: [
                 requestArgument,
                 ("path", string("Absolute path of a file on this Mac.")),
                 ("content_base64", string("The file's bytes, base64-encoded (instead of path).")),
                 ("file_name", string("The file's name, with extension (with content_base64).")),
+                uploadIDArgument,
             ],
             required: ["request"]
         ),
         AssistantTool(
             name: "file_correspondence",
             title: "File an email",
-            description: "Files an email on a request: path to an .eml file on this Mac, or raw_message (the full RFC 822 message). Headers become the correspondence entry; letters that would close the request (“are you still interested?”) are flagged.",
+            description: "Files an email on a request: path to an .eml file on this Mac, raw_message (the full RFC 822 message), or upload_id for a large one. A message whose Message-ID (or bytes) is already filed on the request isn't filed again: the answer has already_attached. Headers become the correspondence entry; letters that would close the request (“are you still interested?”) are flagged.",
             kind: .write,
             properties: [
                 requestArgument,
                 ("path", string("Absolute path of an .eml file on this Mac.")),
                 ("raw_message", string("The whole message, headers and body (instead of path).")),
+                uploadIDArgument,
             ],
             required: ["request"]
         ),
@@ -461,6 +476,7 @@ enum AssistantToolCatalog {
         ("path", string("Absolute path of a .csv, .tsv, .xlsx or .json file on this Mac (instead of table).")),
         ("content_base64", string("A spreadsheet file's bytes, base64-encoded (instead of table).")),
         ("file_name", string("The spreadsheet's name, ending .csv, .tsv, .xlsx or .json (with content_base64).")),
+        ("upload_id", string("A finished upload of the spreadsheet (instead of table, path or content_base64).")),
     ]
 
     static let filesArgument: (name: String, schema: JSONValue) = ("files", [
@@ -472,10 +488,11 @@ enum AssistantToolCatalog {
                 "path": ["type": "string", "description": "Absolute path of a file on this Mac."],
                 "content_base64": ["type": "string", "description": "The file's bytes, base64-encoded (instead of path)."],
                 "file_name": ["type": "string", "description": "The file's name, with extension (with content_base64)."],
+                "upload_id": ["type": "string", "description": "A finished upload's id (instead of path or content_base64)."],
             ],
             "additionalProperties": false,
         ],
-        "description": "Files to import, 50 MB in all at most.",
+        "description": "Files to import: up to 200 files, each up to 200 MB, 1 GB in all. For anything over a few megabytes, upload it first (begin_upload) and pass upload_id.",
     ])
 
     static let readScansArgument: (name: String, schema: JSONValue) = ("read_scans", [
