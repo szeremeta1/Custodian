@@ -27,6 +27,10 @@ struct RootView: View {
     @State private var pendingCorrections: PendingCorrections?
     @State private var correctionsOutcome: CorrectionsOutcome?
 
+    /// The library on disk couldn't be opened and this window is an empty
+    /// stand-in. Shown at launch, before anything else.
+    @State private var isShowingOpenFailure = PersistenceController.openFailure != nil
+
     var body: some View {
         @Bindable var appState = appState
 
@@ -56,6 +60,12 @@ struct RootView: View {
         }
         .sheet(isPresented: $appState.isSetupAssistantPresented) {
             SetupAssistantView()
+        }
+        .alert("Custodian Couldn’t Open Your Library", isPresented: $isShowingOpenFailure) {
+            Button("Quit Custodian") { NSApplication.shared.terminate(nil) }
+            Button("Continue Anyway", role: .cancel) {}
+        } message: {
+            Text("Your requests are still on disk, untouched. This window is a temporary, empty library, and nothing you add to it will be saved. Quit, then install the latest Custodian or restore a backup.\n\n\(PersistenceController.openFailure ?? "")")
         }
         .alert(
             "Finish the Interrupted Import?",
@@ -190,7 +200,7 @@ struct RootView: View {
     /// At launch: offer to finish an import a quit interrupted, and open
     /// the Setup Assistant for an empty library that hasn't been set up.
     private func checkImportsAndSetup() {
-        guard !AppEnvironment.isHostingTests else { return }
+        guard !AppEnvironment.isHostingTests, PersistenceController.openFailure == nil else { return }
         let engine = environment.importEngine
         engine.closeAbandonedImports(context: modelContext)
         appState.interruptedImport = engine.interruptedImports(context: modelContext).first
