@@ -8,6 +8,23 @@ type per public-records law, conforming to `PublicRecordsLaw`
 | --- | --- | --- | --- |
 | `NewJerseyOPRA` | `us-nj-opra` | 7 business days | `NewJerseyHolidayProvider` |
 | `FederalFOIA` | `us-foia` | 20 working days | `FederalHolidayProvider` |
+| `AlaskaPRA` | `us-ak-apra`, `us-ak-apra-other` | 10 working days (executive agencies); none (others) | `RuleBasedHolidayProvider.alaska` |
+| `ArizonaPRL` | `us-az-prl` | No fixed deadline ("promptly") | `RuleBasedHolidayProvider.arizona` |
+| `CaliforniaCPRA` | `us-ca-cpra` | 10 calendar days | `RuleBasedHolidayProvider.californiaJudicial` |
+| `ColoradoCORA` | `us-co-cora` | 3 working days | `RuleBasedHolidayProvider.colorado` |
+| `HawaiiUIPA` | `us-hi-uipa` | 10 business days | `RuleBasedHolidayProvider.hawaii` |
+| `IdahoPRA` | `us-id-pra`, `us-id-pra-nonresident` | 3 working days (residents); 21 days (nonresidents) | `RuleBasedHolidayProvider.idaho` |
+| `MontanaRightToKnow` | `us-mt-rtk`, `us-mt-rtk-local` | 5 business days to acknowledge (state); none (local) | `RuleBasedHolidayProvider.montana` |
+| `NevadaNPRA` | `us-nv-npra` | 5 business days | `RuleBasedHolidayProvider.nevada` |
+| `NewMexicoIPRA` | `us-nm-ipra` | 15 calendar days | `RuleBasedHolidayProvider.newMexico` |
+| `OregonPRL` | `us-or-prl` | 5 business days to acknowledge | `RuleBasedHolidayProvider.oregon` |
+| `UtahGRAMA` | `us-ut-grama` | 10 business days | `RuleBasedHolidayProvider.utah` |
+| `WashingtonPRA` | `us-wa-pra` | 5 business days | `RuleBasedHolidayProvider.washington` |
+| `WyomingPRA` | `us-wy-pra` | 30 calendar days | `RuleBasedHolidayProvider.wyoming` |
+
+The Western providers live in `Custodian/Core/LawEngine/West/` and their
+calendars in `Custodian/Core/DeadlineEngine/West/`; each state's sourced
+research brief is `Docs/Jurisdictions/<ST>.md`.
 
 Adding Pennsylvania's RTKL, New York's FOIL or any other law means writing
 one provider (and usually one holiday calendar), registering it, and

@@ -7,6 +7,18 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Added
 
+- **Thirteen Western state laws.** Alaska, Arizona, California, Colorado,
+  Hawaii, Idaho, Montana, Nevada, New Mexico, Oregon, Utah, Washington and
+  Wyoming now appear in every governing-law picker, each with its own
+  response clock, state holiday calendar, extension tracks, appeal venues
+  and filing windows, exemption catalog, practice notes and draft checks.
+  Where a law has two clocks, it is listed twice: Idaho (resident and
+  nonresident), Montana (state agencies and local government) and Alaska
+  (executive agencies and everyone else). Arizona and Montana's local
+  governments have no fixed deadline. Sourced research for each state is in
+  [Docs/Jurisdictions](Docs/Jurisdictions), with anything not confirmed
+  from a primary source marked unverified. No schema change.
+
 - **FOIA tolling.** When a federal agency stops the clock to ask you for
   information (once per request) or to settle fees, **Record Tolling…**
   on the request (and in the Request menu) records when the clock stopped

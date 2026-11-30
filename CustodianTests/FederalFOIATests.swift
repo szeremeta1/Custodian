@@ -215,7 +215,7 @@ struct FOIAWorkflowTests {
         let registry = LawRegistry.standard()
         #expect(registry.law(id: FederalFOIA.lawID) != nil)
         #expect(registry.law(id: NewJerseyOPRA.lawID)?.responsePeriod == .businessDays(7))
-        #expect(registry.all.count == 2)
+        #expect(registry.all.count >= 2)
     }
 
     @Test("Picking a FOIA agency makes the request a FOIA request")
