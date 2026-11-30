@@ -6,7 +6,7 @@
 //  The duplicate-request rule: two requests are likely the same when they
 //  share a receipt or confirmation number, or when they went to the same
 //  agency about the same thing (at least two significant words in
-//  common in their titles, the register's own word rule) within a couple
+//  common in their titles) within a couple
 //  of weeks of each other.
 //  Pure, so `find_duplicates` and the guard on `create_request` are one
 //  rule, tested once.
@@ -78,7 +78,39 @@ nonisolated enum DuplicateRequestGuard {
     }
 
     private static func significantWords(_ candidate: Candidate) -> Set<String> {
-        RegisterMatcher.significantWords(candidate.title)
+        significantWords(candidate.title)
+    }
+
+    // MARK: Significant words
+
+    private static let stopwords: Set<String> = [
+        "opra", "foia", "foi", "request", "requests", "records", "record", "public", "police",
+        "department", "dept", "township", "borough", "county", "city", "office", "clerk", "the",
+        "and", "for", "via", "from", "with", "all", "any", "gov", "com", "org", "net", "www",
+        "http", "https", "new", "jersey", "state", "copies", "copy", "re",
+    ]
+
+    private static let monthWords: [String: String] = [
+        "january": "jan", "february": "feb", "march": "mar", "april": "apr", "june": "jun",
+        "july": "jul", "august": "aug", "september": "sep", "sept": "sep", "october": "oct",
+        "november": "nov", "december": "dec",
+    ]
+
+    /// The words that say what a request is about: lowercased, month names
+    /// shortened ("July" and "Jul" agree), without filler like "OPRA" or
+    /// "records", bare years, or words under three letters unless they mix
+    /// letters and digits ("B7").
+    static func significantWords(_ text: String) -> Set<String> {
+        let tokens = text.lowercased()
+            .split { !$0.isLetter && !$0.isNumber }
+            .map { monthWords[String($0)] ?? String($0) }
+        return Set(tokens.filter { word in
+            guard !stopwords.contains(word) else { return false }
+            if word.range(of: #"^(19|20)\d{2}$"#, options: .regularExpression) != nil { return false }
+            let hasDigit = word.contains { $0.isNumber }
+            let hasLetter = word.contains { $0.isLetter }
+            return word.count >= 3 || (hasDigit && hasLetter)
+        })
     }
 
     private static func squash(_ text: String) -> String {

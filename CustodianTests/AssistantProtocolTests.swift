@@ -148,6 +148,12 @@ struct DuplicateRequestGuardTests {
         let found = DuplicateRequestGuard.matches(for: base, among: [close, far, elsewhere, unrelated, base]).map(\.key)
         #expect(found == ["b"])
     }
+
+    @Test("Significant words drop filler and years, shorten months, keep short codes")
+    func significantWords() {
+        #expect(DuplicateRequestGuard.significantWords("OPRA request: July 2025 minutes, Lot B7 of the borough")
+                == ["jul", "minutes", "lot", "b7"])
+    }
 }
 
 // MARK: - Snapshots
