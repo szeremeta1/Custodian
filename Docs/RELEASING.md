@@ -61,8 +61,12 @@ repository or in CI.
 
    Any notarytool profile for the same team works; point
    `CUSTODIAN_NOTARY_PROFILE` at it.
-3. **GitHub CLI** signed in with access to the repository: `gh auth status`.
-4. **The Sparkle key.** On the first release Mac only:
+3. **Python 3.10 or later** as `python3` (`brew install python`). The DMG
+   step installs dmgbuild, hash-pinned in `Scripts/dmgbuild-requirements.txt`,
+   into `build/.venv` and uses it to lay out the installer window.
+   macOS's own `/usr/bin/python3` is too old.
+4. **GitHub CLI** signed in with access to the repository: `gh auth status`.
+5. **The Sparkle key.** On the first release Mac only:
 
    ```
    Scripts/sparkle-key.sh create    # makes the key, writes SUPublicEDKey into Custodian-Info.plist
@@ -96,9 +100,14 @@ repository or in CI.
    no `get-task-allow`, Sparkle's helpers, the `custodian-mcp` helper, and
    the App Group the assistants' port needs), checks that `SUPublicEDKey`
    matches the keychain's key, notarizes and staples the app, builds
-   `build/Release/Custodian-<version>.dmg`, signs, notarizes and staples it,
+   `build/Release/Custodian-<version>.dmg` with the designed installer window
+   (`Scripts/make-dmg.sh`), signs, notarizes and staples it,
    and runs Gatekeeper's assessment on both. If notarization times out, run
    `Scripts/release.sh --resume`.
+
+   To check the installer window alone, without a release build, run
+   `Scripts/make-dmg.sh <any Custodian.app> <version> <out.dmg>` and open the
+   image. It makes an unsigned DMG and never opens Finder itself.
 6. **Smoke test** the built app (`build/Release/Custodian.app` or the
    installed copy): it opens the library, Settings → General shows Software
    Update, and About shows the new version and build.
