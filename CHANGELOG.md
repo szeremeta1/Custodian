@@ -37,6 +37,10 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
 
 ### Added
 
+- **A designed installer window.** The disk image opens on a branded,
+  correctly sized window with Custodian and the Applications folder side
+  by side and an arrow to drag along, instead of a large empty window.
+
 - **Reference numbers.** Every request can carry your own number
   ("R-042"), separate from the agency's confirmation number. It shows as
   a chip in the request list and on the tracking card, is edited in the

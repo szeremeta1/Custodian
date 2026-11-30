@@ -141,3 +141,13 @@ STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
 IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Release tools (not shipped)
+
+`Scripts/make-dmg.sh` lays out the installer disk image's window with
+[dmgbuild](https://github.com/dmgbuild/dmgbuild) 1.6.7,
+[ds_store](https://github.com/dmgbuild/ds_store) 1.3.3 and
+[mac_alias](https://github.com/dmgbuild/mac_alias) 2.2.3, all MIT-licensed, Copyright (c) Alastair Houghton. They run
+only on the release Mac, in a hash-pinned virtual environment, and nothing
+from them is included in the app or the disk image beyond the window layout
+they write.
