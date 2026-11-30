@@ -3,6 +3,18 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
+## 1.1.1 (build 5) — 2026-11-30
+
+### Added
+
+- **Apply Corrections File…** (File menu). Applies a JSON list of edits to
+  existing requests (status, recorded responses, extensions, appeals, fees,
+  milestones, workspace moves, a few field edits) through the same code as
+  edits made in the app, logs every change to a report saved in the app's
+  Documents folder, skips edits already in place, and refuses the whole file
+  if a request in it can't be found. An `apply-corrections.json` left in the
+  Documents folder is applied once at launch and renamed `.applied`.
+
 ## 1.1 (build 4) — 2026-11-29
 
 The first public release: Custodian is now free software under the GPL,
