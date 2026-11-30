@@ -123,7 +123,15 @@ for c in comps:
     agency_abbr[cid] = text(ag["attributes"].get("abbreviation")) if ag else None
     records.append(r)
 
-# Curated v1 overlay: matched by FOIA.gov id in the source URL, else by name.
+# Curated records whose FOIA.gov name differs from the curated one.
+MANUAL_MATCHES = {
+    "VA Central Office FOIA Service": "573c302d-0fbb-43d1-a233-2cb9d3d090b5",
+    "Privacy Office": "058763ca-3db1-4794-a952-e37824dfc9ef",
+    "Environmental Protection Agency": "f629547b-3bef-4658-961a-21ad6168218a",
+    "National Archives and Records Administration": "e40c0bf7-f95b-4737-93b8-29c091d74d7e",
+}
+
+# Curated overlay: matched by FOIA.gov id (field or source URL), else by name.
 v1 = json.load(open(v1_path))
 by_id = {r["foiaGovID"]: r for r in records}
 def norm(s):
@@ -131,7 +139,7 @@ def norm(s):
 unmatched = []
 for cur in v1["agencies"]:
     m = re.search(r"id=([0-9a-f-]{36})", cur["source"])
-    cur_id = cur.get("foiaGovID") or (m.group(1) if m else "")
+    cur_id = cur.get("foiaGovID") or MANUAL_MATCHES.get(cur["name"]) or (m.group(1) if m else "")
     target = by_id.get(cur_id) if cur_id else None
     if target is None:
         cands = [r for r in records if norm(r["name"]) == norm(cur["name"])
