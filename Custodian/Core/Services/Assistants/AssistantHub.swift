@@ -201,7 +201,9 @@ final class AssistantHub {
             tool: name,
             isWrite: kind == .write,
             arguments: Self.loggableArguments(arguments),
-            summary: name,
+            // Until the tool describes what it did: its title, so a refusal
+            // reads "Get a request", not "get_request".
+            summary: toolDefinitions.first { $0["name"]?.stringValue == name }?["title"]?.stringValue ?? name,
             outcome: .failed,
             idempotencyKey: arguments["idempotency_key"]?.stringValue
         )
