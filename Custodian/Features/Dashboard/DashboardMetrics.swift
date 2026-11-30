@@ -74,13 +74,15 @@ struct DashboardMetrics {
 
     /// Deadline figures (overdue, due this week, oldest overdue) come from
     /// `agenda` — the same `DeadlineAgendaService` snapshot Up Next and the
-    /// request list read — never from a second calculation here.
+    /// request list read — never from a second calculation here. Archived
+    /// requests count toward nothing.
     init(
-        requests: [RecordsRequest],
+        requests allRequests: [RecordsRequest],
         statusCatalog: StatusCatalog,
         agenda: DeadlineAgenda,
         now: Date = .now
     ) {
+        let requests = allRequests.unarchived
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
         // Thirty calendar days, today included.

@@ -3,9 +3,9 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  The content-column list of requests, scoped to the selected workspace
-//  (or all), with quick filters, search, multi-select, and context menus
-//  that act on the whole selection.
+//  The content-column list of requests, scoped to the selected workspace,
+//  all requests, or the archive, with quick filters, search, multi-select,
+//  and context menus that act on the whole selection.
 //
 
 import SwiftData
@@ -32,10 +32,9 @@ struct RequestListView: View {
             uniquingKeysWith: { first, _ in first }
         )
 
+        let scope = appState.sidebarSelection ?? .allRequests
         let matches = allRequests.filter { request in
-            if let workspace = appState.selectedWorkspace, request.workspace != workspace {
-                return false
-            }
+            guard scope.listIncludes(request) else { return false }
             switch appState.requestListFilter {
             case .all:
                 break
@@ -100,16 +99,24 @@ struct RequestListView: View {
         }
         .requestDeleteConfirmation($requestsPendingDelete)
         .searchable(text: $searchText, placement: .sidebar, prompt: "Filter requests")
-        .navigationTitle(appState.selectedWorkspace?.displayName ?? "All Requests")
+        .navigationTitle(listTitle)
         .navigationSubtitle("\(filtered.count) request\(filtered.count == 1 ? "" : "s")")
         .overlay {
             if filtered.isEmpty {
-                ContentUnavailableView {
-                    Label("No Requests", systemImage: "tray")
-                } description: {
-                    Text(searchText.isEmpty
-                         ? "Press ⌘N to start a new \(lawNoun)."
-                         : "No requests match “\(searchText)”.")
+                if isShowingArchive, searchText.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Archived Requests", systemImage: "archivebox")
+                    } description: {
+                        Text("Requests you archive appear here. They stay out of the dashboard, reports and reminders until you unarchive them.")
+                    }
+                } else {
+                    ContentUnavailableView {
+                        Label("No Requests", systemImage: "tray")
+                    } description: {
+                        Text(searchText.isEmpty
+                             ? "Press ⌘N to start a new \(lawNoun)."
+                             : "No requests match “\(searchText)”.")
+                    }
                 }
             }
         }
@@ -137,6 +144,13 @@ struct RequestListView: View {
                 .help("Filter requests")
             }
         }
+    }
+
+    private var isShowingArchive: Bool { appState.sidebarSelection == .archive }
+
+    private var listTitle: String {
+        if isShowingArchive { return SidebarItem.archive.title }
+        return appState.selectedWorkspace?.displayName ?? "All Requests"
     }
 
     private func dragged(from request: RecordsRequest) -> [RecordsRequest] {

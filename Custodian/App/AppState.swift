@@ -16,6 +16,9 @@ import SwiftUI
 nonisolated enum SidebarItem: Hashable {
     case dashboard
     case allRequests
+    /// Archived requests. Not a fixed destination: the sidebar shows it
+    /// only while something is archived, as Notes does Recently Deleted.
+    case archive
     case documents
     case search
     case reports
@@ -117,8 +120,11 @@ final class AppState {
     }
 
     /// Navigates to a request from anywhere (search, dashboard, palette).
+    /// An archived request opens in Archived, the one list that shows it.
     func open(_ request: RecordsRequest) {
-        if let workspace = request.workspace {
+        if request.isArchived {
+            sidebarSelection = .archive
+        } else if let workspace = request.workspace {
             sidebarSelection = .workspace(workspace)
         } else {
             sidebarSelection = .allRequests

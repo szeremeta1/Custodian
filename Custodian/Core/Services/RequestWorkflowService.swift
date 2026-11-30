@@ -143,6 +143,36 @@ final class RequestWorkflowService {
         save(context, undoName: "Move to Workspace")
     }
 
+    // MARK: Archive
+
+    /// Archives requests: they leave every list but Archived and stop
+    /// counting in statistics and reminders. Visibility only; status,
+    /// deadlines and history stay as they are. One undoable step however
+    /// many requests are archived; requests already archived keep their
+    /// original date.
+    func archive(_ requests: [RecordsRequest], on date: Date = .now, context: ModelContext) {
+        let changing = requests.filter { !$0.isArchived }
+        guard !changing.isEmpty else { return }
+        for request in changing {
+            request.archivedAt = date
+            appendEvent(.custom, to: request, title: "Archived", occurredAt: date)
+        }
+        save(context, undoName: changing.count == 1 ? "Archive Request" : "Archive \(changing.count) Requests")
+        rescheduleNotifications(context: context)
+    }
+
+    /// Brings archived requests back exactly as they were archived.
+    func unarchive(_ requests: [RecordsRequest], context: ModelContext) {
+        let changing = requests.filter(\.isArchived)
+        guard !changing.isEmpty else { return }
+        for request in changing {
+            request.archivedAt = nil
+            appendEvent(.custom, to: request, title: "Unarchived")
+        }
+        save(context, undoName: changing.count == 1 ? "Unarchive Request" : "Unarchive \(changing.count) Requests")
+        rescheduleNotifications(context: context)
+    }
+
     // MARK: Status & lifecycle transitions
 
     /// Central status change. Logs a timeline event, stamps milestone dates,
@@ -779,7 +809,23 @@ final class RequestWorkflowService {
     /// Snapshots are taken synchronously so the async scheduling work never
     /// touches live models (they could be deleted mid-flight).
     func rescheduleNotifications(context: ModelContext) {
-        let requests = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
+        let reminders = deadlineReminders(context: context)
+        let notifications = notifications
+        let settings = settings
+        // Serialize rebuilds: rapid successive mutations must not let an
+        // older snapshot's clear-and-rebuild finish after a newer one.
+        rescheduleTask?.cancel()
+        rescheduleTask = Task {
+            await notifications.refreshSchedules(reminders: reminders, settings: settings)
+        }
+    }
+
+    /// Every reminder the library calls for right now: running response
+    /// deadlines, and appeal filing windows while an appeal is prepared,
+    /// on requests that aren't archived.
+    func deadlineReminders(context: ModelContext) -> [DeadlineReminder] {
+        // Archived requests never remind.
+        let requests = ((try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []).unarchived
         let leadDays = settings.notifyDueSoon ? settings.dueSoonLeadDays : 0
         var reminders: [DeadlineReminder] = requests.compactMap { request in
             guard statusCatalog.deadlineApplies(to: request.statusKey),
@@ -811,14 +857,7 @@ final class RequestWorkflowService {
                 leadDays: leadDays
             ))
         }
-        let notifications = notifications
-        let settings = settings
-        // Serialize rebuilds: rapid successive mutations must not let an
-        // older snapshot's clear-and-rebuild finish after a newer one.
-        rescheduleTask?.cancel()
-        rescheduleTask = Task {
-            await notifications.refreshSchedules(reminders: reminders, settings: settings)
-        }
+        return reminders
     }
 
     // MARK: Helpers

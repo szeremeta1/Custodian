@@ -5,8 +5,8 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ## 1.1.2 (build 6) — 2026-11-30
 
-A tidy-up. Some tools in 1.1.1 only made sense for one person's setup, and
-they are gone from what you see.
+Archiving, a safer CSV import, and a tidy-up. Some tools in 1.1.1 only made
+sense for one person's setup, and they are gone from what you see.
 
 ### Removed
 
@@ -18,6 +18,14 @@ they are gone from what you see.
 
 ### Added
 
+- **Archive requests.** Archive (⌃⌘A, the context menu, the toolbar, or
+  drag onto Archive in the sidebar) hides a request without deleting it:
+  it leaves every list but Archive and every dashboard figure, chart,
+  report and reminder, keeps its status and history, and comes back
+  unchanged with Unarchive. Undoable, and works on a multi-selection.
+  Search still finds archived requests; exports and imports carry the
+  archive date. Your existing library upgrades automatically (a small,
+  one-field change to the store).
 - **File → Import Requests from CSV…** (the old Import…, renamed). Pick a
   spreadsheet saved as CSV; Custodian recognises common columns (title,
   agency, filed date, due date, status, confirmation number, notes), shows

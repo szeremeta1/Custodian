@@ -76,6 +76,8 @@ nonisolated struct RequestExportRecord: Codable, Sendable {
     var appealVenue: String
     var appealFiled: String
     var appealOutcome: String
+    /// When the request was archived; empty when it isn't.
+    var archivedAt: String
 }
 
 @MainActor
@@ -116,7 +118,8 @@ enum ExportService {
             createdAt: dateFormatter.string(from: request.createdAt),
             appealVenue: request.currentAppeal?.venueName ?? "",
             appealFiled: request.currentAppeal?.filedOn.map(dateFormatter.string(from:)) ?? "",
-            appealOutcome: request.currentAppeal?.outcome?.displayName ?? ""
+            appealOutcome: request.currentAppeal?.outcome?.displayName ?? "",
+            archivedAt: request.archivedAt.map(dateFormatter.string(from:)) ?? ""
         )
     }
 
@@ -128,6 +131,7 @@ enum ExportService {
         "Confirmation #", "Assigned To", "Tags", "Fees Paid", "Fee Category",
         "Expedited", "Commercial Use", "Records Received", "URL", "Created",
         "Appeal Venue", "Appeal Filed", "Appeal Outcome", "Request Text",
+        "Archived",
     ]
 
     static func csvData(_ requests: [RecordsRequest], statusCatalog: StatusCatalog, excelFlavored: Bool) -> Data {
@@ -144,6 +148,7 @@ enum ExportService {
                 record.isCommercialUse, record.recordsReceived,
                 record.referenceURL, record.createdAt, record.appealVenue,
                 record.appealFiled, record.appealOutcome, record.requestText,
+                record.archivedAt,
             ].map(spreadsheetSafe))
         }
         var text = CSV.encode(rows)
@@ -198,6 +203,7 @@ enum ExportService {
             if !record.feeCategory.isEmpty { lines.append("| Fee Category | \(markdownCell(record.feeCategory)) |") }
             if record.expeditedRequested == "Yes" { lines.append("| Expedited | Yes |") }
             if record.isCommercialUse == "Yes" { lines.append("| Commercial Use | Yes |") }
+            if !record.archivedAt.isEmpty { lines.append("| Archived | \(markdownCell(record.archivedAt)) |") }
             lines.append("")
             if !record.requestText.isEmpty {
                 lines.append(record.requestText)

@@ -20,6 +20,9 @@ struct ExportView: View {
     @State private var scopeWorkspace: Workspace?
     @State private var format: ExportFormat = .csv
     @State private var openOnlyFilter = false
+    /// On by default: an export is a copy of the library, and an archived
+    /// request is still part of it.
+    @State private var includeArchived = true
     @State private var errorMessage: String?
 
     private var requests: [RecordsRequest] {
@@ -29,6 +32,9 @@ struct ExportView: View {
         }
         if openOnlyFilter {
             result = result.filter { environment.statusCatalog.isOpen($0.statusKey) }
+        }
+        if !includeArchived {
+            result = result.unarchived
         }
         return result
     }
@@ -47,6 +53,7 @@ struct ExportView: View {
                     }
                 }
                 Toggle("Open requests only", isOn: $openOnlyFilter)
+                Toggle("Include archived requests", isOn: $includeArchived)
                 Picker("Format", selection: $format) {
                     ForEach(ExportFormat.allCases) { format in
                         Text(format.displayName).tag(format)

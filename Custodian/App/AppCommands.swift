@@ -100,6 +100,14 @@ struct AppCommands: Commands {
 
             requestButton("Duplicate", requestActions?.duplicate)
                 .keyboardShortcut("d", modifiers: .command)
+            // Mail's shortcut for Archive; it unarchives an archived request.
+            if let unarchive = requestActions?.unarchive {
+                requestButton("Unarchive", unarchive)
+                    .keyboardShortcut("a", modifiers: [.command, .control])
+            } else {
+                requestButton("Archive", requestActions?.archive)
+                    .keyboardShortcut("a", modifiers: [.command, .control])
+            }
         }
 
         CommandMenu("Go") {
@@ -107,6 +115,9 @@ struct AppCommands: Commands {
                 goButton(destination)
             }
             .disabled(isLocked)
+            Divider()
+            goButton(.archive)
+                .disabled(isLocked)
         }
     }
 

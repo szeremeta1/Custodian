@@ -22,6 +22,7 @@ enum NavigationRestoration {
         switch item {
         case .dashboard: "dashboard"
         case .allRequests: "all-requests"
+        case .archive: "archive"
         case .documents: "documents"
         case .search: "search"
         case .reports: "reports"
@@ -48,7 +49,7 @@ enum NavigationRestoration {
             let descriptor = FetchDescriptor<Workspace>(predicate: #Predicate { $0.persistentModelID == id })
             return (try? context.fetch(descriptor).first).map(SidebarItem.workspace)
         }
-        return SidebarItem.fixedDestinations.first { self.key(for: $0) == key }
+        return (SidebarItem.fixedDestinations + [.archive]).first { self.key(for: $0) == key }
     }
 
     // MARK: Request

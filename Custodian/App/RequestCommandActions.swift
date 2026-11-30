@@ -22,9 +22,14 @@ struct RequestCommandActions {
     var emailCustodian: (() -> Void)?
     var generateLetter: (() -> Void)?
     var duplicate: (() -> Void)?
+    /// Exactly one of these two applies: Archive for requests in view,
+    /// Unarchive for archived ones.
+    var archive: (() -> Void)?
+    var unarchive: (() -> Void)?
 }
 
 extension FocusedValues {
-    /// The request detail's actions, while a request is on screen.
+    /// The request detail's actions, while a request is on screen (only
+    /// Archive or Unarchive while several are selected).
     @Entry var requestActions: RequestCommandActions?
 }

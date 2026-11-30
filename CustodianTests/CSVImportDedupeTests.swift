@@ -145,4 +145,32 @@ struct CSVImportDedupeTests {
         let result = try run("\(header)\nPolice reports,Rumson PD,2026-03-02,,Open,A-1,", in: environment)
         #expect(result.created == 0 && result.duplicates == 1)
     }
+
+    @Test("An archived request still counts as already there, and re-importing never unarchives or copies it")
+    func archivedRequestIsStillADuplicate() throws {
+        let environment = makeEnvironment()
+        let context = environment.modelContainer.mainContext
+        let existing = RecordsRequest(title: "Police reports")
+        existing.confirmationNumber = "A-1"
+        existing.archivedAt = .now
+        context.insert(existing)
+        try context.save()
+        let result = try run("\(header)\nPolice reports,Rumson PD,2026-03-02,,Open,A-1,", in: environment)
+        #expect(result.created == 0 && result.duplicates == 1)
+        let all = try context.fetch(FetchDescriptor<RecordsRequest>())
+        #expect(all.count == 1 && all[0].isArchived)
+    }
+
+    @Test("A sheet with an Archived date imports archived once, and a second import adds nothing")
+    func archivedDateImportsOnce() throws {
+        let environment = makeEnvironment()
+        let context = environment.modelContainer.mainContext
+        let csv = "Title,Agency,Filed Date,Confirmation #,Archived\nOld case,Rumson PD,2026-01-05,Q7,2026-02-01"
+        let first = try run(csv, in: environment)
+        #expect(first.created == 1)
+        let second = try run(csv, in: environment)
+        #expect(second.created == 0 && second.duplicates == 1)
+        let all = try context.fetch(FetchDescriptor<RecordsRequest>())
+        #expect(all.count == 1 && all[0].isArchived)
+    }
 }
