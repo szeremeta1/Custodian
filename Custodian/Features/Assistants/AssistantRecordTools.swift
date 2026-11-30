@@ -94,6 +94,20 @@ extension AssistantToolCatalog {
             required: ["request", "kind"]
         ),
         AssistantTool(
+            name: "record_tolling",
+            title: "Record FOIA tolling",
+            description: "Records that the agency stopped the response clock to ask the requester for information or to settle fees, and when it restarted (the day the agency got the answer), as Record Tolling… does. The working days left when it stopped run again from the restart, and the result becomes the deadline override. Only for laws that allow tolling (FOIA); get_request's law lists none otherwise. For an open-ended stop under other laws, use pause_clock and resume_clock.",
+            kind: .write,
+            properties: [
+                requestArgument,
+                ("rule", string("The tolling rule's id (\"foia-information-request\", \"foia-fee-clarification\") or name; default the law's first.")),
+                ("tolled_date", date("When the agency stopped the clock.")),
+                ("resumed_date", date("When the agency received the answer and the clock restarted.")),
+                ("note", string("A line for the timeline.")),
+            ],
+            required: ["request", "tolled_date", "resumed_date"]
+        ),
+        AssistantTool(
             name: "pause_clock",
             title: "Stop the statutory clock",
             description: "Stops a request's response clock, e.g. while an OPRA custodian waits for a certification the requester must supply (Moore v. Old Bridge) or a FOIA agency tolls to clarify. While stopped, no deadline runs, counts as overdue or reminds. resume_clock restarts it and moves the due dates out by the business days it was stopped.",
@@ -386,6 +400,38 @@ extension CustodianAssistantToolbox {
         return AssistantPreparedChange(request: request, summary: "Record a \(kind.displayName.lowercased()) on “\(request.displayTitle)”", preview: preview) { [self] in
             workflow.recordReply(request, kind: kind, on: date, summary: summary, context: context)
             return (outcome(request), request)
+        }
+    }
+
+    func prepareRecordTolling(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let rules = lawRegistry.law(id: request.lawID)?.tollingRules ?? []
+        guard !rules.isEmpty else {
+            throw AssistantToolError.invalid("“\(request.displayTitle)” is under a law that doesn't let the agency toll the clock. Use pause_clock and resume_clock for a stop.")
+        }
+        guard request.submittedAt != nil, let due = request.effectiveDueDate else {
+            throw AssistantToolError.invalid("Tolling applies once the request is filed and has a deadline.")
+        }
+        let rule: TollingRule
+        if let wanted = try arguments.string("rule") {
+            guard let match = rules.first(where: { $0.id == wanted || $0.name.caseInsensitiveCompare(wanted) == .orderedSame }) else {
+                throw AssistantToolError.invalid("Unknown rule “\(wanted)”. Rules: \(rules.map(\.id).joined(separator: ", ")).")
+            }
+            rule = match
+        } else {
+            rule = rules[0]
+        }
+        guard let tolled = try arguments.date("tolled_date"), let resumed = try arguments.date("resumed_date") else {
+            throw AssistantToolError.invalid("tolled_date and resumed_date are required.")
+        }
+        try notInFuture(resumed, "resumed_date")
+        guard resumed >= tolled else { throw AssistantToolError.invalid("resumed_date can't be before tolled_date.") }
+        let note = try arguments.string("note") ?? ""
+        let newDue = deadlineEngine.tolledDueDate(dueDate: due, tolledOn: tolled, resumedOn: resumed, lawID: request.lawID)
+        let preview = [Change(field: "deadline_override", before: day(request.overrideDueAt).stringValue ?? "", after: AssistantDates.dayString(newDue))]
+        return AssistantPreparedChange(request: request, summary: "Record tolling (\(rule.name)) on “\(request.displayTitle)”", preview: preview) { [self] in
+            let result = workflow.recordTolling(request, rule: rule, tolledOn: tolled, resumedOn: resumed, note: note, context: context)
+            return (outcome(request, ["due": day(result)]), request)
         }
     }
 

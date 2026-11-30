@@ -114,6 +114,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "rename_attachment": return try prepareRenameAttachment(arguments, scope)
         case "move_attachment": return try prepareMoveAttachment(arguments, scope)
         case "record_reply": return try prepareRecordReply(arguments, scope)
+        case "record_tolling": return try prepareRecordTolling(arguments, scope)
         case "pause_clock": return try preparePauseClock(arguments, scope)
         case "resume_clock": return try prepareResumeClock(arguments, scope)
         case "add_appeal": return try prepareAddAppeal(arguments, scope)

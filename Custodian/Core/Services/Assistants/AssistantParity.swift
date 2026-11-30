@@ -59,6 +59,7 @@ nonisolated enum AssistantParity {
         .init("Request menu", "Mark submitted", labels: ["Mark Submitted…"], tools: ["set_status"]),
         .init("Request menu", "Record the agency's response", labels: ["Record Response…"], tools: ["record_response"]),
         .init("Request menu", "Record an extension", labels: ["Grant Extension…"], tools: ["grant_extension"]),
+        .init("Request menu", "Record FOIA tolling", labels: ["Record Tolling…"], tools: ["record_tolling"]),
         .init("Request menu", "Add a fee", labels: ["Add Fee…"], tools: ["add_fee", "mark_fee_paid"]),
         .init("Request menu", "Start an appeal", labels: ["Start Appeal…"], tools: ["add_appeal"]),
         .init("Request menu", "Generate a letter", labels: ["Generate Letter", "Revert to Template"], tools: ["generate_letter", "list_templates"]),
@@ -149,7 +150,7 @@ nonisolated enum AssistantParity {
         "setFollowUpOverride": "set_follow_up", "editDetails": "update_request",
         "setRegisterID": "update_request", "setAgencyReceivedDate": "update_request", "correctFiledDate": "update_request",
         "setLastReplyDate": "update_request", "changeAgency": "update_request", "changeLaw": "update_request",
-        "recordReply": "record_reply", "pauseClock": "pause_clock", "resumeClock": "resume_clock",
+        "recordReply": "record_reply", "recordTolling": "record_tolling", "pauseClock": "pause_clock", "resumeClock": "resume_clock",
         "renameAttachment": "rename_attachment", "moveFiled": "move_attachment",
         "removeAttachmentKeepingFile": "remove_attachment", "removeEmailKeepingFile": "remove_email",
     ]

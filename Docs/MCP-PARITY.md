@@ -16,6 +16,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Request menu | Mark submitted | `set_status` |
 | Request menu | Record the agency's response | `record_response` |
 | Request menu | Record an extension | `grant_extension` |
+| Request menu | Record FOIA tolling | `record_tolling` |
 | Request menu | Add a fee | `add_fee`, `mark_fee_paid` |
 | Request menu | Start an appeal | `add_appeal` |
 | Request menu | Generate a letter | `generate_letter`, `list_templates` |
@@ -106,6 +107,7 @@ Read tools work in any access mode. Write tools need write access, are logged in
 | `rename_attachment` | write | Rename a document |
 | `move_attachment` | write | Move a document to another request |
 | `record_reply` | write | Record an interim reply |
+| `record_tolling` | write | Record FOIA tolling |
 | `pause_clock` | write | Stop the statutory clock |
 | `resume_clock` | write | Restart the statutory clock |
 | `add_appeal` | write | Start an appeal |

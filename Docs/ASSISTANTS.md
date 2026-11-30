@@ -130,6 +130,7 @@ Changing (Read and Make Changes, or with your approval):
 | `set_status` | Move a request to another status. Moving a completed, denied or closed request back to an open status needs a reason, which goes on the timeline. |
 | `record_response` | Records provided, partial, no records, or denied. |
 | `record_reply` | An interim reply: an acknowledgement, fee notice, clarification request or extension notice. Sets the last reply date; an acknowledgement also marks the request acknowledged. |
+| `record_tolling` | FOIA tolling: the agency stopped the clock to ask for information or settle fees, and when it restarted. |
 | `pause_clock`, `resume_clock` | Stop the statutory clock (for example while the agency waits on your clarification) and restart it; the days it was stopped move the due date out. |
 | `add_milestone`, `remove_timeline_event` | A dated timeline entry, and taking one off. |
 | `add_fee`, `mark_fee_paid`, `remove_fee` | Record a fee or a payment, or take one off. Recording only. |

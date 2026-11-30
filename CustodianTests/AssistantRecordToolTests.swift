@@ -257,6 +257,26 @@ struct AssistantCorrectionTests {
         #expect(fixture.overdue.clockPauseList.isEmpty)
     }
 
+    @Test("record_tolling moves a FOIA deadline out; other laws refuse it")
+    func tolling() async throws {
+        let fixture = AssistantFixture()
+        let workflow = fixture.environment.workflow
+        let foia = workflow.createRequest(title: "Inspection reports", in: nil, agency: fixture.sheriff, context: fixture.context)
+        foia.lawID = FederalFOIA.lawID
+        workflow.markSubmitted(foia, on: AssistantFixture.day(2026, 10, 1), method: .email, context: fixture.context)
+        try fixture.context.save()
+        let due = try #require(foia.effectiveDueDate)
+        let result = await fixture.call("record_tolling", [
+            "request": .string(foia.uid.uuidString), "rule": "foia-information-request",
+            "tolled_date": "2026-10-08", "resumed_date": "2026-10-20",
+        ])
+        #expect(!result.isError)
+        #expect(try #require(foia.overrideDueAt) > due)
+        try await fixture.hub.undo(try fixture.activityID(result))
+        #expect(foia.overrideDueAt == nil)
+        #expect(await fixture.call("record_tolling", ["request": fixture.overdueID, "tolled_date": "2026-10-05", "resumed_date": "2026-10-09"]).isError)
+    }
+
     @Test("A draft has no clock to stop")
     func draftClock() async {
         let fixture = AssistantFixture()
