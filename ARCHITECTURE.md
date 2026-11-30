@@ -3,7 +3,7 @@
 This document explains how Custodian is put together and, more importantly,
 why: so that new jurisdictions, smarter providers behind the existing
 seams, and new export formats land as additions, not rewrites. It
-describes version 1.1 plus archiving (schema V5). For using the app, see
+describes `main` (schema V7). For using the app, see
 [Docs/USER-GUIDE.md](Docs/USER-GUIDE.md); for adding a law, see
 [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 
@@ -14,20 +14,21 @@ describes version 1.1 plus archiving (schema V5). For using the app, see
 │ Features/            SwiftUI views + screen-level models   │
 │   Root · Requests · Documents · Attachments · Dashboard ·  │
 │   Search · Reports · Agencies · Contacts · Generator ·     │
-│   Templates · Forms · ImportExport · Workspaces ·          │
-│   Settings · Security · Shared                             │
+│   Templates · Forms · Import · ImportExport · Setup ·      │
+│   Assistants · Workspaces · Settings · Security · Shared   │
 ├────────────────────────────────────────────────────────────┤
 │ App/                 Composition root & window state       │
-│   CustodianApp · AppEnvironment · AppState ·   │
-│   AppCommands · SidebarDestinations · NavigationRestoration│
+│   CustodianApp · AppEnvironment · AppState · AppCommands · │
+│   SidebarDestinations · NavigationRestoration · ImportIntent│
 ├────────────────────────────────────────────────────────────┤
 │ Core/Services/       Behavior                              │
 │   RequestWorkflowService · DeadlineAgendaService ·         │
-│   AttachmentStore · SecurityScopedAccess · OCR ·           │
+│   AttachmentStore · PortfolioUnpacker · OCR ·              │
 │   Notifications · Email/EML · CorrespondenceTripwire ·     │
-│   Generator/Templates · PDFRenderer · Export · Import ·    │
-│   Search · Backup · AppSettings · AppLock · AI ·           │
-│   Register (RecordsRegister, RegisterSyncService)          │
+│   Generator/Templates · PDFRenderer · Export ·             │
+│   Import/ (ImportEngine) · Search · Backup · AppSettings · │
+│   AppLock · AI · FederalDirectoryStore · Filing Helper ·   │
+│   UpdateService · Assistants/ (AssistantHub, MCPServer)    │
 ├────────────────────────────────────────────────────────────┤
 │ Core/LawEngine/      Jurisdiction knowledge (providers)    │
 │ Core/DeadlineEngine/ Business-day & holiday arithmetic     │
@@ -82,32 +83,64 @@ plus member import visibility, so a file sees only the modules it imports:
 
 `PublicRecordsLaw` is the provider contract: identifier, citation,
 jurisdiction, terminology, response period, holiday provider, submission
-methods, form descriptors, appeal guidance, practice notes, and
-`validate(_:)` over a plain `RequestDraft` value.
+methods, form descriptors, appeal venues and guidance, practice notes, and
+`validate(_:)` over a plain `RequestDraft` value. Providers also publish
+`extensionTiers` (each with a length, an anchor such as receipt or the
+custodian's notice, and whether notice must come inside the original
+window), `tollingRules` (the grounds on which the clock may stop),
+an `exemptionCatalog`, and `officialResources` (`LawResource`: https-only
+links to the statute, portals, forms, guidance and appeal bodies, shown
+as the inspector's Official links). Those are the vocabularies behind the
+extension and tolling sheets, the exemption ledger and the inspector.
 
-Two providers ship: `NewJerseyOPRA` and `FederalFOIA` (20 working days on
-the federal holiday calendar, "FOIA Officer" terminology, fee categories,
-expedited processing, three appeal venues, its own validation — built from
-the sourced research brief in `Docs/FOIA.md`). Providers also publish
-`extensionTiers` (OPRA 2024's 14/21/14-business-day statutory tracks;
-FOIA's unusual-circumstances extension) and an `exemptionCatalog` (OPRA
-categories; FOIA (b)(1)–(b)(9)) — the vocabularies behind the extension
-sheet and the exemption ledger. `NewJerseyOPRA.validate` carries the
-P.L. 2024, c. 16 linter rules (correspondence/footage specificity, the
-anonymous-appeal tradeoff). `LawRegistry.standard()` is the single
-registration point. Requests, workspaces, and templates persist
-a `lawID` string; agencies carry an optional `defaultLawID` so picking a
-federal agency flips the request to FOIA automatically. Adding PA RTKL or
-NY FOIL remains one conforming type plus seed data.
+`LawRegistry.standard()` is the single registration point. It holds 58
+providers: `NewJerseyOPRA`; `FederalFOIA` (built from the sourced brief in
+`Docs/FOIA.md`); and every state and the District of Columbia, grouped by
+region in `LawEngine/Northeast/`, `LawEngine/States/` (the South),
+`LawEngine/Midwest/` and `LawEngine/West/`, each with a sourced brief in
+`Docs/Jurisdictions/<ST>.md`. A law with two clocks is registered twice
+(Alaska executive and other agencies, Idaho residents and nonresidents,
+Minnesota public data and data about you, Montana state and local).
+`ResponsePeriod` is `.businessDays`, `.calendarDays` or
+`.noFixedDeadline`; for the last, `responseDueDate` returns nil and no
+deadline, reminder or overdue count is invented. Draft checks shared by
+most laws live in `CommonRequestChecks` and the regional helpers
+(`NortheastLawChecks`, `MidwestLawChecks`, `WesternLawChecks`);
+`NewJerseyOPRA.validate` carries the P.L. 2024, c. 16 rules
+(correspondence and footage specificity, the anonymous-appeal tradeoff).
+
+Requests, workspaces and templates persist a `lawID` string; agencies
+carry an optional `defaultLawID`, so picking a federal agency flips the
+request to FOIA automatically. Persisted ids (law, tier, venue,
+exemption) never change: a tier that turns out to be misnamed is renamed,
+not re-identified, and stored dates don't move. Adding a law is one
+conforming type, a holiday calendar and a registry line; see
+[Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 
 ### Deadline engine (`Core/DeadlineEngine`)
 
 `BusinessDayCalculator` is the only place in the app that counts days. It
 composes a `Calendar` with a `HolidayProvider`. `NewJerseyHolidayProvider`
-encodes N.J.S.A. 36:1-1 practice: fixed holidays with Sat→Fri / Sun→Mon
-observation (handling year-boundary shifts like New Year's 2022 → observed
-Dec 31, 2021), floating holidays, Good Friday via the Gregorian Easter
-algorithm, Election Day, and New Jersey's third-Friday-in-June Juneteenth.
+encodes the days State offices close under N.J.S.A. 36:1-1 and N.J.A.C.
+4A:6-2.4(c): fixed holidays with Sat→Fri / Sun→Mon observation (handling
+year-boundary shifts like New Year's 2022 → observed Dec 31, 2021),
+floating holidays, Good Friday via the Gregorian Easter algorithm,
+Election Day and the third-Friday-in-June Juneteenth, but not Lincoln's
+Birthday, when State offices stay open. `FederalHolidayProvider` is the
+OPM calendar. The state calendars are `RuleBasedHolidayProvider` rule
+tables (in `DeadlineEngine/Northeast/`, `Midwest/` and `West/`, and as
+`holidays` on each Southern provider); each `regionName` must be unique,
+because the business-day cache is keyed by it.
+
+`DeadlineTolling` re-runs the business days left when a clock stopped
+from the day it restarts (FOIA tolling and the state tolling rules).
+Clock stops for any law are `ClockPause` rows on the request: while one
+is open no deadline runs, and when it ends the business days it covered
+push the due dates out. A request's `agencyReceivedAt`, when set, starts
+the clock instead of the filing date. `FOIAFeeDeadline` decides which
+deadline governed and when the agency first answered, so the fees section
+can say which fees a late agency may no longer charge
+(`FOIAFeeLimitation`).
 
 `DeadlineEngine` turns dates into `DeadlineAssessment` values (pending /
 due-today / overdue with business-day counts and urgency) that the UI
@@ -123,16 +156,18 @@ appeal filing windows, and delegates all day counting to the engine.
 
 ## Data model
 
-Sixteen `@Model` types under a versioned schema. `CustodianSchemaV1`
-through `CustodianSchemaV5` are frozen snapshots (nested model classes
-that exist only for the migration plan); `CustodianSchemaV6` lists the
+Seventeen `@Model` types under a versioned schema. `CustodianSchemaV1`
+through `CustodianSchemaV6` are frozen snapshots (nested model classes
+that exist only for the migration plan); `CustodianSchemaV7` lists the
 live classes, and `CustodianMigrationPlan` carries lightweight V1 → V2
 (six additive FOIA fields), V2 → V3 (the `ExemptionClaim` model plus
 `RecordsRequest.extensionTierID` / `.extensionNoticeOn`), V3 → V4
 (fifteen additive records-register fields on `RecordsRequest`), V4 → V5
-(`RecordsRequest.archivedAt`) and V5 → V6 stages (the `ImportBatch` model,
-and defaulted provenance, dedupe and threading attributes such as
-`importBatchID`, `Attachment.sha256` and `EmailMessage.messageID`). Real
+(`RecordsRequest.archivedAt`), V5 → V6 (the `ImportBatch` model, and
+defaulted provenance, dedupe and threading attributes such as
+`importBatchID`, `Attachment.sha256` and `EmailMessage.messageID`) and
+V6 → V7 stages (the `ClockPause` model and
+`RecordsRequest.agencyReceivedAt`). Real
 on-disk migration tests (`MigrationTests`) write data under the frozen
 snapshots and reopen them under the plan.
 Design rules:
@@ -205,7 +240,8 @@ assistant ──stdio JSON-RPC──▶ custodian-mcp ──Mach port (App Group
 - **`AssistantHub`** (`Core/Services/Assistants`) is the one gate. In
   order: unknown tool; access off; app locked; reads run; read-only mode
   refuses changes; an `idempotency_key` already used replays its result;
-  the rate limit (60 changes a minute); the tool prepares the change
+  the rate limit (120 changes a minute, all assistants together; imports
+  and uploads exempt); the tool prepares the change
   (validates, describes it); `expected_version` must match; in approve
   mode the `AssistantChangeApprover` (an `NSPanel`, so it works with no
   window open) must say yes within 120 seconds, and the version is checked
@@ -217,9 +253,21 @@ assistant ──stdio JSON-RPC──▶ custodian-mcp ──Mach port (App Group
   the diff the approval panel and the log show; and
   `RequestWorkflowService.restore` uses before/after to undo: fields come
   back and only rows added since are deleted. Undo is refused when the
-  request has changed since, so it never overwrites later work. Undoing a
+  request has changed since in a way that depends on the change, so it
+  never overwrites later work; unrelated later changes stay. Undoing a
   creation deletes the request, so only the user can do it, from the
-  Activity window; assistants never delete.
+  Activity window. Files an assistant removes wait 90 days in the
+  store's `.Removed` folder, so Undo can bring them back.
+- **Large files** go through `AssistantUploadStore`: `begin_upload`,
+  `upload_chunk` (in order, up to 8 MiB a piece) and `finish_upload`,
+  hashed with SHA-256 as the pieces arrive, up to 200 MB a file and 1 GB
+  an import. The helper turns a `path` into an upload by itself. The
+  limit is for assistants only; the app's own imports are unlimited.
+- **Parity.** `AssistantParity` lists every button, menu item, toggle and
+  workflow step in `Features/` and `App/` with the tools that do the same
+  or the reason it is the user's alone; `AssistantParityTests` fails when
+  something new appears without an entry, and
+  `Scripts/mcp-parity-doc.py` writes `Docs/MCP-PARITY.md` from it.
 - **`CustodianAssistantToolbox`** (`Features/Assistants`, because it uses
   `DashboardMetrics`) reads the library like a screen does and makes every
   change through `RequestWorkflowService`, so timelines, deadlines and
@@ -232,21 +280,21 @@ assistant ──stdio JSON-RPC──▶ custodian-mcp ──Mach port (App Group
   initialize with version negotiation (2025-11-25 back to 2024-11-05),
   tools, resources (`custodian://request/{id}`), prompts, ping, batches.
 
-## Records register (author-only, hidden)
+## Records register (hidden)
 
-> Not a public feature. The register sync, the Hub folder, R-number chips and
-> corrections files were built for the author's own library. Since 1.1.2 none
-> of it appears in the app unless the UserDefaults flag `VesperPlumbing` is
-> set (`defaults write aszeremeta.CustodianApp VesperPlumbing -bool YES`);
-> see `Core/Services/VesperPlumbing.swift`. With the flag off, nothing runs
-> at launch and no menu, Settings pane, toolbar button or chip is shown.
+> Not a user feature. The register sync, corrections files and R-number
+> chips were built for one particular library and are compiled in but
+> switched off: with the hidden defaults flag in
+> `Core/Services/VesperPlumbing.swift` unset (the default), nothing runs
+> at launch and no menu, Settings pane, toolbar button or chip appears.
+> The demo library still uses `RegisterSyncService` to build itself.
 
-The Hub keeps an authoritative register of every request filed
-(`REGISTER.csv`, one row per R-number). `RecordsRegister`
+A register is a CSV of every request filed (`REGISTER.csv`, one row per
+R-number). `RecordsRegister`
 (`Core/Services/Register`) is pure: it parses the CSV and owns every
 register → Custodian rule (law: federal agencies → FOIA, New Jersey →
 OPRA, anything else no US clock; channel → `SubmissionMethod`; status
-wording → `BuiltInStatus`; receipts vs placeholders and mail ids; Hub
+wording → `BuiltInStatus`; receipts vs placeholders and mail ids; file
 paths; related R-numbers; agency-stated due dates). `RegisterSyncService`
 applies entries to a `ModelContext`, idempotently keyed on
 `RecordsRequest.registerID`:
@@ -267,15 +315,17 @@ business day after the effective (or agency-stated) due date; for rows
 with no statutory clock, twenty weekdays after the last contact; a manual
 `followUpOverrideAt` wins; resolved requests owe nothing.
 `AppEnvironment+Register` holds the security-scoped bookmarks to the
-user-chosen register file and Hub folder and runs the launch-time sync.
+chosen register file and folder and, only with the flag set, runs the
+launch-time sync.
 
 ## Appeals
 
 Appeals are entities, not statuses: an `Appeal` (cascade child of a
 request) carries venue, denial date, filing deadline, docket, and outcome,
 so a request can go GRC-then-court without losing history. Venue rules
-live in the law engine (`AppealVenue`: the GRC has no fixed window; the
-Superior Court has a 45-calendar-day limitations period), and
+live in the law engine (`AppealVenue`: for OPRA, the GRC and the Superior
+Court each have 45 calendar days; FOIA's agency appeal 90; OGIS and
+district court none), and
 `DeadlineEngine.appealFilingDeadline` is the only place the window is
 computed. Filing-deadline countdowns are deliberately calendar-day —
 limitations periods don't skip weekends — which is why the appeal badge is
@@ -339,7 +389,8 @@ tokens; `RequestGeneratorService` builds the token context from request +
 agency + settings. The `DocumentComposing` protocol is the composition
 seam: the app ships the deterministic `TemplateComposer`, and a smarter
 composer would conform to the same protocol. Built-in templates are seeded
-by `SeedService` with stable identifiers (ten today, OPRA and FOIA), so
+by `SeedService` with stable identifiers (ten today, for OPRA and FOIA;
+the state laws have none yet), so
 app updates add new built-ins without touching a user's edits. PDF output goes through `PDFRenderer`
 (ImageRenderer → CGContext, no third-party PDF code).
 
@@ -432,13 +483,16 @@ and lets the app open normally.
 Sandboxed, hardened runtime, user-selected file access only. The one
 outgoing-network entitlement (`ENABLE_OUTGOING_NETWORK_CONNECTIONS`) serves
 Settings → Agencies → Refresh from FOIA.gov, a read-only download that
-runs only when the user presses it (`FederalDirectoryStore`, below). Data at rest is protected by the app container and
+runs only when the user presses it (`FederalDirectoryStore`, below);
+update checks go through Sparkle's own XPC services. The App Group
+entitlement exists only so the app may publish the assistants' local
+port; the `custodian-mcp` helper is unsandboxed (hardened runtime) and
+never opens the store. Data at rest is protected by the app container and
 FileVault; `AppLockService` (LocalAuthentication, Touch ID with password
 fallback) gates the main window, the Settings window and the menu
 commands. Security-scoped access to linked files is opened at most once
-per file and closed when the attachment goes away (`SecurityScopedAccess`);
-the register and Hub folders keep one open scope each for the app's
-lifetime. If a future requirement demands application-level encryption at
+per file and closed when the attachment goes away (`SecurityScopedAccess`).
+If a future requirement demands application-level encryption at
 rest, the seam is `PersistenceController` — swap the store configuration
 without touching features. See [SECURITY.md](SECURITY.md).
 
@@ -447,8 +501,10 @@ without touching features. See [SECURITY.md](SECURITY.md).
 `SidebarItem.fixedDestinations` (`SidebarDestinations.swift`) is the one
 list of fixed sidebar destinations, their titles, symbols and ⌘1–⌘9
 shortcuts; the sidebar and the Go menu both read it, so shortcuts always
-count down the sidebar. `AppCommands` adds the File, Edit and Go commands
-and disables all of them while the app is locked. `NavigationRestoration`
+count down the sidebar. `AppCommands` adds the File, Edit, Request, Go and
+Help commands and disables them while the app is locked; the Request
+menu reads the focused request's actions (`FocusedValues.requestActions`),
+so each item is dimmed when it doesn't apply. `NavigationRestoration`
 turns the sidebar selection and selected request into strings kept in
 scene storage, and back on relaunch; anything deleted since restores to
 nothing rather than to a dead model.
@@ -514,19 +570,22 @@ and email. FOIA.gov has no submission API, so nothing is submitted.
 
 ## Testing
 
-`CustodianTests` (Swift Testing; 370 tests in 79 suites at 1.2) covers the
+`CustodianTests` (Swift Testing; TEST_COUNT) covers the
 highest-risk logic: holiday
-rules (including observation shifts and NJ's Juneteenth), business-day
-arithmetic, OPRA deadline computation, assessment phases, OPRA validation,
+rules (including observation shifts and NJ's Juneteenth) for every
+jurisdiction, business-day arithmetic, every provider's clock, tiers,
+tolling and draft checks, assessment phases,
 CSV round-trips (including CRLF grapheme handling), template rendering,
-EML parsing (folded headers, RFC 2047), import mapping/date parsing, the
+EML parsing (folded headers, RFC 2047), the import engine (mapping, dates,
+agency matching, document filing, revert, a 5,000-file scale test run on
+request), PDF portfolios, the federal directory and Filing Helper, the
 records register (parsing, classification, idempotent sync, adoption,
 follow-up policy, OPRA/FOIA due dates across Thanksgiving and Christmas),
 seeding idempotence, migrations on disk, backup and restore, dashboard
 and report metrics, search, navigation restoration, security-scoped access,
 the full workflow service against in-memory stores, and every assistant
-tool and gate (the App Group port test runs only in a build signed with
-the App Group). The XCTest host
+tool, gate and the parity list (the App Group port test runs only in a
+build signed with the App Group). The XCTest host
 runs on an in-memory library, so a test run can never open a real store.
 UI remains thin by design; logic lives where tests can reach it. Build and
 test commands are in [CONTRIBUTING.md](CONTRIBUTING.md#build-and-test).
