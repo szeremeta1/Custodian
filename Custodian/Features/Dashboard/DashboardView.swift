@@ -16,7 +16,6 @@ struct DashboardView: View {
     @Environment(AppState.self) private var appState
 
     @Query private var requests: [RecordsRequest]
-    @State private var syncError: String?
     /// Moves at midnight so "due today" and overdue counts roll over
     /// while the window stays open.
     @State private var now = Date.now
@@ -201,29 +200,6 @@ struct DashboardView: View {
         }
         .tracksCurrentDay($now)
         .navigationTitle("Dashboard")
-        .toolbar {
-            // New Request lives in the sidebar toolbar (and ⌘N); repeating
-            // it here left a lone duplicate. The detail toolbar carries the
-            // one dashboard action that has no other home in view.
-            if environment.settings.vesperPlumbing, environment.settings.registerFileBookmark != nil {
-                ToolbarItem {
-                    Button {
-                        syncRegister()
-                    } label: {
-                        Label("Sync Register", systemImage: "arrow.triangle.2.circlepath")
-                    }
-                    .help(syncHelp)
-                }
-            }
-        }
-        .alert("Register Sync Failed", isPresented: Binding(
-            get: { syncError != nil },
-            set: { if !$0 { syncError = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(syncError ?? "")
-        }
     }
 
     private static let exemptionLimit = 8
@@ -237,21 +213,6 @@ struct DashboardView: View {
     static func daysText(_ days: Double) -> String {
         let number = days.formatted(.number.precision(.fractionLength(0...1)))
         return days == 1 ? "\(number) day" : "\(number) days"
-    }
-
-    private var syncHelp: String {
-        guard let last = environment.settings.lastRegisterSyncDate else {
-            return "Sync the records register now"
-        }
-        return "Sync the records register now (last synced \(last.formatted(date: .abbreviated, time: .shortened)))"
-    }
-
-    private func syncRegister() {
-        do {
-            try environment.syncRecordsRegister()
-        } catch {
-            syncError = error.localizedDescription
-        }
     }
 
     // MARK: Stat-card captions

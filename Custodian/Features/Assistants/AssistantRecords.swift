@@ -104,8 +104,6 @@ extension CustodianAssistantToolbox {
         detail["records_received_summary"] = untrusted(request.recordsReceivedSummary)
         detail["reference_url"] = .string(request.referenceURLString)
         detail["commercial_use"] = .bool(request.isCommercialUse)
-        detail["register_status_note"] = .string(request.registerStatusNote)
-        detail["related_register_ids"] = .array(request.relatedRegisterIDList.map(JSONValue.string))
         detail["tags"] = .array(request.tagList.map { .string($0.displayName) })
         detail["law"] = [
             "id": .string(request.lawID),

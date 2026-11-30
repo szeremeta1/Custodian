@@ -83,9 +83,8 @@ enum DemoLibrary {
 
         let arguments = ProcessInfo.processInfo.arguments
         let settings = AppSettings(store: scratch)
-        // No permission prompts and no launch-time sync in a demo.
+        // No permission prompts in a demo.
         settings.notificationsEnabled = false
-        settings.registerAutoSync = false
         settings.requesterName = "Jordan Sample"
         settings.requesterAddress = "100 Sample Street\nExample, NJ 07000"
         settings.requesterEmail = "jordan@requester.example"
@@ -543,70 +542,8 @@ private final class DemoLibraryBuilder {
         workflow.archive([kennel], on: day(-6), context: context)
 
         try? context.save()
-        syncRegister()
         environment.statusCatalog.load(from: context)
         try? context.save()
-    }
-
-    // MARK: Records register
-
-    /// A fictional REGISTER.csv, written to a temporary file and synced
-    /// through the same path as Settings → Register.
-    private func syncRegister() {
-        let csv = registerCSV()
-        let folder = FileManager.default.temporaryDirectory
-            .appending(path: "CustodianDemoRegister", directoryHint: .isDirectory)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appending(path: "REGISTER.csv")
-        try? csv.write(to: url, atomically: true, encoding: .utf8)
-
-        if let bookmark = try? AppEnvironment.securityScopedBookmark(for: url) {
-            environment.settings.registerFileBookmark = bookmark
-            _ = try? environment.syncRecordsRegister(now: now)
-        }
-        if environment.settings.lastRegisterSyncDate == nil,
-           let entries = try? RecordsRegister.parse(csv: csv) {
-            _ = RegisterSyncService(deadlineEngine: environment.deadlineEngine, statusCatalog: environment.statusCatalog)
-                .sync(entries, context: context, now: now)
-        }
-    }
-
-    private func registerCSV() -> String {
-        let header = "id,date,channel,agency,recipient_or_portal,subject,records_sought,identifiers,receipt_no,status,reply_date,file_or_ea_id,type,topic,kind,links,agency_key,notes"
-        func d(_ offset: Int) -> String { isoDay(day(offset)) }
-        let statedDue = spelledDay(day(8))
-        let rows: [[String]] = [
-            ["R-201", d(-46), "email", "Borough of Sampleton", "opra@sampleton.example",
-             "OPRA request: dredging permits and soil test results", "Permits and laboratory soil results for the harbor dredging project",
-             "Permit DR-2026-07", "OPRA-2026-0388", "Answered: records sent", d(-38),
-             "Investigations/Harbor Dredging/R-201/", "statutory", "Harbor Dredging", "original", "", "sampleton", ""],
-            ["R-202", d(-24), "portal", "U.S. Bureau of Example Waterways", "portal.example/foia",
-             "FOIA request: permit review file for DR-2026-07", "The bureau's complete permit review file",
-             "Permit DR-2026-07", "EX-FOIA-2026-01142", "Open: acknowledged, due \(statedDue)", d(-22),
-             "Investigations/Harbor Dredging/R-202/", "statutory", "Harbor Dredging", "original", "R-201", "bew", ""],
-            ["R-203", d(-17), "email", "Sample County Health Department", "health@county.example",
-             "OPRA request: water sampling results at Harbor Point", "Bacteria sampling results for Harbor Point beach, June–September 2026",
-             "", "none", "No reply yet", "",
-             "Investigations/Harbor Dredging/R-203/", "statutory", "Harbor Dredging", "original", "", "sample-health", ""],
-            ["R-204", d(-27), "email", "Example County Historical Archive", "archive@history.example",
-             "Archive enquiry: 1950s harbor survey maps", "Copies or scans of harbor survey maps, 1950–1959",
-             "", "", "Holding reply received", d(-25),
-             "Investigations/Harbor Dredging/R-204/", "archive-enquiry", "Harbor Dredging", "original", "", "archive", ""],
-            ["R-205", d(-13), "email", "Borough of Sampleton", "opra@sampleton.example",
-             "OPRA request: soil test chain-of-custody forms", "Chain-of-custody forms for the samples behind R-201",
-             "Permit DR-2026-07", "pending", "Open: no acknowledgement", "",
-             "Investigations/Harbor Dredging/R-205/", "statutory", "Harbor Dredging", "follow-up", "R-201", "sampleton", "Builds on R-201."],
-            ["R-206", d(-70), "email", "Township of Example", "clerk@township.example",
-             "OPRA request: harbor commission minutes 2025", "Minutes of the harbor commission, all 2025 meetings",
-             "", "OPRA-2026-0219", "Denied: ongoing investigation", d(-61),
-             "Investigations/Harbor Dredging/R-206/", "statutory", "Harbor Dredging", "original", "", "township", ""],
-        ]
-        return ([header] + rows.map { $0.map(csvField).joined(separator: ",") }).joined(separator: "\n") + "\n"
-    }
-
-    private func csvField(_ value: String) -> String {
-        guard value.contains(",") || value.contains("\"") || value.contains("\n") else { return value }
-        return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
     // MARK: Model helpers
@@ -615,22 +552,6 @@ private final class DemoLibraryBuilder {
         let start = calendar.startOfDay(for: now)
         let date = calendar.date(byAdding: .day, value: offset, to: start) ?? start
         return calendar.date(byAdding: .hour, value: hour, to: date) ?? date
-    }
-
-    private func isoDay(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = calendar
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: date)
-    }
-
-    private func spelledDay(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = calendar
-        formatter.dateFormat = "d MMM yyyy"
-        return formatter.string(from: date)
     }
 
     private func workspace(_ name: String, summary: String, icon: String, color: String, order: Int,

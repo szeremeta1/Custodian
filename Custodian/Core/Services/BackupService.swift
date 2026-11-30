@@ -66,7 +66,6 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var feeContactThreshold: String?
     var requestSortKey: String?
     var requestSortAscending: Bool?
-    var registerAutoSync: Bool?
 
     @MainActor
     static func capture(from settings: AppSettings) -> SettingsSnapshot {
@@ -86,16 +85,13 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             preferredEmailClient: settings.preferredEmailClientRaw,
             feeContactThreshold: settings.feeContactThreshold,
             requestSortKey: settings.requestSortKeyRaw,
-            requestSortAscending: settings.requestSortAscending,
-            registerAutoSync: settings.registerAutoSync
+            requestSortAscending: settings.requestSortAscending
         )
     }
 
     /// Applies every captured value; nils (fields added after the backup
     /// was made) leave the current value untouched. iCloud sync, the
-    /// register and Hub locations (security-scoped bookmarks only valid on
-    /// the Mac that made them), the last-backup and last-sync stamps, and
-    /// AI assistant access are deliberately not carried across machines:
+    /// last-backup stamp, and AI assistant access are deliberately not carried across machines:
     /// restoring a backup must never quietly let assistants in.
     @MainActor
     func apply(to settings: AppSettings) {
@@ -115,7 +111,6 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let feeContactThreshold { settings.feeContactThreshold = feeContactThreshold }
         if let requestSortKey { settings.requestSortKeyRaw = requestSortKey }
         if let requestSortAscending { settings.requestSortAscending = requestSortAscending }
-        if let registerAutoSync { settings.registerAutoSync = registerAutoSync }
     }
 }
 

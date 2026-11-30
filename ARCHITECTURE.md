@@ -282,43 +282,24 @@ assistant ──stdio JSON-RPC──▶ custodian-mcp ──Mach port (App Group
   initialize with version negotiation (2025-11-25 back to 2024-11-05),
   tools, resources (`custodian://request/{id}`), prompts, ping, batches.
 
-## Records register (hidden)
-
-> Not a user feature. The register sync, corrections files and R-number
-> chips were built for one particular library and are compiled in but
-> switched off: with the hidden defaults flag in
-> `Core/Services/VesperPlumbing.swift` unset (the default), nothing runs
-> at launch and no menu, Settings pane, toolbar button or chip appears.
-> The demo library still uses `RegisterSyncService` to build itself.
-
-A register is a CSV of every request filed (`REGISTER.csv`, one row per
-R-number). `RecordsRegister`
-(`Core/Services/Register`) is pure: it parses the CSV and owns every
-register → Custodian rule (law: federal agencies → FOIA, New Jersey →
-OPRA, anything else no US clock; channel → `SubmissionMethod`; status
-wording → `BuiltInStatus`; receipts vs placeholders and mail ids; file
-paths; related R-numbers; agency-stated due dates). `RegisterSyncService`
-applies entries to a `ModelContext`, idempotently keyed on
-`RecordsRequest.registerID`:
-
-- create: one request per new row with a backdated timeline (Created →
-  Submitted → Response Received → outcome), agencies and topic workspaces
-  found or created;
-- adopt: an unkeyed, hand-entered request is matched by shared receipt
-  number, or by same venue + two significant subject words within three
-  days (`RegisterMatcher`, best score first, one-to-one); its recorded
-  outcome is kept, an open status takes the register's news;
-- update: register-owned fields are rewritten in place; a newer reply is
-  logged once; the status moves only while it still equals what the last
-  sync wrote (`registerSyncedStatusKey`), so edits made in Custodian win.
+## Follow-up dates and tracking fields
 
 `FollowUpPolicy` (`Core/DeadlineEngine`) is the follow-up rule: the
 business day after the effective (or agency-stated) due date; for rows
 with no statutory clock, twenty weekdays after the last contact; a manual
 `followUpOverrideAt` wins; resolved requests owe nothing.
-`AppEnvironment+Register` holds the security-scoped bookmarks to the
-chosen register file and folder and, only with the flag set, runs the
-launch-time sync.
+
+Schema V4 added tracking fields to `RecordsRequest` for a records-register
+sync that has since been taken out of the app. The fields stay in the
+schema so every existing library opens unchanged. `registerID` (a
+request's own reference number, unique when set), `recipient`, `topic`
+and `identifiers` are still written through `update_request` and searched;
+`channelDetail`, `lastReplyAt` and `agencyStatedDueAt` still show on the
+tracking card. `requestTypeRaw`, `requestKindRaw`, `registerStatusNote`,
+`fileReferences`, `relatedRegisterIDs`, `registerSyncedStatusKey` and
+`registerSyncedAt` are kept as stored but nothing writes or shows them;
+`RequestSnapshot` still carries them so an assistant undo restores a
+request completely.
 
 ## Appeals
 
@@ -538,8 +519,7 @@ and writes straight to the same settings the Settings window shows.
 `DemoLibrary` (`Core/Persistence/DemoLibrary.swift`, compiled only in
 DEBUG) answers the `-demoData` launch argument: `CustodianApp` builds an
 in-memory environment, and the library is filled through the real
-`RequestWorkflowService` and `RegisterSyncService` (a generated
-`REGISTER.csv` of invented rows), so deadlines, statuses and timelines come
+`RequestWorkflowService`, so deadlines, statuses and timelines come
 out exactly as the app would write them. Every agency, person and document
 is fictional. Launch arguments pick the appearance, screen, request,
 filter, window size and a quit timer, and can start from an empty

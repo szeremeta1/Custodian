@@ -88,13 +88,6 @@ final class AppSettings {
     var requestSortKeyRaw: String { didSet { store.set(requestSortKeyRaw, forKey: "requestSortKey") } }
     var requestSortAscending: Bool { didSet { store.set(requestSortAscending, forKey: "requestSortAscending") } }
 
-    // MARK: Records register (security-scoped bookmarks to user-chosen files)
-    var registerFileBookmark: Data? { didSet { store.set(registerFileBookmark, forKey: "registerFileBookmark") } }
-    var hubFolderBookmark: Data? { didSet { store.set(hubFolderBookmark, forKey: "hubFolderBookmark") } }
-    var registerAutoSync: Bool { didSet { store.set(registerAutoSync, forKey: "registerAutoSync") } }
-    var lastRegisterSyncDate: Date? { didSet { store.set(lastRegisterSyncDate, forKey: "lastRegisterSyncDate") } }
-    var lastRegisterSyncSummary: String { didSet { store.set(lastRegisterSyncSummary, forKey: "lastRegisterSyncSummary") } }
-
     // MARK: AI assistants (off until the user turns them on)
     var assistantAccessEnabled: Bool { didSet { store.set(assistantAccessEnabled, forKey: "assistantAccessEnabled") } }
     var assistantAccessModeRaw: String { didSet { store.set(assistantAccessModeRaw, forKey: "assistantAccessMode") } }
@@ -115,11 +108,6 @@ final class AppSettings {
     /// Column mappings remembered per spreadsheet layout (JSON of
     /// `ImportMappingPresets`).
     var importMappingPresetsData: Data? { didSet { store.set(importMappingPresetsData, forKey: "importMappingPresets") } }
-
-    // MARK: Corrections files
-    /// SHA-256 of every corrections file already applied (launch-time
-    /// auto-apply runs a given file once).
-    var appliedCorrectionsSHAs: [String] { didSet { store.set(appliedCorrectionsSHAs, forKey: "appliedCorrectionsSHAs") } }
 
     /// Builds up to 1.3 opened a CloudKit-mirrored store when this key was
     /// true, and CloudKit's account-change reset deletes every row. iCloud
@@ -152,11 +140,6 @@ final class AppSettings {
         feeContactThreshold = store.string(forKey: "feeContactThreshold") ?? "25.00"
         requestSortKeyRaw = store.string(forKey: "requestSortKey") ?? RequestSorter.default.key.rawValue
         requestSortAscending = store.object(forKey: "requestSortAscending") as? Bool ?? RequestSorter.default.ascending
-        registerFileBookmark = store.data(forKey: "registerFileBookmark")
-        hubFolderBookmark = store.data(forKey: "hubFolderBookmark")
-        registerAutoSync = store.object(forKey: "registerAutoSync") as? Bool ?? true
-        lastRegisterSyncDate = store.object(forKey: "lastRegisterSyncDate") as? Date
-        lastRegisterSyncSummary = store.string(forKey: "lastRegisterSyncSummary") ?? ""
         setupCompleted = store.bool(forKey: "setupCompleted")
         setupStep = store.integer(forKey: "setupStep")
         defaultLawID = store.string(forKey: "defaultLawID") ?? NewJerseyOPRA.lawID
@@ -167,7 +150,6 @@ final class AppSettings {
         assistantLimitsWorkspaces = store.bool(forKey: "assistantLimitsWorkspaces")
         assistantWorkspaceIDs = store.stringArray(forKey: "assistantWorkspaceIDs") ?? []
         assistantAllowsNoWorkspace = store.object(forKey: "assistantAllowsNoWorkspace") as? Bool ?? true
-        appliedCorrectionsSHAs = store.stringArray(forKey: "appliedCorrectionsSHAs") ?? []
     }
 
     // MARK: Typed accessors
@@ -182,17 +164,12 @@ final class AppSettings {
         set { attachmentStorageModeRaw = newValue.rawValue }
     }
 
-    /// The hidden author-only switch (see `VesperPlumbing`). Read straight
-    /// from the defaults each time; nothing in the UI sets it.
-    var vesperPlumbing: Bool { VesperPlumbing.isEnabled(store) }
-
-    /// The request list's sort order, remembered between launches. The
-    /// R-number key only exists with the plumbing switch on; without it a
-    /// remembered R-number sort falls back to the default order.
+    /// The request list's sort order, remembered between launches. A key
+    /// this build doesn't know (such as an older build's R-number sort)
+    /// falls back to the default order.
     var requestSorter: RequestSorter {
         get {
-            var key = RequestSortKey(rawValue: requestSortKeyRaw) ?? RequestSorter.default.key
-            if key == .registerNumber, !vesperPlumbing { key = RequestSorter.default.key }
+            let key = RequestSortKey(rawValue: requestSortKeyRaw) ?? RequestSorter.default.key
             return RequestSorter(key: key, ascending: requestSortAscending)
         }
         set {

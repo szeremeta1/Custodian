@@ -26,6 +26,11 @@ Assistants can do what you can do.
 - **iCloud sync** (Settings → Storage & Sync, and the Setup Assistant),
   and with it the app's iCloud and push entitlements. Release builds that
   carry either are refused.
+- **The hidden records-register and corrections code.** The register
+  sync, the Hub folder, Apply Corrections File…, the R-number chips and
+  sort, and the switch that turned them on are gone. Nothing in a library
+  is removed: the fields they wrote stay in the database, and a request's
+  reference number can still be set by an assistant.
 
 **This release changes stored data. Back up first (Settings → Storage &
 Sync → Back Up Now…).** The upgrade is automatic and only adds fields

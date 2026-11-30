@@ -30,7 +30,7 @@ struct RequestSorterTests {
     ) -> RequestSortValues {
         RequestSortValues(
             submittedAt: submitted, dueDate: due, daysOverdue: overdue,
-            agencyName: agency, statusOrder: status, registerID: id, title: title ?? id
+            agencyName: agency, statusOrder: status, title: title ?? id
         )
     }
 
@@ -48,7 +48,7 @@ struct RequestSorterTests {
     ]
 
     private func ids(_ sorter: RequestSorter) -> [String] {
-        sorter.sorted(reported) { $0 }.map { $0.registerID.isEmpty ? $0.title : $0.registerID }
+        sorter.sorted(reported) { $0 }.map(\.title)
     }
 
     @Test("Default is date submitted, newest first; same-day ties by title; unsubmitted last")
@@ -68,15 +68,6 @@ struct RequestSorterTests {
         let sorted = ids(RequestSorter(key: .daysOverdue, ascending: false))
         #expect(Array(sorted.prefix(2)) == ["R-014", "R-018"])
         #expect(sorted.last == "Draft")
-    }
-
-    @Test("R-number sorts numerically, not as text, with unregistered requests last")
-    func registerNumber() {
-        #expect(ids(RequestSorter(key: .registerNumber, ascending: true))
-                == ["R-013", "R-014", "R-015", "R-017", "R-018", "R-019", "R-076", "R-090", "Draft"])
-        #expect(ids(RequestSorter(key: .registerNumber, ascending: false)).first == "R-090")
-        #expect(RequestSortValues(submittedAt: nil, dueDate: nil, daysOverdue: nil, agencyName: "",
-                                  statusOrder: 0, registerID: "R-100", title: "").registerNumber == 100)
     }
 
     @Test("Agency sorts A to Z with blank agencies last")
@@ -109,5 +100,16 @@ struct RequestSorterTests {
         #expect(AppSettings(store: store).requestSorter == .default)
         AppSettings(store: store).requestSorter = RequestSorter(key: .dueDate, ascending: true)
         #expect(AppSettings(store: store).requestSorter == RequestSorter(key: .dueDate, ascending: true))
+    }
+
+    @Test("A remembered sort this build no longer offers falls back to the default")
+    @MainActor
+    func retiredKeyFallsBack() {
+        let suite = "CustodianTests-\(UUID().uuidString)"
+        let store = UserDefaults(suiteName: suite) ?? .standard
+        defer { store.removePersistentDomain(forName: suite) }
+        store.set("register-number", forKey: "requestSortKey")
+        store.set(true, forKey: "requestSortAscending")
+        #expect(AppSettings(store: store).requestSorter == RequestSorter(key: RequestSorter.default.key, ascending: true))
     }
 }

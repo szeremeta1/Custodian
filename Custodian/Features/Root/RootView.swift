@@ -22,11 +22,6 @@ struct RootView: View {
     @SceneStorage("sidebarSelection") private var storedSidebarSelection: String?
     @SceneStorage("selectedRequestUID") private var storedRequestUID: String?
 
-    /// File → Apply Corrections File…: the chosen file awaiting confirmation,
-    /// then the outcome.
-    @State private var pendingCorrections: PendingCorrections?
-    @State private var correctionsOutcome: CorrectionsOutcome?
-
     /// The library on disk couldn't be opened and this window is an empty
     /// stand-in. Shown at launch, before anything else.
     @State private var isShowingOpenFailure = PersistenceController.openFailure != nil
@@ -98,29 +93,6 @@ struct RootView: View {
         .sheet(isPresented: $appState.isExportPresented) {
             ExportView()
         }
-        .fileImporter(isPresented: $appState.isApplyCorrectionsPresented, allowedContentTypes: [.json]) { result in
-            guard environment.settings.vesperPlumbing else { return }
-            chooseCorrectionsFile(result)
-        }
-        .alert(
-            "Apply Corrections?",
-            isPresented: Binding(get: { pendingCorrections != nil }, set: { if !$0 { pendingCorrections = nil } }),
-            presenting: pendingCorrections
-        ) { pending in
-            Button("Apply") { applyCorrections(pending) }
-            Button("Cancel", role: .cancel) {}
-        } message: { pending in
-            Text("\(pending.fileName): \(pending.edits) edit(s) on \(pending.requests) request(s). Each edit is logged to a report, edits already in place are skipped, and nothing is changed if any request in the file can't be found. This can't be undone with Edit → Undo.")
-        }
-        .alert(
-            "Corrections",
-            isPresented: Binding(get: { correctionsOutcome != nil }, set: { if !$0 { correctionsOutcome = nil } }),
-            presenting: correctionsOutcome
-        ) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { outcome in
-            Text(outcome.message)
-        }
         .overlay {
             // The palette is shown from AppCommands and dismissed from within
             // the palette itself, so no withAnimation wraps those toggles;
@@ -158,44 +130,10 @@ struct RootView: View {
             restoreNavigation()
             checkImportsAndSetup()
             await environment.notifications.refreshAuthorizationStatus()
-            // The author's own register sync and corrections pick-up;
-            // nothing runs unless the hidden VesperPlumbing flag is set.
-            if let report = environment.runLaunchPlumbingIfEnabled() {
-                correctionsOutcome = CorrectionsOutcome(report: report)
-            }
             environment.workflow.rescheduleNotifications(context: modelContext)
             // Finish any text recognition interrupted by the last quit.
             environment.ocr.resumePendingWork(context: modelContext)
         }
-    }
-
-    // MARK: Corrections files
-
-    private func chooseCorrectionsFile(_ result: Result<URL, Error>) {
-        switch result {
-        case .failure(let error):
-            correctionsOutcome = CorrectionsOutcome(message: "The file couldn't be opened: \(error.localizedDescription)")
-        case .success(let url):
-            let accessing = url.startAccessingSecurityScopedResource()
-            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-            guard let data = try? Data(contentsOf: url) else {
-                correctionsOutcome = CorrectionsOutcome(message: "The file couldn't be read.")
-                return
-            }
-            guard let counts = CorrectionsService.counts(in: data) else {
-                correctionsOutcome = CorrectionsOutcome(message: "\(url.lastPathComponent) isn't a Custodian corrections file.")
-                return
-            }
-            pendingCorrections = PendingCorrections(
-                data: data, fileName: url.lastPathComponent, requests: counts.requests, edits: counts.edits
-            )
-        }
-    }
-
-    private func applyCorrections(_ pending: PendingCorrections) {
-        let report = environment.applyCorrectionsFile(data: pending.data, fileName: pending.fileName)
-        appState.dropDeletedSelections()
-        correctionsOutcome = CorrectionsOutcome(report: report)
     }
 
     /// An undo or redo changed the library: keep it on disk, and refresh
@@ -231,31 +169,6 @@ struct RootView: View {
            let request = NavigationRestoration.request(uid: uid, context: modelContext) {
             appState.selectedRequest = request
         }
-    }
-}
-
-// MARK: - Corrections prompts
-
-private struct PendingCorrections {
-    var data: Data
-    var fileName: String
-    var requests: Int
-    var edits: Int
-}
-
-private struct CorrectionsOutcome {
-    var message: String
-
-    init(message: String) {
-        self.message = message
-    }
-
-    init(report: CorrectionsReport) {
-        var text = "\(report.fileName): \(report.summary)"
-        let problems = report.entries.filter { $0.result == .refused }.prefix(5)
-        for problem in problems { text += "\n• \(problem.request): \(problem.detail)" }
-        text += "\nA report was saved in the app's Documents folder (apply-corrections-report-….txt)."
-        message = text
     }
 }
 

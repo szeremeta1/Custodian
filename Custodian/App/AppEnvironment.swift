@@ -51,10 +51,6 @@ final class AppEnvironment {
     /// UI affordances check this and hide themselves when absent.
     let intelligence: (any RequestIntelligenceProviding)?
 
-    /// Security-scoped locations (the register file, the Hub folder) that
-    /// are open for the app's lifetime, by role; see AppEnvironment+Register.
-    @ObservationIgnored var openSecurityScopes: [String: SecurityScopedLocation] = [:]
-
     init(
         settings: AppSettings,
         modelContainer: ModelContainer,

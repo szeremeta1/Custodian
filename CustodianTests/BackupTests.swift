@@ -129,7 +129,6 @@ struct BackupTests {
         source.feeContactThreshold = "40.00"
         source.requestSortKeyRaw = RequestSortKey.allCases.last { $0 != RequestSorter.default.key }?.rawValue ?? ""
         source.requestSortAscending = !RequestSorter.default.ascending
-        source.registerAutoSync = false
 
         let encoded = try JSONEncoder().encode(SettingsSnapshot.capture(from: source))
         let snapshot = try JSONDecoder().decode(SettingsSnapshot.self, from: encoded)
@@ -152,7 +151,17 @@ struct BackupTests {
         #expect(target.feeContactThreshold == source.feeContactThreshold)
         #expect(target.requestSortKeyRaw == source.requestSortKeyRaw)
         #expect(target.requestSortAscending == source.requestSortAscending)
-        #expect(target.registerAutoSync == source.registerAutoSync)
+    }
+
+    @Test("Settings from a backup made by an older build, with the retired register keys, still restore")
+    @MainActor
+    func olderSettingsSnapshotStillRestores() throws {
+        let json = #"{"requesterName":"Pat Example","requestSortKey":"register-number","requestSortAscending":true,"registerAutoSync":false}"#
+        let snapshot = try JSONDecoder().decode(SettingsSnapshot.self, from: Data(json.utf8))
+        let target = AppSettings(store: try #require(UserDefaults(suiteName: "BackupTests-\(UUID().uuidString)")))
+        snapshot.apply(to: target)
+        #expect(target.requesterName == "Pat Example")
+        #expect(target.requestSorter == RequestSorter(key: RequestSorter.default.key, ascending: true))
     }
 
     @Test("Backup → inspect → stage → apply round-trips database, attachments, and settings")

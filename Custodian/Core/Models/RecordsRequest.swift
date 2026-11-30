@@ -74,9 +74,15 @@ final class RecordsRequest {
     /// FOIA expedited processing requested (5 U.S.C. § 552(a)(6)(E)).
     var expeditedRequested: Bool = false
 
-    // MARK: Records register (V4; written by `RegisterSyncService`)
-    /// Register row key, e.g. "R-042" — the idempotency key for syncing
-    /// the Hub's records register. Empty for requests not in the register.
+    // MARK: Tracking details (V4)
+    // Added in V4 for a records-register sync that has since been removed.
+    // Every field stays so existing libraries open unchanged. The reference
+    // number, recipient, topic and identifiers are still set through
+    // update_request, the channel and dates still show on the tracking
+    // card, and search still covers them. The type, kind, status note,
+    // file references, related rows and the synced status/date are kept
+    // as stored but nothing writes or shows them any more.
+    /// The request's own reference number, e.g. "R-042". Unique when set.
     var registerID: String = ""
     /// Delivery channel exactly as logged ("email+portal");
     /// `submissionMethod` is its normalized form.
@@ -303,24 +309,6 @@ extension RecordsRequest {
             to: Calendar.current.startOfDay(for: completedAt)
         ).day
         return days.map { max($0, 0) }
-    }
-
-    /// Hub paths and mail references, in order, without blanks or repeats
-    /// (a register cell can name the same file twice).
-    var fileReferenceList: [String] {
-        Self.distinctLines(fileReferences)
-    }
-
-    /// Register rows this one builds on, in order, without blanks or repeats.
-    var relatedRegisterIDList: [String] {
-        Self.distinctLines(relatedRegisterIDs)
-    }
-
-    private static func distinctLines(_ text: String) -> [String] {
-        var seen = Set<String>()
-        return text.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
     /// One string covering every searchable text field on the request itself.
