@@ -104,6 +104,7 @@ struct AssistantLargeFileTests {
         let attachment = try #require(fixture.overdue.attachmentList.first)
         #expect(attachment.byteCount == Int64(Self.fileBytes))
         #expect(attachment.sha256 == sha256)
+        let afterAttach = Self.memory().now
 
         // The same file again: recognised, nothing added.
         let second = try await uploadFile(sha256: sha256, startID: 3000)
@@ -111,6 +112,7 @@ struct AssistantLargeFileTests {
         #expect(again["already_attached"]?.boolValue == true)
         #expect(again["attachment_id"]?.stringValue == attachmentID)
         #expect(fixture.overdue.attachmentList.count == 1)
+        let afterDedupe = Self.memory().now
 
         // Remove, then undo the removal.
         let remove = try await call("remove_attachment", ["attachment": .string(attachmentID)], id: 5001)
@@ -120,25 +122,35 @@ struct AssistantLargeFileTests {
         #expect(undo["error"] == nil)
         let restored = try #require(fixture.overdue.attachmentList.first)
         #expect(restored.sha256 == sha256)
+        let afterUndo = Self.memory().now
 
         // The file on disk is the file sent, byte for byte.
         let url = fixture.environment.attachmentStore.url(forRelativePath: restored.relativePath)
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var check = SHA256()
-        while let data = try handle.read(upToCount: 8 << 20), !data.isEmpty { check.update(data: data) }
+        while true {
+            let more = try autoreleasepool { () -> Bool in
+                guard let data = try handle.read(upToCount: 8 << 20), !data.isEmpty else { return false }
+                check.update(data: data)
+                return true
+            }
+            if !more { break }
+        }
         #expect(check.finalize().map { String(format: "%02x", $0) }.joined() == sha256)
 
         let end = Self.memory()
         let highest = max(first.highest, second.highest)
         let megabyte = 1_048_576.0
         print(String(
-            format: "LARGE-FILE-MEMORY start=%.1fMB highest-between-pieces=%.1fMB (+%.1fMB) end=%.1fMB process-peak=%.1fMB",
+            format: "LARGE-FILE-MEMORY start=%.1fMB highest-between-pieces=%.1fMB (+%.1fMB) after-attach=%.1fMB after-dedupe=%.1fMB after-undo=%.1fMB end=%.1fMB process-peak=%.1fMB",
             Double(start.now) / megabyte, Double(highest) / megabyte,
             (Double(highest) - Double(start.now)) / megabyte,
+            Double(afterAttach) / megabyte, Double(afterDedupe) / megabyte, Double(afterUndo) / megabyte,
             Double(end.now) / megabyte, Double(end.peak) / megabyte
         ))
         // Never anywhere near the file's size held at once.
         #expect(highest < start.now + 100 * 1_048_576)
+        #expect(end.now < start.now + 100 * 1_048_576)
     }
 }
