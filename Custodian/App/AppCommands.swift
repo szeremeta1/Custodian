@@ -11,6 +11,7 @@ import SwiftUI
 struct AppCommands: Commands {
     let appState: AppState
     @FocusedValue(\.requestActions) private var requestActions
+    @Environment(\.openWindow) private var openWindow
     let appLock: AppLockService
     let updates: UpdateService
 
@@ -44,10 +45,15 @@ struct AppCommands: Commands {
 
             Divider()
 
-            Button("Import Requests from CSV…") {
-                appState.isImportPresented = true
+            Button("Import…") {
+                appState.startImport()
             }
             .keyboardShortcut("i", modifiers: [.command, .shift])
+            .disabled(isLocked)
+
+            Button("Import History") {
+                openWindow(id: ImportHistoryView.windowID)
+            }
             .disabled(isLocked)
 
             Button("Export Requests…") {
@@ -75,6 +81,14 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("k", modifiers: .command)
             .disabled(isLocked)
+        }
+
+        CommandGroup(before: .help) {
+            Button("Setup Assistant…") {
+                appState.isSetupAssistantPresented = true
+            }
+            .disabled(isLocked)
+            Divider()
         }
 
         CommandMenu("Request") {

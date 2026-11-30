@@ -48,8 +48,30 @@ struct RootView: View {
         .sheet(item: $appState.workspaceBeingEdited) { workspace in
             WorkspaceEditorView(workspace: workspace)
         }
-        .sheet(isPresented: $appState.isImportPresented) {
-            ImportView()
+        .sheet(isPresented: $appState.isImportPresented, onDismiss: {
+            appState.pendingImportURLs = []
+            appState.importToResume = nil
+        }) {
+            ImportSheet(initialURLs: appState.pendingImportURLs, resuming: appState.importToResume)
+        }
+        .sheet(isPresented: $appState.isSetupAssistantPresented) {
+            SetupAssistantView()
+        }
+        .alert(
+            "Finish the Interrupted Import?",
+            isPresented: Binding(get: { appState.interruptedImport != nil }, set: { if !$0 { appState.interruptedImport = nil } }),
+            presenting: appState.interruptedImport
+        ) { batch in
+            Button("Finish Import") { appState.resumeImport(batch) }
+            Button("Not Now", role: .cancel) {}
+        } message: { batch in
+            Text("Custodian quit while importing “\(batch.sourceSummary)”. Documents already filed are kept; finishing files the rest. You can also revert it from Import History.")
+        }
+        // Files dropped anywhere on the window that no section takes start an import.
+        .dropDestination(for: URL.self) { urls, _ in
+            guard !environment.appLock.isLocked, !urls.isEmpty else { return false }
+            appState.startImport(urls)
+            return true
         }
         .sheet(isPresented: $appState.isExportPresented) {
             ExportView()
@@ -112,6 +134,7 @@ struct RootView: View {
         }
         .task {
             restoreNavigation()
+            checkImportsAndSetup()
             await environment.notifications.refreshAuthorizationStatus()
             // The author's own register sync and corrections pick-up;
             // nothing runs unless the hidden VesperPlumbing flag is set.
@@ -164,6 +187,19 @@ struct RootView: View {
 
     /// Puts the window back where it was at the last quit. Anything deleted
     /// since then is skipped, leaving the default selection.
+    /// At launch: offer to finish an import a quit interrupted, and open
+    /// the Setup Assistant for an empty library that hasn't been set up.
+    private func checkImportsAndSetup() {
+        guard !AppEnvironment.isHostingTests else { return }
+        let engine = environment.importEngine
+        engine.closeAbandonedImports(context: modelContext)
+        appState.interruptedImport = engine.interruptedImports(context: modelContext).first
+        let isEmpty = ((try? modelContext.fetchCount(FetchDescriptor<RecordsRequest>())) ?? 0) == 0
+        if isEmpty, !environment.settings.setupCompleted, appState.interruptedImport == nil {
+            appState.isSetupAssistantPresented = true
+        }
+    }
+
     private func restoreNavigation() {
         if let key = storedSidebarSelection,
            let item = NavigationRestoration.sidebarItem(forKey: key, context: modelContext) {
