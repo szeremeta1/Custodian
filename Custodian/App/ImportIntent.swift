@@ -12,6 +12,7 @@
 import AppIntents
 import Foundation
 import SwiftData
+import UniformTypeIdentifiers
 
 struct ImportIntoCustodianIntent: AppIntent {
     static let title: LocalizedStringResource = "Import into Custodian"
