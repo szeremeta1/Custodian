@@ -149,8 +149,8 @@ Changing (Read and Make Changes, or with your approval):
 
 [MCP-PARITY.md](MCP-PARITY.md) lists everything you can do in the app
 with the tools that do the same, and the few things only you can do, with
-why: deleting a request or a workspace, backups and restores, iCloud
-sync, app lock, assistant access itself, and opening files on your screen.
+why: deleting a request or a workspace, backups and restores, app
+lock, assistant access itself, and opening files on your screen.
 A test checks that list against the app, so it can't fall behind.
 
 The import tools and settings match against your whole library, so they
@@ -170,9 +170,7 @@ assistant talking to Custodian some other way does the same with
 import tools. An import can carry up to 1 GB in all. Files you attach or
 import yourself have no size limit.
 
-Only the request records sync through iCloud; files stay in your library
-on this Mac, so a large attachment doesn't count against your iCloud
-storage.
+Files stay in your library on this Mac; nothing goes through iCloud.
 
 Each request is also offered as a resource, `custodian://request/{id}`, and
 there are two ready-made prompts: **Weekly records review** and **Draft

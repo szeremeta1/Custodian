@@ -137,9 +137,11 @@ on-disk migration tests (`MigrationTests`) write data under the frozen
 snapshots and reopen them under the plan.
 Design rules:
 
-- **CloudKit-compatible now, synced later**: to-one relationships optional,
-  every attribute defaulted, uniqueness enforced in code (`TagService`),
-  not in the schema.
+- **Local only, no CloudKit.** `PersistenceController` always opens the
+  store with `cloudKitDatabase: .none` at the URL `LibraryLocation` gives.
+  CloudKit mirroring deletes every local row when it decides the iCloud
+  identity changed (it did, on 2026-11-30); iCloud sync was removed for
+  that. To-one relationships stay optional and attributes defaulted.
 - **Denormalized venue**: requests copy custodian/municipality/county from
   the agency at assignment; later agency edits never rewrite history.
 - **Stable string keys** for statuses (`statusKey`) and laws (`lawID`)
@@ -411,6 +413,22 @@ the same; the context's undo manager is detached while the import writes.
 The Import sheet (`Features/Import`) is a thin view over `ImportFlowModel`;
 the review tray is `DocumentFilingMenu` in Documents.
 
+## Where the library lives
+
+`LibraryLocation` (Core/Persistence/LibraryStore.swift) is the one answer:
+the App Group container's `Library/Application Support/default.store` when
+the build carries its group (SwiftData's default put it there from 1.2),
+the app container's Application Support otherwise. Attachments,
+preferences and restore staging stay in the app container. At launch,
+`AppEnvironment.live()` runs, in order: the legacy-container copy, a staged
+restore, `LibrarySafety.adoptContainerStoreIfNeeded` (a library still in
+the app container is copied over, never over an existing store),
+`LibrarySafety.takeSafetyCopy` (a SQLite-backup copy of a non-empty
+library into `Safety Copies`, newest seven), then the open. A store that
+won't open is copied into `Unopened-<timestamp>` and the app runs on an
+empty in-memory library that says so. Nothing in this path deletes or
+replaces a store that exists.
+
 ## Backup & restore
 
 `BackupService` (actor) exports the whole library as one zip whose layout
@@ -423,7 +441,8 @@ Powerbox grants don't extend to child processes). Restores never swap
 files under a live `ModelContainer`: the validated payload is parked in
 `Application Support/PendingRestore`, and
 `applyPendingRestoreIfNeeded()` — called from `AppEnvironment.live()`
-before the container is built — moves the current store and attachments
+before the container is built, with the store directory from
+`LibraryLocation` — moves the current store and attachments
 into a `PreRestore-<timestamp>` safety folder, promotes the staged data,
 and lets the app open normally.
 

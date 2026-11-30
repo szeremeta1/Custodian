@@ -7,6 +7,24 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 Assistants can do what you can do.
 
+### Fixed
+
+- **Your library could be emptied at launch.** With iCloud sync on, a
+  library that last synced under the app's old name was treated by
+  CloudKit as belonging to a different iCloud account, and CloudKit's
+  reset deleted every request, document and workspace. iCloud sync is
+  removed: the library always opens locally. Each launch now keeps a
+  safety copy of the database, and a library that won't open is copied
+  aside and offered for restore, never replaced with an empty one.
+- **Restore from Backup put the database in the wrong place** since the
+  library moved into the App Group container in 1.2. It now restores to
+  where the app opens it, and a library still in the old location is
+  brought over instead of starting empty.
+
+### Removed
+
+- **iCloud sync** (Settings → Storage & Sync, and the Setup Assistant).
+
 **This release changes stored data. Back up first (Settings → Storage &
 Sync → Back Up Now…).** The upgrade is automatic and only adds fields
 (the agency-received date and clock stops).
