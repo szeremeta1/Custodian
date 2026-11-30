@@ -808,9 +808,11 @@ final class RequestWorkflowService {
     }
 
     /// Every reminder the library calls for right now: running response
-    /// deadlines, and appeal filing windows while an appeal is prepared.
+    /// deadlines, and appeal filing windows while an appeal is prepared,
+    /// on requests that aren't archived.
     func deadlineReminders(context: ModelContext) -> [DeadlineReminder] {
-        let requests = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
+        // Archived requests never remind.
+        let requests = ((try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []).unarchived
         let leadDays = settings.notifyDueSoon ? settings.dueSoonLeadDays : 0
         var reminders: [DeadlineReminder] = requests.compactMap { request in
             guard statusCatalog.deadlineApplies(to: request.statusKey),
