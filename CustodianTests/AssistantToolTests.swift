@@ -438,7 +438,7 @@ struct AssistantReadToolTests {
         #expect(result["likely_duplicates"]?.arrayValue?.count == 1)
         #expect(result.structured.text().contains(fixture.overdue.uid.uuidString))
 
-        let proposed = await fixture.call("find_duplicates", ["title": "September council meeting minutes", "agency": "Borough of Sampleton"])
+        let proposed = await fixture.call("find_duplicates", ["title": "September council meeting minutes", "agency": "Borough of Sampleton", "filed_date": "2026-10-02"])
         #expect(proposed["likely_duplicates"]?.arrayValue?.count == 2)
     }
 }
