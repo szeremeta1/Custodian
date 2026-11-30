@@ -578,7 +578,7 @@ and email. FOIA.gov has no submission API, so nothing is submitted.
 
 ## Testing
 
-`CustodianTests` (Swift Testing; 720 tests in 142 suites on 2026-11-30) covers the
+`CustodianTests` (Swift Testing; 684 `@Test` declarations on 2026-11-30, more cases once parameterized) covers the
 highest-risk logic: holiday
 rules (including observation shifts and NJ's Juneteenth) for every
 jurisdiction, business-day arithmetic, every provider's clock, tiers,
@@ -586,9 +586,9 @@ tolling and draft checks, assessment phases,
 CSV round-trips (including CRLF grapheme handling), template rendering,
 EML parsing (folded headers, RFC 2047), the import engine (mapping, dates,
 agency matching, document filing, revert, a 5,000-file scale test run on
-request), PDF portfolios, the federal directory and Filing Helper, the
-records register (parsing, classification, idempotent sync, adoption,
-follow-up policy, OPRA/FOIA due dates across Thanksgiving and Christmas),
+request), PDF portfolios, the federal directory and Filing Helper, reference
+numbers, the follow-up policy, OPRA/FOIA due dates across Thanksgiving
+and Christmas,
 seeding idempotence, migrations on disk, backup and restore, dashboard
 and report metrics, search, navigation restoration, security-scoped access,
 the full workflow service against in-memory stores, and every assistant
