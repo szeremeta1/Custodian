@@ -247,4 +247,114 @@ struct MigrationTests {
         #expect(request.archivedAt == nil)
         #expect(request.isArchived == false)
     }
+
+    @Test("A populated V5 store (archived request, files, mail) migrates lightweight to V6 with nothing tied to an import")
+    func migratesV5StoreToV6() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "CustodianMigration-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appending(path: "default.store")
+        let submitted = Date(timeIntervalSince1970: 1_760_000_000)
+        let archived = Date(timeIntervalSince1970: 1_770_000_000)
+        let uid = UUID()
+
+        do {
+            let schemaV5 = Schema(versionedSchema: CustodianSchemaV5.self)
+            let configuration = ModelConfiguration(schema: schemaV5, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schemaV5, configurations: [configuration])
+            let context = container.mainContext
+
+            let workspace = CustodianSchemaV5.Workspace()
+            workspace.name = "Example County Roads"
+            context.insert(workspace)
+
+            let agency = CustodianSchemaV5.Agency()
+            agency.name = "Township of Example"
+            context.insert(agency)
+
+            let tag = CustodianSchemaV5.Tag()
+            tag.name = "paving"
+            context.insert(tag)
+
+            let request = CustodianSchemaV5.RecordsRequest()
+            request.uid = uid
+            request.title = "Road resurfacing contracts, 2025"
+            request.statusKey = "completed"
+            request.submittedAt = submitted
+            request.confirmationNumber = "W123456"
+            request.archivedAt = archived
+            request.workspace = workspace
+            request.agency = agency
+            request.tags = [tag]
+            context.insert(request)
+
+            let attachment = CustodianSchemaV5.Attachment()
+            attachment.fileName = "Response.pdf"
+            attachment.relativePath = "ABC/Response.pdf"
+            attachment.byteCount = 2048
+            attachment.ocrText = "Enclosed please find the records."
+            attachment.request = request
+            context.insert(attachment)
+
+            let email = CustodianSchemaV5.EmailMessage()
+            email.subject = "RE: OPRA request W123456"
+            email.sender = "clerk@township.example"
+            email.storedFileRelativePath = "DEF/message.eml"
+            email.request = request
+            context.insert(email)
+            try context.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let context = container.mainContext
+
+        // Everything written under V5 survives…
+        let request = try #require(try context.fetch(FetchDescriptor<RecordsRequest>()).first)
+        #expect(request.uid == uid)
+        #expect(request.title == "Road resurfacing contracts, 2025")
+        #expect(request.statusKey == "completed")
+        #expect(request.submittedAt == submitted)
+        #expect(request.confirmationNumber == "W123456")
+        #expect(request.archivedAt == archived)
+        #expect(request.workspace?.name == "Example County Roads")
+        #expect(request.agency?.name == "Township of Example")
+        #expect(request.tagList.map(\.name) == ["paving"])
+
+        let attachment = try #require(request.attachmentList.first)
+        #expect(attachment.fileName == "Response.pdf")
+        #expect(attachment.relativePath == "ABC/Response.pdf")
+        #expect(attachment.byteCount == 2048)
+        #expect(attachment.ocrText == "Enclosed please find the records.")
+
+        let email = try #require(request.emailList.first)
+        #expect(email.subject == "RE: OPRA request W123456")
+        #expect(email.storedFileRelativePath == "DEF/message.eml")
+
+        // …and every V6 addition arrives empty, tied to no import.
+        #expect(request.importBatchID == nil)
+        #expect(request.importedDueDateSource == nil)
+        #expect(attachment.sha256 == "")
+        #expect(attachment.originalFileName == "")
+        #expect(attachment.documentKind == nil)
+        #expect(attachment.importBatchID == nil)
+        #expect(attachment.originalModifiedAt == nil)
+        #expect(attachment.needsReview == false)
+        #expect(attachment.matchNote == "")
+        #expect(email.messageID == "")
+        #expect(email.inReplyTo == "")
+        #expect(email.references == "")
+        #expect(email.sha256 == "")
+        #expect(email.importBatchID == nil)
+        #expect(request.agency?.importBatchID == nil)
+        #expect(request.workspace?.importBatchID == nil)
+        #expect(request.tagList.first?.importBatchID == nil)
+        #expect(try context.fetch(FetchDescriptor<ImportBatch>()).isEmpty)
+    }
 }

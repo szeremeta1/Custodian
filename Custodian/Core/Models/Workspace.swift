@@ -25,6 +25,8 @@ final class Workspace {
 
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
+    /// The import that created this workspace (V6); nil otherwise.
+    var importBatchID: UUID?
 
     // Optional to-many for CloudKit compatibility; use `requestList` etc.
     @Relationship(deleteRule: .cascade, inverse: \RecordsRequest.workspace)
