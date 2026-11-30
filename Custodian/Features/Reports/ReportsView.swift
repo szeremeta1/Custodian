@@ -88,8 +88,11 @@ struct ReportsView: View {
 
     private var kind: ReportKind { appState.selectedReportKind ?? .summary }
 
+    /// The scope's requests, archived ones left out as ReportContent
+    /// leaves them out, so the header count matches the report.
     private var scopedRequests: [RecordsRequest] {
-        scope == .all ? allRequests : allRequests.filter(scope.includes)
+        let requests = allRequests.unarchived
+        return scope == .all ? requests : requests.filter(scope.includes)
     }
 
     private var scopeName: String {
@@ -269,13 +272,16 @@ struct ReportContent {
         }
     }
 
+    /// Every report kind is built here, from the requests that aren't
+    /// archived.
     init(
         kind: ReportKind,
-        requests: [RecordsRequest],
+        requests allRequests: [RecordsRequest],
         summaryOrder: [KeyPathComparator<RequestSummaryRow>],
         statusCatalog: StatusCatalog,
         now: Date = .now
     ) {
+        let requests = allRequests.unarchived
         self.kind = kind
         if kind == .summary {
             let rows = RequestSummaryRow.sorted(
