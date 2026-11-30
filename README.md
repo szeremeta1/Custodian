@@ -411,7 +411,9 @@ xcodebuild -project Custodian.xcodeproj -scheme Custodian -destination 'platform
   PRODUCT_BUNDLE_IDENTIFIER=org.example.custodian-ci CODE_SIGN_IDENTITY=- test
 ```
 
-The suite has TEST_COUNT, all passing with Xcode 27 on macOS 27.
+The suite had 720 tests in 142 suites on 2026-11-30, all passing with Xcode
+27 on macOS 27 (`grep -r "@Test" CustodianTests | wc -l` counts the
+declarations).
 
 ## Roadmap
 

@@ -589,7 +589,7 @@ and email. FOIA.gov has no submission API, so nothing is submitted.
 
 ## Testing
 
-`CustodianTests` (Swift Testing; TEST_COUNT) covers the
+`CustodianTests` (Swift Testing; 720 tests in 142 suites on 2026-11-30) covers the
 highest-risk logic: holiday
 rules (including observation shifts and NJ's Juneteenth) for every
 jurisdiction, business-day arithmetic, every provider's clock, tiers,
