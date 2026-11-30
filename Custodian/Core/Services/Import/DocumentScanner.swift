@@ -321,8 +321,9 @@ nonisolated enum DocumentScanner {
         let ext = (fileName as NSString).pathExtension.lowercased()
         switch ext {
         case "pdf":
-            let document = data.flatMap(PDFDocument.init(data:)) ?? url.flatMap(PDFDocument.init(url:))
-            guard let document else { return ("", false) }
+            let opened = data.flatMap(PDFDocument.init(data:)) ?? url.flatMap(PDFDocument.init(url:))
+            // A portfolio's cover says nothing; match on the documents inside.
+            guard let document = opened.map(PDFPortfolio.readableDocument) else { return ("", false) }
             var pages: [String] = []
             for index in 0..<min(document.pageCount, 6) {
                 if let page = document.page(at: index)?.string { pages.append(page) }
