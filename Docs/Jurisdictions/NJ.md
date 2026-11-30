@@ -1,6 +1,6 @@
 # NJ — New Jersey Open Public Records Act (OPRA)
 
-All facts verified 2026-11-30 unless marked **UNVERIFIED**. The fetch tool returned short exact quotes and close paraphrases, not full verbatim sections. Re-check quoted text against the PDF before shipping UI copy. The code-level audit is in `research/NJ-AUDIT.md`.
+All facts verified 2026-11-30 unless marked **UNVERIFIED**. The fetch tool returned short exact quotes and close paraphrases, not full verbatim sections. Re-check quoted text against the PDF before shipping UI copy. The fixes this research led to are listed under 1.3.1 in CHANGELOG.md.
 
 Key sources:
 - Current consolidated OPRA (GRC readable version, as of Sept 3, 2024, P.L.2024, c.16): https://nj.gov/grc/laws/act/Readable%20Version%20of%20OPRA%20(Sept%202024)(P.L.%202024,%20c.16).pdf
