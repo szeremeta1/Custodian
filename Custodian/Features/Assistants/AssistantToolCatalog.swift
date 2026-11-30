@@ -404,25 +404,27 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "attach_file",
             title: "Attach a file",
-            description: "Attaches a document to a request: give path (a file on this Mac; Custodian copies it in) or content_base64 with file_name. Text is extracted for search. .eml files are filed as correspondence. Web URLs aren't fetched.",
+            description: "Attaches a document to a request: give path (a file on this Mac; Custodian copies it in), content_base64 with file_name, or upload_id (begin_upload) for anything over a few megabytes, up to 200 MB. The same file already on the request isn't added again: the answer has already_attached and the existing attachment_id. Text is extracted for search. .eml files are filed as correspondence. Web URLs aren't fetched.",
             kind: .write,
             properties: [
                 requestArgument,
                 ("path", string("Absolute path of a file on this Mac.")),
                 ("content_base64", string("The file's bytes, base64-encoded (instead of path).")),
                 ("file_name", string("The file's name, with extension (with content_base64).")),
+                uploadIDArgument,
             ],
             required: ["request"]
         ),
         AssistantTool(
             name: "file_correspondence",
             title: "File an email",
-            description: "Files an email on a request: path to an .eml file on this Mac, or raw_message (the full RFC 822 message). Headers become the correspondence entry; letters that would close the request (“are you still interested?”) are flagged.",
+            description: "Files an email on a request: path to an .eml file on this Mac, raw_message (the full RFC 822 message), or upload_id for a large one. A message whose Message-ID (or bytes) is already filed on the request isn't filed again: the answer has already_attached. Headers become the correspondence entry; letters that would close the request (“are you still interested?”) are flagged.",
             kind: .write,
             properties: [
                 requestArgument,
                 ("path", string("Absolute path of an .eml file on this Mac.")),
                 ("raw_message", string("The whole message, headers and body (instead of path).")),
+                uploadIDArgument,
             ],
             required: ["request"]
         ),

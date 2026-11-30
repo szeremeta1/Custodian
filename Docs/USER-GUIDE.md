@@ -237,7 +237,23 @@ The **inspector** edits the workspace, agency and venue, submission method
 and confirmation number, a manual deadline override (which wins over
 extension and statutory dates), assignee, reference URL, commercial use,
 records received, tags, FOIA fee category and expedited flag, and the
-governing law.
+governing law. Once a request is filed it also has:
+
+- **Correct Filed Date…** for a filing date entered wrong. The statutory
+  due date is worked out again; the status stays as it is.
+- **Set Received Date…** for when the agency got the request later than
+  you sent it (a letter in the mail). Under laws that count from receipt,
+  the deadline runs from this date. **Clear Received Date** goes back to
+  the filed date.
+- **Stop Clock…** and **Restart Clock…** for when the deadline is
+  suspended, for example while the custodian waits for you to clarify
+  (under OPRA, as in *Moore v. Old Bridge*). No deadline runs or reminds
+  while it's stopped; when it restarts, the business days it was stopped
+  move the due date out by as much.
+- **Record Reply…** for an interim reply that isn't the answer: an
+  acknowledgement, fee notice, clarification request or extension notice.
+  It sets the last reply date, and an acknowledgement marks the request
+  acknowledged.
 
 When incoming mail or a scanned letter asks whether you are "still
 interested", demands you narrow the request, or threatens to close it,
@@ -502,9 +518,13 @@ Intelligence. Review everything they write before sending.
 ## AI assistants
 
 Assistants that support MCP (Claude Desktop, Claude Code, Codex and
-others) can read your requests and, if you allow it, record responses,
-fees, notes and status changes. It's off until you turn it on in
-Settings → Assistants, and read-only until you choose otherwise. Every
-call shows in **Window → Assistant Activity**, where any change can be
-undone. Assistants never send email, pay fees or delete anything. See
-[ASSISTANTS.md](ASSISTANTS.md).
+others) can read your requests and, if you allow it, do what you can do
+in the app: record responses and replies, fees, notes, appeals and status
+changes, attach, rename, move and remove documents (up to 200 MB each),
+correct dates, stop the clock, and keep agencies, templates and settings.
+It's off until you turn it on in Settings → Assistants, and read-only
+until you choose otherwise. Every call shows in **Window → Assistant
+Activity**, where any change can be undone, even after later changes.
+Assistants never send email, pay fees, delete requests or workspaces, or
+touch backups and security settings. See [ASSISTANTS.md](ASSISTANTS.md)
+and the full list in [MCP-PARITY.md](MCP-PARITY.md).

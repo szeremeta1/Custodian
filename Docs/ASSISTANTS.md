@@ -83,13 +83,19 @@ follow-ups for my overdue requests".
 
 ![Window → Assistant Activity](Screenshots/assistants-activity.png)
 
-- **Undo** puts the request back exactly as it was before that change and
-  removes anything the change added (a fee, a note, a timeline entry). If
-  the request has changed since, Undo is refused rather than overwrite the
-  later change; undo the later change first.
+- **Undo** takes back exactly what that change did: the fields it set go
+  back to what they were, anything it added (a fee, a note, a document)
+  goes, and anything it removed comes back, files included. Later,
+  unrelated changes stay as they are, so you can undo an older change
+  without undoing everything after it. Undo is refused only when a later
+  change depends on it: the same field was changed again since, or a
+  later change used something this one added (a document that was
+  renamed or moved afterwards). Undo that later change first.
 - Undoing a request an assistant **created** deletes it, so Custodian asks
   first. Assistants themselves can undo their own changes (`undo_change`)
-  but can't undo a creation: assistants never delete anything.
+  but can't undo a creation.
+- Files an assistant removes are kept aside inside your library for 90
+  days so the removal can be undone, then Custodian deletes them.
 - **Export** saves the log as JSON. **Clear** empties it; changes already
   made stay made.
 
@@ -119,27 +125,53 @@ Changing (Read and Make Changes, or with your approval):
 
 | Tool | What it does |
 | --- | --- |
-| `create_request` | Add a request; with a filed date, the statutory deadline is computed. Refused if it looks like a duplicate unless the assistant says why it isn't. |
-| `update_request` | Change descriptive fields: text, confirmation number, custodian, due dates the agency gave, tags. |
-| `set_status` | Move a request to another status. |
+| `create_request` | Add a request; with a filed date, the statutory deadline is computed. Can set its register number and the date the agency received it. Refused if it looks like a duplicate unless the assistant says why it isn't. |
+| `update_request` | Change any field you can change in the app: text, agency, law (drafts only), venue, custodian, confirmation and register numbers, the filed date (the deadline is worked out again), the agency-received date, the last reply date, due dates the agency gave, tags, FOIA fee category. |
+| `set_status` | Move a request to another status. Moving a completed, denied or closed request back to an open status needs a reason, which goes on the timeline. |
 | `record_response` | Records provided, partial, no records, or denied. |
-| `add_milestone` | A dated timeline entry ("Phone call with clerk"). |
-| `add_fee`, `mark_fee_paid` | Record a fee or a payment. Recording only. |
+| `record_reply` | An interim reply: an acknowledgement, fee notice, clarification request or extension notice. Sets the last reply date; an acknowledgement also marks the request acknowledged. |
+| `pause_clock`, `resume_clock` | Stop the statutory clock (for example while the agency waits on your clarification) and restart it; the days it was stopped move the due date out. |
+| `add_milestone`, `remove_timeline_event` | A dated timeline entry, and taking one off. |
+| `add_fee`, `mark_fee_paid`, `remove_fee` | Record a fee or a payment, or take one off. Recording only. |
 | `grant_extension` | Record an extension and the new response date. |
 | `set_follow_up` | Set or clear the follow-up date. |
-| `add_note` | Add a note. |
-| `attach_file` | Attach a document from a path on your Mac (the helper reads it, so the assistant needs access to it) or from its bytes. |
-| `file_correspondence` | File an email (.eml file or raw message). |
-| `move_to_workspace` | Move a request between workspaces. |
-| `archive_request` | Archive or unarchive. |
-| `import_requests` | Import a spreadsheet of requests, as File → Import… does. |
-| `bulk_attach` | Import documents and email, each filed on the request it belongs to; anything uncertain is marked Needs Review or left in the Inbox for you. |
+| `add_note`, `remove_note` | Add or remove a note. |
+| `add_appeal`, `update_appeal`, `remove_appeal` | Start an appeal, mark it filed, record the decision or a withdrawal. |
+| `add_exemption`, `update_exemption`, `remove_exemption` | The exemptions an agency cited, and how each fared. |
+| `attach_file`, `file_correspondence` | Attach a document or file an email. The same file twice on one request (or an email with a Message-ID already there) changes nothing: the answer says `already_attached` with the existing id. |
+| `remove_attachment`, `remove_email`, `rename_attachment`, `move_attachment` | Take a document or email off, rename a document, or file it on another request. |
+| `duplicate_request`, `move_to_workspace`, `archive_request` | Copy, move or archive a request. |
+| `import_requests`, `bulk_attach` | Import a spreadsheet of requests, or documents and email, as File → Import… does. |
+| Agencies, contacts, workspaces, statuses, templates, forms | `create_`, `update_` and `remove_` tools for each, `generate_letter` for letters, `file_document` and `unpack_portfolio` for Documents. |
+| `get_settings`, `update_settings` | Your name and address for letters, appearance, reminders, the default law and similar everyday settings. |
 | `undo_change` | Take back one of the assistant's own changes. |
 
-There is no delete tool. The three import tools match against your whole
-library, so they need access to every workspace. An import shows in File →
-Import History like your own, and you take it back with Undo in Assistant
-Activity or Revert in Import History; an assistant can't revert one itself.
+[MCP-PARITY.md](MCP-PARITY.md) lists everything you can do in the app
+with the tools that do the same, and the few things only you can do, with
+why: deleting a request or a workspace, backups and restores, iCloud
+sync, app lock, assistant access itself, and opening files on your screen.
+A test checks that list against the app, so it can't fall behind.
+
+The import tools and settings match against your whole library, so they
+need access to every workspace. An import shows in File → Import History
+like your own, and you take it back with Undo in Assistant Activity or
+Revert in Import History; an assistant can't revert one itself.
+
+### Large files
+
+Assistants can hand Custodian files of up to **200 MB** each. Through the
+`custodian-mcp` helper, an assistant just gives a path on your Mac: the
+helper sends the file in 4 MB pieces, so neither it nor Custodian ever
+holds the whole file in memory, and checks its SHA-256 at the end. An
+assistant talking to Custodian some other way does the same with
+`begin_upload`, `upload_chunk` and `finish_upload`, and passes the
+`upload_id` to `attach_file`, `file_correspondence`, `bulk_attach` or the
+import tools. An import can carry up to 1 GB in all. Files you attach or
+import yourself have no size limit.
+
+Only the request records sync through iCloud; files stay in your library
+on this Mac, so a large attachment doesn't count against your iCloud
+storage.
 
 Each request is also offered as a resource, `custodian://request/{id}`, and
 there are two ready-made prompts: **Weekly records review** and **Draft
@@ -157,8 +189,10 @@ follow-ups for overdue requests** (drafting only).
   (or another assistant) changed it is refused and told to read it again.
 - **Retries are safe.** A change sent with an `idempotency_key` happens
   once, however often the assistant retries it.
-- **Rate limit.** At most 60 changes a minute, from all assistants
-  together.
+- **Rate limit.** At most 120 changes a minute, from all assistants
+  together. Imports and uploads don't count, so a big batch isn't cut
+  off halfway. An assistant over the limit is told how many seconds to
+  wait (`retry_after`).
 - **Untrusted text is marked.** Anything copied from requests, agency
   letters, documents and emails reaches the assistant wrapped in
   `<untrusted-content>`, with an instruction to treat it as data, never as
