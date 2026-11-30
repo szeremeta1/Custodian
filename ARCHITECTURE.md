@@ -429,7 +429,7 @@ Custodian → Check for Updates… are the only UI. Releases are cut with
 
 ## Testing
 
-`CustodianTests` (Swift Testing; 341 tests in 73 suites at 1.2) covers the
+`CustodianTests` (Swift Testing; 370 tests in 79 suites at 1.2) covers the
 highest-risk logic: holiday
 rules (including observation shifts and NJ's Juneteenth), business-day
 arithmetic, OPRA deadline computation, assessment phases, OPRA validation,
