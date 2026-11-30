@@ -62,6 +62,18 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
   [Docs/Jurisdictions](Docs/Jurisdictions), with anything not confirmed
   from a primary source marked unverified. No schema change.
 
+- **Twelve Midwest state laws.** Illinois, Indiana, Iowa, Kansas,
+  Michigan, Minnesota, Missouri, Nebraska, North Dakota, Ohio, South
+  Dakota and Wisconsin, each with its own response clock, state holiday
+  calendar (Truman Day, Arbor Day, Native Americans' Day, Good Friday,
+  election days, Michigan's and Wisconsin's Christmas and New Year's Eves),
+  extension tracks, appeal venues and filing windows, exemption catalog,
+  practice notes and draft checks. Minnesota is listed twice: public data
+  (no fixed deadline) and data about you (10 business days). Iowa, North
+  Dakota, Ohio and Wisconsin have no fixed deadline. Sourced research for
+  each state is in [Docs/Jurisdictions](Docs/Jurisdictions), with anything
+  not confirmed from a primary source marked unverified. No schema change.
+
 - **FOIA tolling.** When a federal agency stops the clock to ask you for
   information (once per request) or to settle fees, **Record Tolling…**
   on the request (and in the Request menu) records when the clock stopped
