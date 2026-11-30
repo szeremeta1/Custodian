@@ -311,9 +311,9 @@ struct AssistantCorrectionTests {
         #expect(taken.errorCode == "reference_number_taken")
         #expect(await fixture.call("create_request", ["title": "Budget", "agency": "Borough of Sampleton", "reference_number": "R-7"]).isError)
         let given = await fixture.call("create_request", ["title": "Budget", "agency": "Borough of Sampleton", "reference_number": "R-20"])
-        #expect(given["reference_number"]?.stringValue == "R-20")
+        #expect(given["request"]?["reference_number"]?.stringValue == "R-20")
         let next = await fixture.call("create_request", ["title": "Snow plan", "agency": "Borough of Sampleton"])
-        #expect(next["reference_number"]?.stringValue == "R-21")
+        #expect(next["request"]?["reference_number"]?.stringValue == "R-21")
     }
 
     @Test("Reopening a resolved request needs a reason, which goes on the timeline")
