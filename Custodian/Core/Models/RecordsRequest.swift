@@ -54,6 +54,10 @@ final class RecordsRequest {
     /// evidence of a deemed denial.
     var extensionNoticeOn: Date?
 
+    /// When the agency received the request, if later than it was sent
+    /// (V7). The statutory clock runs from this day when it's set.
+    var agencyReceivedAt: Date?
+
     // MARK: Milestones
     var acknowledgedAt: Date?
     var completedAt: Date?
@@ -151,6 +155,10 @@ final class RecordsRequest {
     @Relationship(deleteRule: .cascade, inverse: \ExemptionClaim.request)
     var exemptions: [ExemptionClaim]?
 
+    /// Times the statutory clock was stopped (V7).
+    @Relationship(deleteRule: .cascade, inverse: \ClockPause.request)
+    var clockPauses: [ClockPause]?
+
     init(title: String = "", workspace: Workspace? = nil, agency: Agency? = nil) {
         self.title = title
         self.workspace = workspace
@@ -205,6 +213,18 @@ extension RecordsRequest {
     var noteList: [Note] { notes ?? [] }
     var appealList: [Appeal] { appeals ?? [] }
     var exemptionList: [ExemptionClaim] { exemptions ?? [] }
+    var clockPauseList: [ClockPause] { clockPauses ?? [] }
+
+    /// The pause in force, while the statutory clock is stopped.
+    var openClockPause: ClockPause? {
+        clockPauseList.first(where: \.isOpen)
+    }
+
+    /// The day the statutory clock starts: when the agency received the
+    /// request if that's recorded, otherwise when it was sent.
+    var clockStartDate: Date? {
+        agencyReceivedAt ?? submittedAt
+    }
 
     /// OPRA 2024 notice compliance: the custodian's extension notice had to
     /// arrive within the original statutory window. Late (or undated) notice

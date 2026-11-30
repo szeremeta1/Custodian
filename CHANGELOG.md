@@ -3,10 +3,41 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
-## Unreleased
+## 1.3.1 (build 9) — Unreleased
+
+Assistants can do what you can do.
+
+**This release changes stored data. Back up first (Settings → Storage &
+Sync → Back Up Now…).** The upgrade is automatic and only adds fields
+(the agency-received date and clock stops).
 
 ### Added
 
+- **Assistants match the app.** Every button, menu item and setting now
+  has an assistant tool that does the same, or a stated reason it's yours
+  alone (deleting requests or workspaces, backups, iCloud, app lock,
+  assistant access). The list is in Docs/MCP-PARITY.md, and a test fails
+  if the app gains an action without one.
+- **Large files from assistants.** Up to 200 MB a file, sent in pieces and
+  checked by SHA-256, so neither the helper nor the app holds the whole
+  file in memory. Imports can carry 1 GB in all. Your own imports stay
+  unlimited.
+- **Remove, rename and move** documents, emails, notes, fees, timeline
+  entries, appeals and exemptions, with Undo bringing removed files back.
+- **No duplicate files.** The same file attached twice to a request, or an
+  email whose Message-ID is already filed, is recognised and nothing is
+  added. Documents now carry their SHA-256.
+- **Interim replies.** Record Reply… (and `record_reply`) logs an
+  acknowledgement, fee notice, clarification request or extension notice
+  and sets the last reply date.
+- **Stopping the clock.** Stop Clock… and Restart Clock… suspend the
+  statutory deadline (OPRA, *Moore v. Old Bridge*); the days it was
+  stopped move the due date out.
+- **Date corrections.** Correct Filed Date… works the deadline out again;
+  a separate agency-received date starts the clock when the agency got
+  the request later than you sent it.
+- Assistants can set the register number, start and update appeals, and
+  reopen a resolved request with a reason that goes on the timeline.
 - **Eleven Northeast laws.** Connecticut, Delaware, the District of
   Columbia, Maine, Maryland, Massachusetts, New Hampshire, New York,
   Pennsylvania, Rhode Island and Vermont, each with its own response clock,
@@ -38,7 +69,6 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   run again from that day, on the federal holiday calendar
   (5 U.S.C. § 552(a)(6)(A)(ii)), and the timeline notes how many days were
   tolled. No schema change.
-
 - **Acrobat PDF portfolios open everywhere.** A portfolio (the PDF that
   only says "open this PDF portfolio in Acrobat X") is unpacked when you
   attach or import it: it becomes one ordinary PDF of the documents
@@ -48,6 +78,14 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   Finder). Imports match on the text of the documents inside, not the
   cover. Documents offers to unpack portfolios already in the library.
   No schema change.
+
+### Changed
+
+- **Undo is precise.** Undoing an assistant's change takes back only what
+  it did, so it works after later, unrelated changes. It's refused only
+  when a later change depends on it.
+- The assistant rate limit is 120 changes a minute; imports and uploads
+  don't count, and a refusal says how long to wait.
 
 ## 1.3 (build 8) — 2026-11-30
 

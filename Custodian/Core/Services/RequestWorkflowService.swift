@@ -57,12 +57,12 @@ nonisolated enum ResponseOutcome: String, CaseIterable, Identifiable, Sendable {
 
 @MainActor
 final class RequestWorkflowService {
-    private let deadlineEngine: DeadlineEngine
-    private let statusCatalog: StatusCatalog
-    private let notifications: NotificationService
-    private let settings: AppSettings
-    private let attachmentStore: AttachmentStore
-    private let ocr: OCRCoordinator
+    let deadlineEngine: DeadlineEngine
+    let statusCatalog: StatusCatalog
+    let notifications: NotificationService
+    let settings: AppSettings
+    let attachmentStore: AttachmentStore
+    let ocr: OCRCoordinator
     /// Unpacks Acrobat PDF portfolios as they're attached.
     let portfolios: PortfolioUnpacker
     /// The in-flight notification rebuild; superseded (cancelled) by each
@@ -662,7 +662,7 @@ final class RequestWorkflowService {
                 attachment.request = request
                 context.insert(attachment)
                 appendEvent(.attachmentAdded, to: request, detail: stored.fileName)
-                await unpackPortfolio(attachment, on: request, context: context)
+                await unpackPortfolioAfterAttaching(attachment, on: request, context: context)
             } catch {
                 appendEvent(.custom, to: request, title: "Attachment Failed",
                             detail: "\(url.lastPathComponent): \(error.localizedDescription)")
@@ -845,10 +845,11 @@ final class RequestWorkflowService {
         do {
             let stored = try await attachmentStore.store(data: data, fileName: fileName, contentType: type)
             let attachment = makeAttachment(from: stored)
+            attachment.sha256 = FileHasher.sha256(of: data)
             attachment.request = request
             context.insert(attachment)
             appendEvent(.attachmentAdded, to: request, detail: stored.fileName)
-            await unpackPortfolio(attachment, on: request, context: context)
+            await unpackPortfolioAfterAttaching(attachment, on: request, context: context)
         } catch {
             appendEvent(.custom, to: request, title: "Attachment Failed",
                         detail: "\(fileName): \(error.localizedDescription)")
@@ -861,7 +862,7 @@ final class RequestWorkflowService {
     /// the documents inside (the portfolio is kept beside it), and files
     /// inside that aren't documents join the request. Then text
     /// recognition is queued for all of it.
-    private func unpackPortfolio(_ attachment: Attachment, on request: RecordsRequest, context: ModelContext) async {
+    func unpackPortfolioAfterAttaching(_ attachment: Attachment, on request: RecordsRequest, context: ModelContext) async {
         let outcome = await portfolios.unpackIfPortfolio(attachment, context: context)
         switch outcome {
         case .unpacked(let documents, let others):
@@ -924,7 +925,7 @@ final class RequestWorkflowService {
     }
 
     /// Closes sandbox access to linked files that are going away.
-    private func releaseLinkedFiles(of attachments: [Attachment]) {
+    func releaseLinkedFiles(of attachments: [Attachment]) {
         for bookmark in attachments.compactMap(\.bookmarkData) {
             attachmentStore.releaseReferencedFile(bookmarkData: bookmark)
         }
@@ -932,12 +933,13 @@ final class RequestWorkflowService {
 
     // MARK: Restoring a snapshot (undoing an assistant's change)
 
-    /// Puts a request back exactly as `snapshot` recorded it: every field,
-    /// its workspace, agency and tags, and without the timeline entries,
-    /// notes, fees, files and correspondence that appeared by `after`.
-    /// The caller checks first that the request still matches `after`.
-    /// Files go with their rows, so, as for any deletion of files, the
-    /// undo history ends here.
+    /// Takes back one change to a request: the fields it changed go back
+    /// to their values in `snapshot`, and the timeline entries, notes,
+    /// fees, files and correspondence that appeared by `after` go. Fields
+    /// the change didn't touch keep whatever they hold now, so later,
+    /// unrelated edits survive. The caller checks first that each changed
+    /// field still holds its `after` value. Files go with their rows, so,
+    /// as for any deletion of files, the undo history ends here.
     func restore(
         _ request: RecordsRequest,
         to snapshot: RequestSnapshot,
@@ -948,21 +950,28 @@ final class RequestWorkflowService {
         func isAdded(_ kind: String, _ model: some PersistentModel) -> Bool {
             added[kind]?.contains(model.persistentModelID) == true
         }
+        let changed = snapshot.fieldsDiffering(from: after)
 
         let undoManager = context.undoManager
         context.undoManager = nil
-        for field in RequestSnapshot.stringFields {
+        for field in RequestSnapshot.stringFields where changed.contains(field.name) {
             request[keyPath: field.keyPath] = snapshot.strings[field.name] ?? ""
         }
-        for field in RequestSnapshot.dateFields {
+        for field in RequestSnapshot.dateFields where changed.contains(field.name) {
             request[keyPath: field.keyPath] = snapshot.dates[field.name]
         }
-        for field in RequestSnapshot.boolFields {
+        for field in RequestSnapshot.boolFields where changed.contains(field.name) {
             request[keyPath: field.keyPath] = snapshot.bools[field.name] ?? false
         }
-        request.workspace = snapshot.workspace.flatMap { existing(Workspace.self, $0, in: context) }
-        request.agency = snapshot.agency.flatMap { existing(Agency.self, $0, in: context) }
-        request.tags = snapshot.tags.compactMap { existing(Tag.self, $0, in: context) }
+        if changed.contains("workspace") {
+            request.workspace = snapshot.workspace.flatMap { existing(Workspace.self, $0, in: context) }
+        }
+        if changed.contains("agency") {
+            request.agency = snapshot.agency.flatMap { existing(Agency.self, $0, in: context) }
+        }
+        if changed.contains("tags") {
+            request.tags = snapshot.tags.compactMap { existing(Tag.self, $0, in: context) }
+        }
         request.updatedAt = .now
 
         var paths: [String] = []
@@ -981,6 +990,7 @@ final class RequestWorkflowService {
         request.feeList.filter { isAdded("fees", $0) }.forEach(context.delete)
         request.appealList.filter { isAdded("appeals", $0) }.forEach(context.delete)
         request.exemptionList.filter { isAdded("exemptions", $0) }.forEach(context.delete)
+        request.clockPauseList.filter { isAdded("clock_pauses", $0) }.forEach(context.delete)
         try? context.save()
         context.undoManager = undoManager
         undoManager?.removeAllActions()
@@ -990,7 +1000,7 @@ final class RequestWorkflowService {
     }
 
     /// The live record with this identity, or nil once it's gone.
-    private func existing<Model: PersistentModel>(
+    func existing<Model: PersistentModel>(
         _ type: Model.Type,
         _ identifier: PersistentIdentifier,
         in context: ModelContext
@@ -1025,7 +1035,7 @@ final class RequestWorkflowService {
         let requests = ((try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []).unarchived
         let leadDays = settings.notifyDueSoon ? settings.dueSoonLeadDays : 0
         var reminders: [DeadlineReminder] = requests.compactMap { request in
-            guard statusCatalog.deadlineApplies(to: request.statusKey),
+            guard deadlineEngine.deadlineRuns(for: request, statusCatalog: statusCatalog),
                   let due = request.effectiveDueDate else { return nil }
             return DeadlineReminder(
                 uid: request.uid,
@@ -1069,7 +1079,7 @@ final class RequestWorkflowService {
         return attachment
     }
 
-    private func appendEvent(
+    func appendEvent(
         _ kind: TimelineEventKind,
         to request: RecordsRequest,
         title: String = "",
@@ -1092,7 +1102,7 @@ final class RequestWorkflowService {
     /// when the record had been changed in an earlier undoable step.
     /// Pausing undo registration isn't enough to avoid that; with the undo
     /// manager detached, SwiftData takes no undo snapshots at all.
-    private func deleteEndingUndoHistory(_ model: some PersistentModel, context: ModelContext) {
+    func deleteEndingUndoHistory(_ model: some PersistentModel, context: ModelContext) {
         let undoManager = context.undoManager
         context.undoManager = nil
         context.delete(model)
@@ -1102,7 +1112,7 @@ final class RequestWorkflowService {
     }
 
     /// Saves, naming the step on the Edit menu ("Undo Change Status").
-    private func save(_ context: ModelContext, undoName: String? = nil) {
+    func save(_ context: ModelContext, undoName: String? = nil) {
         try? context.saveForUndo()
         // Naming is only valid inside an open undo group; outside one (no
         // window, or a step that registered nothing) the menu stays "Undo".

@@ -9,10 +9,11 @@
 //  - the request's **version**, a digest an assistant passes back as
 //    `expected_version`, so a change made against stale data is refused;
 //  - the **diff** of a change (before → after), shown in the Activity log;
-//  - **undo**: restoring the before-snapshot puts back every field and
-//    removes the rows (timeline entries, fees, notes, files) the change
-//    added — but only while the request still matches the after-snapshot,
-//    so undo never overwrites an edit made since.
+//  - **undo**: the fields a change set go back to their before values and
+//    the rows it added (timeline entries, fees, notes, files) go — but
+//    only while each of those fields still holds what the change left, so
+//    undo never overwrites an edit made since, while unrelated later
+//    edits don't stand in its way.
 //
 
 import Foundation
@@ -61,6 +62,7 @@ struct RequestSnapshot: Codable, Equatable {
         ("completed_date", \.completedAt), ("last_reply_date", \.lastReplyAt),
         ("agency_stated_due_date", \.agencyStatedDueAt), ("follow_up_date", \.followUpOverrideAt),
         ("register_synced_at", \.registerSyncedAt), ("archived_date", \.archivedAt),
+        ("agency_received_date", \.agencyReceivedAt),
     ]
 
     static let boolFields: [(name: String, keyPath: ReferenceWritableKeyPath<RecordsRequest, Bool>)] = [
@@ -88,6 +90,7 @@ struct RequestSnapshot: Codable, Equatable {
             "emails": Self.sortedIDs(request.emailList.map(\.persistentModelID)),
             "appeals": Self.sortedIDs(request.appealList.map(\.persistentModelID)),
             "exemptions": Self.sortedIDs(request.exemptionList.map(\.persistentModelID)),
+            "clock_pauses": Self.sortedIDs(request.clockPauseList.map(\.persistentModelID)),
         ]
         updatedAt = request.updatedAt
         workspaceName = request.workspace?.displayName
@@ -166,6 +169,36 @@ struct RequestSnapshot: Codable, Equatable {
             }
         }
         return changes
+    }
+
+    /// The assistant id prefix of each kind of child row.
+    static let childPrefixes: [String: String] = [
+        "events": "event", "notes": "note", "fees": "fee", "attachments": "attachment",
+        "emails": "email", "appeals": "appeal", "exemptions": "exemption", "clock_pauses": "pause",
+    ]
+
+    /// Assistant ids of the child rows present in `after` but not in
+    /// `self`: what a change between the two added.
+    func childIDsAdded(in after: RequestSnapshot) -> Set<String> {
+        var ids: Set<String> = []
+        for (kind, added) in childrenAdded(in: after) {
+            let prefix = Self.childPrefixes[kind] ?? kind
+            ids.formUnion(added.map { AssistantModelID.id(prefix: prefix, for: $0) })
+        }
+        return ids
+    }
+
+    /// Names of the scalar and relationship fields that differ from
+    /// `other` ("status", "agency", "tags", …).
+    func fieldsDiffering(from other: RequestSnapshot) -> Set<String> {
+        var names: Set<String> = []
+        for field in Self.stringFields where strings[field.name] != other.strings[field.name] { names.insert(field.name) }
+        for field in Self.dateFields where dates[field.name] != other.dates[field.name] { names.insert(field.name) }
+        for field in Self.boolFields where bools[field.name] != other.bools[field.name] { names.insert(field.name) }
+        if workspace != other.workspace { names.insert("workspace") }
+        if agency != other.agency { names.insert("agency") }
+        if tags != other.tags { names.insert("tags") }
+        return names
     }
 
     /// Child rows present in `after` but not in `self`, by kind.

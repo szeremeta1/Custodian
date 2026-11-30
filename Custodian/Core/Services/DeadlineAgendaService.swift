@@ -106,7 +106,7 @@ final class DeadlineAgendaService {
     /// the list filter of the same name.
     func isDueThisWeek(_ request: RecordsRequest, asOf now: Date = .now) -> Bool {
         guard !request.isArchived,
-              statusCatalog.deadlineApplies(to: request.statusKey), let due = request.effectiveDueDate else {
+              deadlineEngine.deadlineRuns(for: request, statusCatalog: statusCatalog), let due = request.effectiveDueDate else {
             return false
         }
         return isDueThisWeek(dueDate: due, assessment: assessment(for: request, asOf: now), asOf: now)
@@ -127,7 +127,7 @@ final class DeadlineAgendaService {
         var responses: [AgendaEntry] = []
         var appeals: [AgendaEntry] = []
         for request in requests.unarchived {
-            if statusCatalog.deadlineApplies(to: request.statusKey), let due = request.effectiveDueDate {
+            if deadlineEngine.deadlineRuns(for: request, statusCatalog: statusCatalog), let due = request.effectiveDueDate {
                 responses.append(AgendaEntry(
                     request: request,
                     kind: .response,

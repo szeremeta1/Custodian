@@ -13,8 +13,9 @@
 //  all the checking. The helper only:
 //
 //  - opens Custodian in the background if it isn't running;
-//  - turns a file path in attach_file / file_correspondence into the
-//    file's contents, because the sandboxed app can't open a path the
+//  - uploads a file named by its path (attach_file, file_correspondence,
+//    bulk_attach, the imports) to the app in chunks and passes its
+//    upload_id instead, because the sandboxed app can't open a path the
 //    user never chose (the helper runs with the assistant's own access);
 //  - answers on its own, explaining why, when Custodian can't be reached
 //    or assistant access is off, so the assistant can tell the user.
