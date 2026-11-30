@@ -135,7 +135,9 @@ enum TestWorkbook {
             + "<sheets><sheet name=\"Requests\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"
         let rels = "<?xml version=\"1.0\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>"
         let styles = "<?xml version=\"1.0\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>"
+        let types = "<?xml version=\"1.0\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"/>"
         return TestZip.make([
+            ("[Content_Types].xml", Data(types.utf8)),
             ("xl/workbook.xml", Data(workbook.utf8)),
             ("xl/_rels/workbook.xml.rels", Data(rels.utf8)),
             ("xl/sharedStrings.xml", Data(shared.utf8)),
