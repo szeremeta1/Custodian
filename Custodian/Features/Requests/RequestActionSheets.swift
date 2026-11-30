@@ -107,9 +107,10 @@ struct ExtensionSheet: View {
                     .foregroundStyle(.secondary)
 
                 DatePicker("Custodian's notice received", selection: $noticeOn, displayedComponents: .date)
+                    .onChange(of: noticeOn) { applyTierDate() }
                 if noticeIsLate {
                     Label(
-                        "Notice arrived after the original deadline — record it anyway; a late notice is a deemed denial under P.L. 2024, c. 16.",
+                        lateNoticeWarning(for: tier),
                         systemImage: "exclamationmark.triangle"
                     )
                     .font(.caption)
@@ -134,14 +135,21 @@ struct ExtensionSheet: View {
         }
     }
 
-    /// A statutory tier fixes the date: its full window from submission.
+    /// A statutory tier fixes the date: its window counted from its anchor
+    /// (submission, the notice, or the original deadline).
     private func applyTierDate() {
         guard let tier = selectedTier, let submitted = request.submittedAt else { return }
         if let due = environment.deadlineEngine.extensionDueDate(
-            forSubmissionOn: submitted, tier: tier, lawID: request.lawID
+            forSubmissionOn: submitted, tier: tier, lawID: request.lawID, noticeOn: noticeOn
         ) {
             newDate = due
         }
+    }
+
+    private func lateNoticeWarning(for tier: ExtensionTier) -> String {
+        ["Notice arrived after the original deadline. Record it anyway.", tier.lateNoticeConsequence]
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 }
 

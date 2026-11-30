@@ -89,6 +89,8 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
     /// replaced ad-hoc extensions with statutory tracks. Each requires the
     /// custodian to notify the requester within the ORIGINAL seven
     /// business days — a late or missing notice is a deemed denial.
+    static let lateNoticeConsequence = "A late or missing notice is a deemed denial under P.L. 2024, c. 16."
+
     var extensionTiers: [ExtensionTier] {
         [
             ExtensionTier(
@@ -96,21 +98,24 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
                 name: "Records require redaction",
                 totalBusinessDays: 14,
                 citation: "N.J.S.A. 47:1A-5(i), as amended by P.L. 2024, c. 16",
-                note: "Applies when responsive records need conversion to another medium or redaction. Notice must arrive within the original seven business days."
+                note: "Applies when responsive records need conversion to another medium or redaction. Notice must arrive within the original seven business days.",
+                lateNoticeConsequence: Self.lateNoticeConsequence
             ),
             ExtensionTier(
                 id: "nj-storage",
                 name: "Records in storage or archived",
                 totalBusinessDays: 21,
                 citation: "N.J.S.A. 47:1A-5(i), as amended by P.L. 2024, c. 16",
-                note: "Applies when responsive records are in storage or archived. Notice must arrive within the original seven business days."
+                note: "Applies when responsive records are in storage or archived. Notice must arrive within the original seven business days.",
+                lateNoticeConsequence: Self.lateNoticeConsequence
             ),
             ExtensionTier(
                 id: "nj-commercial",
                 name: "Commercial-purpose request",
                 totalBusinessDays: 14,
                 citation: "N.J.S.A. 47:1A-5, as amended by P.L. 2024, c. 16",
-                note: "Commercial requests run on a fourteen-business-day track; expedited commercial handling may cost up to twice the duplication fee."
+                note: "Commercial requests run on a fourteen-business-day track; expedited commercial handling may cost up to twice the duplication fee.",
+                lateNoticeConsequence: Self.lateNoticeConsequence
             ),
         ]
     }
