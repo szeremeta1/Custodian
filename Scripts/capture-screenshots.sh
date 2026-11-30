@@ -13,7 +13,8 @@
 # Requirements: Xcode 27, a logged-in GUI session, and Screen Recording
 # permission for the terminal that runs this script.
 #
-# Usage: Scripts/capture-screenshots.sh [--skip-build]
+# Usage: Scripts/capture-screenshots.sh [--skip-build] [name-filter]
+#   With a filter, only shots whose name contains it are taken.
 
 set -euo pipefail
 
@@ -26,7 +27,11 @@ SIZE="1440x900"
 
 mkdir -p "$BUILD" "$OUT"
 
-if [[ "${1:-}" != "--skip-build" ]]; then
+SKIP_BUILD=""
+if [[ "${1:-}" == "--skip-build" ]]; then SKIP_BUILD=1; shift; fi
+FILTER="${1:-}"
+
+if [[ -z "$SKIP_BUILD" ]]; then
   xcodebuild -project "$ROOT/Custodian.xcodeproj" -scheme Custodian -configuration Debug \
     -destination 'platform=macOS' -derivedDataPath "$BUILD/dd" \
     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= \
@@ -41,6 +46,7 @@ fi
 shoot() {
   local name="$1" appearance="$2"
   shift 2
+  [[ -n "$FILTER" && "$name" != *"$FILTER"* ]] && return 0
   # The app quits itself (-demoQuitAfter), so nothing here stops a process.
   open -n -a "$APP_BUNDLE" --args -demoData -demoAppearance "$appearance" -demoWindowSize "$SIZE" \
     -demoQuitAfter 8 -ApplePersistenceIgnoreState YES "$@"
@@ -53,7 +59,7 @@ shoot() {
   pid="$(pgrep -n -f "Debug/Custodian.app/Contents/MacOS/Custodian -demoData" || true)"
   # The window can be replaced while SwiftUI settles; retry with a fresh id.
   for _ in 1 2 3; do
-    [[ -n "$pid" ]] && id="$("$WINDOW_ID" "$pid" ${TITLE:+"$TITLE"} 2>/dev/null || true)"
+    [[ -n "$pid" ]] && id="$("$WINDOW_ID" "$pid" ${TITLE:+"$TITLE"} ${FRONT:+--front} 2>/dev/null || true)"
     if [[ -n "$id" ]] && screencapture -o -x -l"$id" "$OUT/$name.png" 2>/dev/null; then
       captured=1
       break
@@ -77,9 +83,26 @@ for appearance in light dark; do
   shoot "request-detail$suffix" "$appearance" -demoScreen "workspace:Township Budget Review" \
     -demoRequest "Tax appeal settlement" -demoInspector on
   shoot "documents$suffix" "$appearance" -demoScreen documents
-  shoot "register$suffix" "$appearance" -demoScreen "workspace:Harbor Dredging" \
-    -demoRequest "permit review file" -demoInspector off
 done
+
+# The Setup Assistant and the Import sheet, captured as the frontmost
+# window (the sheet itself), in both appearances.
+for appearance in light dark; do
+  suffix=""
+  [[ "$appearance" == dark ]] && suffix="-dark"
+  for step in welcome aboutYou storage workspaces bringIn deadlines; do
+    FRONT=1 shoot "setup-${step:l}$suffix" "$appearance" -demoEmpty -demoSetup "$step"
+  done
+  FRONT=1 shoot "setup-done$suffix" "$appearance" -demoImported -demoSetup done
+  for stage in choose columns values review documents filed; do
+    FRONT=1 shoot "import-$stage$suffix" "$appearance" -demoImport "$stage"
+  done
+done
+
+# Import History, the review tray and sample data (light only).
+TITLE="Import History" shoot "import-history" light -demoImported -demoWindow import-history
+shoot "documents-needs-review" light -demoImported -demoScreen documents -demoDocumentsFilter needs-review
+shoot "sample-data" light -demoEmpty -demoSample -demoScreen all-requests -demoInspector off
 
 # Assistants: the Settings pane and the Activity window (light only),
 # captured by window title.

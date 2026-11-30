@@ -41,6 +41,9 @@ struct ImportSheet: View {
             } else if !initialURLs.isEmpty {
                 model.start(with: initialURLs, context: modelContext)
             }
+            #if DEBUG
+            await DemoLibrary.advanceImport(model, context: modelContext)
+            #endif
         }
     }
 
