@@ -384,12 +384,17 @@ workspace and period, **Export** saves CSV, CSV for Excel or PDF or
 prints, and **Edit Report** opens the builder:
 
 - **Kind:** a list of requests (one row each), a grouped summary (one
-  row per agency, law, status, outcome, month, county, tag, exemption
-  and more, with the figures you choose), or a chronology (every dated
+  row per value of any of 20 dimensions: agency, workspace, law,
+  jurisdiction, status, outcome, deadline result, overdue age, response
+  time, month, quarter or year filed, month resolved, how it was sent,
+  county, municipality, tag, appeal venue, appeal outcome or exemption,
+  with any of 43 figures you choose), or a chronology (every dated
   milestone, letter, fee and appeal step, oldest first, ready for a
   complaint or an appeal).
 - **Columns or figures**, in the order you drag them.
 - **Order:** sort by any column, and show only the top 5 to 100.
+- **Chart** (grouped reports): bars, columns, a line or a donut, of the
+  figure you pick.
 - **Which requests:** filed, open, resolved or drafts; a period by
   filed, resolved, due or created date (or custom dates); workspaces,
   laws, agencies, statuses, outcomes and tags; only overdue, missed
