@@ -2,7 +2,7 @@
 
 Custodian keeps everything jurisdiction-specific in **law providers**: one
 type per public-records law, conforming to `PublicRecordsLaw`
-(`Custodian/Core/LawEngine/PublicRecordsLaw.swift`). Two ship today:
+(`Custodian/Core/LawEngine/PublicRecordsLaw.swift`). These ship today:
 
 | Provider | `id` | Clock | Holiday calendar |
 | --- | --- | --- | --- |
@@ -32,6 +32,20 @@ type per public-records law, conforming to `PublicRecordsLaw`
 | `PennsylvaniaRTKL` | `us-pa-rtkl` | 5 business days | `RuleBasedHolidayProvider.pennsylvania` |
 | `RhodeIslandAPRA` | `us-ri-apra` | 10 business days | `RuleBasedHolidayProvider.rhodeIsland` |
 | `VermontPRA` | `us-vt-pra` | 3 business days | `RuleBasedHolidayProvider.vermont` |
+| `AlabamaOpenRecordsLaw` | `us-al-orl` | 10 calendar days to acknowledge | `AlabamaOpenRecordsLaw.holidays` |
+| `ArkansasFOIA` | `us-ar-foia` | 3 working days | `ArkansasFOIA.holidays` |
+| `FloridaPublicRecordsAct` | `us-fl-pra` | No fixed deadline ("promptly") | `FloridaPublicRecordsAct.holidays` |
+| `GeorgiaOpenRecordsAct` | `us-ga-ora` | 3 business days | `GeorgiaOpenRecordsAct.holidays` |
+| `KentuckyOpenRecordsAct` | `us-ky-ora` | 5 business days | `KentuckyOpenRecordsAct.holidays` |
+| `LouisianaPublicRecordsLaw` | `us-la-prl` | 3 business days (records in use) | `LouisianaPublicRecordsLaw.holidays` |
+| `MississippiPublicRecordsAct` | `us-ms-pra` | 7 working days | `MississippiPublicRecordsAct.holidays` |
+| `NorthCarolinaPRL` | `us-nc-prl` | No fixed deadline ("as promptly as possible") | `NorthCarolinaPRL.holidays` |
+| `OklahomaOpenRecordsAct` | `us-ok-ora` | No fixed deadline ("prompt, reasonable access") | `OklahomaOpenRecordsAct.holidays` |
+| `SouthCarolinaFOIA` | `us-sc-foia` | 10 business days | `SouthCarolinaFOIA.holidays` |
+| `TennesseePublicRecordsAct` | `us-tn-tpra` | 7 business days | `TennesseePublicRecordsAct.holidays` |
+| `TexasPublicInformationAct` | `us-tx-pia` | 10 business days (outer limit) | `TexasPublicInformationAct.holidays` |
+| `VirginiaFOIA` | `us-va-foia` | 5 working days | `VirginiaFOIA.holidays` |
+| `WestVirginiaFOIA` | `us-wv-foia` | 5 business days | `WestVirginiaFOIA.holidays` |
 | `IllinoisFOIA` | `us-il-foia` | 5 business days | `RuleBasedHolidayProvider.illinois` |
 | `IndianaAPRA` | `us-in-apra` | 7 calendar days | `RuleBasedHolidayProvider.indiana` |
 | `IowaOpenRecords` | `us-ia-open-records` | No fixed deadline | `RuleBasedHolidayProvider.iowa` |
