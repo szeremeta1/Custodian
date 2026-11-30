@@ -143,6 +143,36 @@ final class RequestWorkflowService {
         save(context, undoName: "Move to Workspace")
     }
 
+    // MARK: Archive
+
+    /// Archives requests: they leave every list but Archived and stop
+    /// counting in statistics and reminders. Visibility only; status,
+    /// deadlines and history stay as they are. One undoable step however
+    /// many requests are archived; requests already archived keep their
+    /// original date.
+    func archive(_ requests: [RecordsRequest], on date: Date = .now, context: ModelContext) {
+        let changing = requests.filter { !$0.isArchived }
+        guard !changing.isEmpty else { return }
+        for request in changing {
+            request.archivedAt = date
+            appendEvent(.custom, to: request, title: "Archived", occurredAt: date)
+        }
+        save(context, undoName: changing.count == 1 ? "Archive Request" : "Archive \(changing.count) Requests")
+        rescheduleNotifications(context: context)
+    }
+
+    /// Brings archived requests back exactly as they were archived.
+    func unarchive(_ requests: [RecordsRequest], context: ModelContext) {
+        let changing = requests.filter(\.isArchived)
+        guard !changing.isEmpty else { return }
+        for request in changing {
+            request.archivedAt = nil
+            appendEvent(.custom, to: request, title: "Unarchived")
+        }
+        save(context, undoName: changing.count == 1 ? "Unarchive Request" : "Unarchive \(changing.count) Requests")
+        rescheduleNotifications(context: context)
+    }
+
     // MARK: Status & lifecycle transitions
 
     /// Central status change. Logs a timeline event, stamps milestone dates,
