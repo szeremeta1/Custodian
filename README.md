@@ -319,9 +319,8 @@ download or feed is refused.
 2. Select the `Custodian` scheme and a "My Mac" destination.
 3. In Signing & Capabilities, choose your own team (the project names the
    maintainer's). The App Group is team-prefixed, so it follows your team.
-   The target still carries the iCloud capability from earlier releases,
-   though the app no longer uses it; without a team that owns
-   `iCloud.aszeremeta.CustodianApp`, remove the capability.
+   The app has no iCloud or push capability, so no provisioning profile is
+   needed.
 4. Run (⌘R). Development builds never update themselves.
 
 Without a development team, build and test from the command line with

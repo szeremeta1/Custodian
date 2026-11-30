@@ -23,7 +23,9 @@ Assistants can do what you can do.
 
 ### Removed
 
-- **iCloud sync** (Settings → Storage & Sync, and the Setup Assistant).
+- **iCloud sync** (Settings → Storage & Sync, and the Setup Assistant),
+  and with it the app's iCloud and push entitlements. Release builds that
+  carry either are refused.
 
 **This release changes stored data. Back up first (Settings → Storage &
 Sync → Back Up Now…).** The upgrade is automatic and only adds fields

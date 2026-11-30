@@ -36,13 +36,14 @@ Report security problems privately, as [SECURITY.md](SECURITY.md) says.
 ## Build and test
 
 **In Xcode.** Open `Custodian.xcodeproj`, choose the `Custodian` scheme and
-"My Mac", then Run (⌘R) or Test (⌘U). Signing uses the project's team (the
-target still carries an unused iCloud capability for the container
-`iCloud.aszeremeta.CustodianApp`); without access to that team, use the command line below or change the team locally (don't commit
+"My Mac", then Run (⌘R) or Test (⌘U). Signing uses the project's team (no
+provisioning profile: the app has no iCloud or push capability, and the
+App Group is team-prefixed); without access to that
+team, use the command line below or change the team locally (don't commit
 it). Development builds never update themselves.
 
 **From the command line, without a development team** (ad-hoc signing, no
-iCloud entitlement):
+entitlements):
 
 ```sh
 xcodebuild -project Custodian.xcodeproj -scheme Custodian \
