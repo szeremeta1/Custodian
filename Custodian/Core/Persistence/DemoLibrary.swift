@@ -704,7 +704,7 @@ private final class DemoLibraryBuilder {
         guard let submitted = request.submittedAt,
               let law = environment.lawRegistry.law(id: request.lawID),
               let tier = law.extensionTiers.first(where: { $0.id == tierID }),
-              let until = environment.deadlineEngine.extensionDueDate(forSubmissionOn: submitted, tier: tier, lawID: request.lawID)
+              let until = environment.deadlineEngine.extensionDueDate(forSubmissionOn: submitted, tier: tier, lawID: request.lawID, noticeOn: noticeOn)
         else { return }
         workflow.grantExtension(request, until: until, tier: tier, noticeOn: noticeOn, note: note, context: context)
         backdateLatestEvent(of: request, to: noticeOn)
