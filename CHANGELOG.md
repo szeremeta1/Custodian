@@ -133,6 +133,31 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
 - The assistant rate limit is 120 changes a minute; imports and uploads
   don't count, and a refusal says how long to wait.
 
+### Fixed
+
+- **New Jersey OPRA, checked against the law as amended by P.L. 2024,
+  c. 16.**
+  - Lincoln's Birthday is no longer a holiday on the OPRA calendar: State
+    offices stay open on February 12 (N.J.S.A. 36:1-1(d)). OPRA deadlines
+    worked out from now on that run over February 12 end a business day
+    sooner; due dates already stored don't move.
+  - Complaints to the Government Records Council have the same 45-day
+    filing deadline as court (N.J.S.A. 47:1A-6). New appeals get it;
+    appeals already started keep the deadline they were given.
+  - The 14-business-day "redaction" extension was really the Daniel's Law
+    review track, and is now named that. The storage track runs up to 21
+    business days from the custodian's notice, not from your request.
+    Extensions already granted keep their dates.
+  - The commercial-purpose and legal-proceeding certifications are marked
+    required on every request; fees in court are discretionary; the
+    personal-information exemption lists what the statute covers; and two
+    exemptions added in 2024 (indecent images, minors' identifying
+    information) are in the catalog.
+  - The correspondence check uses the statute's wording (job title or
+    accounts, subject matter, reasonable time period) and covers text
+    messages and social media. The footage check no longer fires on
+    body-worn camera requests, which a different statute covers.
+
 ## 1.3 (build 8) — 2026-11-30
 
 A Setup Assistant for new libraries, and importing from anywhere.

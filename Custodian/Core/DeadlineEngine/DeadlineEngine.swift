@@ -211,7 +211,7 @@ struct DeadlineEngine {
 
     /// The deadline to file an appeal, measured from the denial date under
     /// the venue's statutory window. Nil when the venue has no fixed window
-    /// (e.g. the GRC), whether given as nil or `.noFixedDeadline`.
+    /// (e.g. Rhode Island agency-head review), whether given as nil or `.noFixedDeadline`.
     /// Calendar-day windows are limitations periods —
     /// intermediate weekends and holidays count — but under the last-day
     /// rule (NJ R. 1:3-1; Fed. R. Civ. P. 6(a)(1)(C)) a final day landing

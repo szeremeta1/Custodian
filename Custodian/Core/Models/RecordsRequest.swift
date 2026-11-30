@@ -47,7 +47,7 @@ final class RecordsRequest {
     var overrideDueAt: Date?
     /// Statutory extension tier the custodian invoked (see
     /// `PublicRecordsLaw.extensionTiers`, e.g. OPRA 2024's 14-day
-    /// redaction track); empty for custom extensions.
+    /// Daniel's Law track); empty for custom extensions.
     var extensionTierID: String = ""
     /// When the custodian's extension notice arrived. OPRA 2024 requires
     /// notice within the original response window — a later date is

@@ -3,9 +3,12 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  New Jersey state legal holidays (N.J.S.A. 36:1-1 and related acts).
-//  These are the days state and municipal offices close, which is what
-//  matters for OPRA's business-day deadline arithmetic.
+//  New Jersey State holidays (N.J.S.A. 36:1-1), observed under N.J.A.C.
+//  4A:6-2.4(c): a Saturday holiday on the Friday before, a Sunday holiday
+//  the Monday after. These are the days State offices close, which is
+//  what OPRA's business-day arithmetic needs; counties and towns set their
+//  own calendars. Lincoln's Birthday is left out: 36:1-1(d) keeps State
+//  offices open on February 12. Sources: Docs/Jurisdictions/NJ.md.
 //
 
 import Foundation
@@ -42,9 +45,6 @@ nonisolated struct NewJerseyHolidayProvider: HolidayProvider {
         addFixed("New Year's Day", month: 1, day: 1)
         addFloating("Martin Luther King Jr. Day",
                     date: nthWeekday(3, weekday: 2, month: 1, year: year, calendar: calendar))
-        // N.J.S.A. 36:1-1 keeps Lincoln's Birthday as a distinct state
-        // holiday (unlike the federal calendar) — state offices close.
-        addFixed("Lincoln's Birthday", month: 2, day: 12)
         addFloating("Presidents Day",
                     date: nthWeekday(3, weekday: 2, month: 2, year: year, calendar: calendar))
 
@@ -57,7 +57,8 @@ nonisolated struct NewJerseyHolidayProvider: HolidayProvider {
                     date: lastWeekday(weekday: 2, month: 5, year: year, calendar: calendar))
 
         // New Jersey observes Juneteenth on the third Friday in June
-        // (P.L. 2020, c. 84) — unlike the federal June 19 observance.
+        // (P.L. 2020, c. 76, effective September 10, 2020) — unlike the
+        // federal June 19 observance.
         if year >= 2021 {
             addFloating("Juneteenth",
                         date: nthWeekday(3, weekday: 6, month: 6, year: year, calendar: calendar))
