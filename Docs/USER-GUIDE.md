@@ -170,15 +170,22 @@ The dashboard is the whole practice at a glance:
 ![All Requests](Screenshots/requests.png)
 
 **All Requests** lists every request; a workspace in the sidebar lists only
-its own. Each row shows the agency, the date, the status, a deadline badge
-(days left, due today, or days over), a follow-up badge when one is due,
-and a paperclip count.
+its own. Each row shows the agency, the date, the status, your reference
+number, a deadline badge (days left, due today, or days over), a
+follow-up badge when one is due, and a paperclip count.
+
+**Reference numbers.** Every request can carry your own number, such as
+"R-042", separate from the confirmation number the agency gives you. Set
+it in the New Request sheet, on the tracking card or in the inspector.
+Each number can be used once (case doesn't matter), search finds it, and
+Sort → Reference No. orders R-2 before R-10. Once your library uses
+numbers, a new request is offered the next one.
 
 Toolbar controls on the list:
 
 - **Workspace** — switch between all requests and one workspace.
 - **Sort** — Date Submitted, Due Date, Days Overdue, Agency, Status,
-  ascending or descending (remembered).
+  Reference No., ascending or descending (remembered).
 - **Filter** — All, Open, Due This Week, Overdue, Follow-Up Due, Drafts,
   Closed.
 - **Filter requests** field — matches titles and agencies.
@@ -354,16 +361,12 @@ fees" and "records received".
 
 ## Reports
 
-Four reports, each previewed in the app and exported as CSV or PDF:
-
-- **Request Summary** — every request with status, dates and outcomes (also
-  exports Excel-flavored CSV, JSON and Markdown),
-- **By Agency** — volume, open counts and response times per agency,
-- **Fee Ledger** — every fee entry,
-- **Monthly Activity** — requests per month over the trailing year.
-
-The **Scope** picker narrows a report to one workspace or to requests in no
-workspace.
+**Reports** turns the library into documents you can read, print and
+share: summaries of your requests, how each agency has responded, fees,
+and activity over time. Every report uses the same figures as the
+dashboard (archived requests left out), can be narrowed to a workspace,
+and exports for use elsewhere. This section is being redesigned; the
+screen itself is the guide to its current reports and formats.
 
 ## Workspaces
 
