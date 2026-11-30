@@ -108,7 +108,8 @@ enum SearchService {
                 hits.append(SearchHit(
                     kind: .request,
                     title: request.displayTitle,
-                    subtitle: [request.agency?.displayName, request.municipality]
+                    // Archived requests stay findable, and say so.
+                    subtitle: [request.isArchived ? "Archived" : nil, request.agency?.displayName, request.municipality]
                         .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
                     snippet: snippet(request.requestText, around: needle),
                     request: request
