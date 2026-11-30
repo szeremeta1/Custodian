@@ -177,6 +177,13 @@ private struct DeadlinePreviewRow: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+        } else if let law, law.responsePeriod == .noFixedDeadline {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(law.displayName) sets no fixed number of days to respond.")
+                Text("Custodian won’t count down or mark these requests overdue. You can set a due date on any request by hand.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -186,6 +193,8 @@ private struct DeadlinePreviewRow: View {
             "That’s \(count) business days, skipping weekends and holidays: \(calendarDays) calendar days from today."
         case .calendarDays(let count):
             "That’s \(count) calendar days, moved to the next business day if it lands on a weekend or holiday."
+        case .noFixedDeadline:
+            "There’s no fixed deadline."
         }
     }
 }

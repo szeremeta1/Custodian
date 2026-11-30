@@ -41,11 +41,17 @@ nonisolated struct LawTerminology: Sendable {
 nonisolated enum ResponsePeriod: Sendable, Hashable, Codable {
     case businessDays(Int)
     case calendarDays(Int)
+    /// The law sets no fixed number of days: Ohio's "promptly … within a
+    /// reasonable period of time", Wisconsin's "as soon as practicable and
+    /// without delay". No due date is computed, so no countdown or overdue
+    /// state appears; the user can still set a due date by hand.
+    case noFixedDeadline
 
     var displayText: String {
         switch self {
         case .businessDays(let n): "\(n) business days"
         case .calendarDays(let n): "\(n) calendar days"
+        case .noFixedDeadline: "No fixed deadline"
         }
     }
 }

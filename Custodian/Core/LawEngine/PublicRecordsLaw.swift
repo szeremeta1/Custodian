@@ -63,7 +63,8 @@ nonisolated extension PublicRecordsLaw {
 
     /// The response due date for a request submitted on `date`. The
     /// submission day itself is day zero, per common statutory practice.
-    func responseDueDate(forSubmissionOn date: Date, calendar: Calendar = .current) -> Date {
+    /// Nil when the law sets no fixed deadline.
+    func responseDueDate(forSubmissionOn date: Date, calendar: Calendar = .current) -> Date? {
         let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: holidayProvider)
         switch responsePeriod {
         case .businessDays(let count):
@@ -74,6 +75,8 @@ nonisolated extension PublicRecordsLaw {
             let start = calendar.startOfDay(for: date)
             let raw = calendar.date(byAdding: .day, value: count, to: start) ?? start
             return calculator.nextBusinessDay(onOrAfter: raw)
+        case .noFixedDeadline:
+            return nil
         }
     }
 }
