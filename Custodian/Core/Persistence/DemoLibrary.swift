@@ -45,6 +45,9 @@
 //    -demoImported               run one spreadsheet and one document import
 //                                first, for Import History and the review tray
 //    -demoDocumentsFilter <f>    the Documents "Show" filter (needs-review, …)
+//    -demoBackground             keep every window below other apps'
+//                                windows, so a screenshot run never covers
+//                                what the person at the Mac is doing
 //
 
 #if DEBUG
@@ -122,6 +125,9 @@ enum DemoLibrary {
     /// Applies `-demoScreen`, `-demoRequest` and friends once the window is
     /// up (after RootView restores its own navigation).
     static func applyLaunchNavigation(to appState: AppState, environment: AppEnvironment) {
+        if ProcessInfo.processInfo.arguments.contains("-demoBackground") {
+            keepWindowsBehindOtherApps()
+        }
         Task { @MainActor in
             // Launched from a script while another app is frontmost, the
             // main window may only appear after a reopen event (a second
@@ -284,6 +290,20 @@ enum DemoLibrary {
         }
         guard let item = find(NSApp.mainMenu), let menu = item.menu else { return }
         menu.performActionForItem(at: menu.index(of: item))
+    }
+
+    /// Puts every window, sheets and new windows included, one level below
+    /// ordinary windows: never in front of another app's, and still
+    /// captured whole by `screencapture -l`.
+    private static func keepWindowsBehindOtherApps() {
+        let below = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
+        func lower() {
+            for window in NSApp.windows where window.level != below { window.level = below }
+        }
+        lower()
+        Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
+            MainActor.assumeIsolated { lower() }
+        }
     }
 
     private static var mainWindow: NSWindow? {
