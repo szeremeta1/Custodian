@@ -231,6 +231,7 @@ struct FeeSheet: View {
                 }
             }
             TextField("Note (optional)", text: $note)
+            FOIAFeeLimitationNote(request: request)
         } onConfirm: {
             if let amount {
                 environment.workflow.addFee(amount: amount, kind: kind, note: note, to: request, context: modelContext)

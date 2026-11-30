@@ -81,6 +81,33 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
   run again from that day, on the federal holiday calendar
   (5 U.S.C. § 552(a)(6)(A)(ii)), and the timeline notes how many days were
   tolled. No schema change.
+- **The full federal FOIA directory.** Add Federal Agencies… now lists
+  409 offices from FOIA.gov's agency list, up from 31: each with its
+  intake email, mail address, portal or FOIA.gov request form, public
+  liaison, reading room, median processing days, and, for 319 of them,
+  the agency's own appeal window and where to send an appeal, sourced to
+  its FOIA regulations. Search it by name or department; agencies that
+  take requests only online (DHS since January 2026) say so.
+- **Refresh from FOIA.gov** (Settings → Agencies) downloads FOIA.gov's
+  current agency list when you press it, and only then. It is read-only,
+  sends nothing but an API key (FOIA.gov's shared demo key, or your own
+  free api.data.gov key, kept in the Keychain), and keeps the curated
+  details where FOIA.gov's data is stale. Use Bundled Directory goes back.
+  This is the app's only outgoing connection apart from update checks
+  and iCloud.
+- **Filing Helper** (toolbar and Request menu). FOIA.gov and agency
+  portals split a request into separate boxes, so pasting one letter
+  isn't enough: the helper lists each answer (subject, description, fee
+  category, the most you'll pay, expedited processing, delivery format,
+  your contact details, the full letter) with its own Copy button, and
+  opens the agency's FOIA.gov form, its portal or a new email. Nothing is
+  submitted for you; FOIA.gov has no submission API.
+- **FOIA fee limits.** When an agency misses its deadline (or sends its
+  unusual-circumstances notice late), the fees section says which fees
+  it may no longer charge for your requester category
+  (5 U.S.C. § 552(a)(4)(A)(viii)).
+- **Federal official links:** the statute, FOIA.gov, the DOJ Guide and
+  regulations, and OGIS, in the request inspector.
 - **Acrobat PDF portfolios open everywhere.** A portfolio (the PDF that
   only says "open this PDF portfolio in Acrobat X") is unpacked when you
   attach or import it: it becomes one ordinary PDF of the documents
@@ -93,6 +120,13 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
 
 ### Changed
 
+- **Federal FOIA guidance corrected** against the statute, DOJ OIP and
+  agency regulations: appeal windows vary by agency (DHS and SBA allow 90
+  working days, some count from receipt), OGIS contact details, expedite
+  decisions due in 10 calendar days, misrouted requests (10 days to reach
+  the right component), constructive exhaustion when an agency misses its
+  deadline, and shutdowns not stopping the clock. Custodian still counts
+  the conservative 90 calendar days from the letter.
 - **Undo is precise.** Undoing an assistant's change takes back only what
   it did, so it works after later, unrelated changes. It's refused only
   when a later change depends on it.
