@@ -55,9 +55,6 @@ shoot() {
   # the main window back until a reopen event, which a second open sends.
   open -a "$APP_BUNDLE"
   sleep 6  # navigation, charts and Quick Look thumbnails settle
-  # Once more, so the window is active (default buttons in color) when shot.
-  open -a "$APP_BUNDLE"
-  sleep 1
   local pid id="" captured=""
   pid="$(pgrep -n -f "Debug/Custodian.app/Contents/MacOS/Custodian -demoData" || true)"
   # The window can be replaced while SwiftUI settles; retry with a fresh id.

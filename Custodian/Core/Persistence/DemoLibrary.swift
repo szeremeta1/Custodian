@@ -130,8 +130,6 @@ enum DemoLibrary {
                 try? await Task.sleep(for: .milliseconds(250))
             }
             try? await Task.sleep(for: .seconds(1))
-            // Active, so default buttons and selections show in color.
-            NSApp.activate()
             let context = environment.modelContainer.mainContext
 
             if let size = argument("-demoWindowSize") {
