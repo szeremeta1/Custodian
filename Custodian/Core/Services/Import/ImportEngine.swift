@@ -92,8 +92,8 @@ final class ImportEngine {
     /// statuses, confident agency matches. What a one-step import (the
     /// Shortcuts action, an assistant) uses.
     func automaticOptions(for preview: ImportPreview, context: ModelContext) -> RequestImportOptions {
-        let mapping = ImportService.guessMapping(headers: preview.headers)
-        var options = RequestImportOptions(mapping: mapping)
+        let mapping = mappingPresets.mapping(for: preview.headers) ?? ImportService.guessMapping(headers: preview.headers)
+        var options = RequestImportOptions(mapping: mapping, defaultLawID: settings.defaultLawID)
         for entry in RequestImportPlanner.statusSuggestions(preview: preview, mapping: mapping, catalog: statusCatalogPairs) {
             if let key = entry.key { options.statusKeys[StatusMapper.normalized(entry.text)] = key }
         }
@@ -101,6 +101,19 @@ final class ImportEngine {
             RequestImportPlanner.agencySuggestions(preview: preview, mapping: mapping, existingAgencyNames: agencyNames(context: context))
         )
         return options
+    }
+
+    /// Mappings remembered per spreadsheet layout.
+    var mappingPresets: ImportMappingPresets {
+        settings.importMappingPresetsData.flatMap { try? JSONDecoder().decode(ImportMappingPresets.self, from: $0) }
+            ?? ImportMappingPresets()
+    }
+
+    /// Remembers how this layout was mapped, for the next import of it.
+    func rememberMapping(_ mapping: ImportMapping, for headers: [String]) {
+        var presets = mappingPresets
+        presets.remember(mapping, for: headers)
+        settings.importMappingPresetsData = try? JSONEncoder().encode(presets)
     }
 
     // MARK: Applying requests
