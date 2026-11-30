@@ -20,8 +20,11 @@ dest=${3:?usage: Scripts/make-dmg.sh <Custodian.app> <version> <output.dmg>}
 
 if ! cmp -s Scripts/dmgbuild-requirements.txt build/.venv/requirements.txt 2>/dev/null; then
   print "Installing dmgbuild (pinned) into build/.venv…"
+  # dmgbuild 1.6 needs Python 3.10 or later; macOS's own /usr/bin/python3 is older, so this is Homebrew's (as for Vespertine).
+  python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null \
+    || { print -u2 "dmgbuild needs Python 3.10 or later as python3 (brew install python)."; exit 1; }
   rm -rf build/.venv
-  /usr/bin/python3 -m venv build/.venv
+  python3 -m venv build/.venv
   build/.venv/bin/pip install -q --disable-pip-version-check --require-hashes --no-deps -r Scripts/dmgbuild-requirements.txt
   cp Scripts/dmgbuild-requirements.txt build/.venv/requirements.txt
 fi
