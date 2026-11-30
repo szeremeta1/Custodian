@@ -35,7 +35,7 @@ struct AssistantLargeFileTests {
             }
         }
         guard result == KERN_SUCCESS else { return (0, 0) }
-        return (info.phys_footprint, info.ledger_phys_footprint_peak)
+        return (info.phys_footprint, UInt64(max(0, info.ledger_phys_footprint_peak)))
     }
 
     /// Piece `index` of the test file: varied bytes, the same every run.
