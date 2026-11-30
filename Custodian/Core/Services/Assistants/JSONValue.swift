@@ -27,6 +27,12 @@ nonisolated extension JSONValue {
         return nil
     }
 
+    /// An array's element, or nil when out of range or not an array.
+    subscript(index: Int) -> JSONValue? {
+        guard case .array(let elements) = self, elements.indices.contains(index) else { return nil }
+        return elements[index]
+    }
+
     var stringValue: String? {
         if case .string(let value) = self { return value }
         return nil
