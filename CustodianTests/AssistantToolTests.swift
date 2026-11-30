@@ -131,6 +131,7 @@ struct AssistantAccessTests {
     @Test("A locked library answers nothing")
     func locked() async {
         let fixture = AssistantFixture()
+        fixture.environment.settings.appLockEnabled = true
         fixture.environment.appLock.lock()
         let result = await fixture.call("search_requests")
         #expect(result.errorCode == "locked")
@@ -433,8 +434,12 @@ struct AssistantReadToolTests {
         let fixture = AssistantFixture()
         let copy = fixture.environment.workflow.createRequest(title: "Council meeting minutes", in: nil, agency: fixture.borough, context: fixture.context)
         fixture.environment.workflow.markSubmitted(copy, on: AssistantFixture.day(2026, 10, 2), method: .email, context: fixture.context)
-        let result = await fixture.call("find_duplicates")
-        #expect(result.structured.text().contains("Council meeting minutes"))
+        let result = await fixture.call("find_duplicates", ["request": .string(copy.uid.uuidString)])
+        #expect(result["likely_duplicates"]?.arrayValue?.count == 1)
+        #expect(result.structured.text().contains(fixture.overdue.uid.uuidString))
+
+        let proposed = await fixture.call("find_duplicates", ["title": "September council meeting minutes", "agency": "Borough of Sampleton"])
+        #expect(proposed["likely_duplicates"]?.arrayValue?.count == 2)
     }
 }
 
