@@ -156,7 +156,7 @@ enum DemoLibrary {
             }
             switch argument("-demoWindow") {
             case "assistant-activity": performMenuItem(titled: "Assistant Activity")
-            case "settings": NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+            case "settings": performMenuItem(titled: "Settings…")
             default: break
             }
 
