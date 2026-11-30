@@ -106,7 +106,8 @@ struct DeadlineEngine {
     }
 
     /// The statutory response due date for a request submitted on `date`
-    /// under the given law, or nil for unknown law identifiers.
+    /// under the given law, or nil for unknown law identifiers and for laws
+    /// with no fixed deadline.
     func statutoryDueDate(forSubmissionOn date: Date, lawID: String) -> Date? {
         guard let law = lawRegistry.law(id: lawID) else { return nil }
         return law.responseDueDate(forSubmissionOn: date, calendar: calendar)
@@ -168,7 +169,7 @@ struct DeadlineEngine {
 
     /// The deadline to file an appeal, measured from the denial date under
     /// the venue's statutory window. Nil when the venue has no fixed window
-    /// (e.g. the GRC). Calendar-day windows are limitations periods —
+    /// (e.g. the GRC), whether given as nil or `.noFixedDeadline`. Calendar-day windows are limitations periods —
     /// intermediate weekends and holidays count — but under the last-day
     /// rule (NJ R. 1:3-1; Fed. R. Civ. P. 6(a)(1)(C)) a final day landing
     /// on a weekend or legal holiday extends to the next business day.
@@ -184,6 +185,8 @@ struct DeadlineEngine {
             return calculator.nextBusinessDay(onOrAfter: rawDeadline)
         case .businessDays(let count):
             return calculator.addingBusinessDays(count, to: start)
+        case .noFixedDeadline:
+            return nil
         }
     }
 
