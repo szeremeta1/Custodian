@@ -139,6 +139,19 @@ nonisolated struct KentuckyOpenRecordsAct: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "ky-statute", title: "KRS 61.870 to 61.884",
+                        link: "https://apps.legislature.ky.gov/LAW/STATUTES/chapter.aspx?id=37294", kind: .statute),
+            LawResource(id: "ky-ag-form", title: "Attorney General: Standardized Open Records Request Form (PDF)",
+                        link: "https://www.ag.ky.gov/Open%20Records%20Advisory/2021_Standardized_Open_Records_Request_Form_V3.pdf", kind: .form),
+            LawResource(id: "ky-ag-orom", title: "Attorney General: Open Records and Open Meetings",
+                        link: "https://ag.ky.gov/resources/orom", kind: .appealBody),
+            LawResource(id: "ky-ag-guide", title: "Attorney General: 2025 Open Records and Meetings Guide (PDF)",
+                        link: "https://www.ag.ky.gov/Press%20Release%20Attachments/2025%20Open%20Records%20Open%20Meetings%20Guide.pdf", kind: .guidance),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         Within five business days the agency must decide in writing, citing \

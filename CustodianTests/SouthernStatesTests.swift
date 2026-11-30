@@ -102,6 +102,26 @@ struct SouthernRegistryTests {
         }
     }
 
+    @Test("Every official link is a valid https URL, none are dropped, and each law links its statute")
+    func officialResources() {
+        let expectedCounts: [String: Int] = [
+            AlabamaOpenRecordsLaw.lawID: 2, ArkansasFOIA.lawID: 4, FloridaPublicRecordsAct.lawID: 5,
+            GeorgiaOpenRecordsAct.lawID: 3, KentuckyOpenRecordsAct.lawID: 4, LouisianaPublicRecordsLaw.lawID: 4,
+            MississippiPublicRecordsAct.lawID: 4, NorthCarolinaPRL.lawID: 3, OklahomaOpenRecordsAct.lawID: 4,
+            SouthCarolinaFOIA.lawID: 2, TennesseePublicRecordsAct.lawID: 5, TexasPublicInformationAct.lawID: 4,
+            VirginiaFOIA.lawID: 5, WestVirginiaFOIA.lawID: 3,
+        ]
+        for law in southernLaws {
+            let resources = law.officialResources
+            let prefix = law.jurisdiction.code.dropFirst(3).lowercased() + "-"
+            #expect(resources.count == expectedCounts[law.id], "\(law.id)")
+            #expect(resources.allSatisfy { $0.url.scheme == "https" && $0.url.host() != nil }, "\(law.id)")
+            #expect(Set(resources.map(\.id)).count == resources.count, "\(law.id)")
+            #expect(resources.allSatisfy { $0.id.hasPrefix(prefix) }, "\(law.id)")
+            #expect(resources.contains { $0.kind == .statute }, "\(law.id)")
+        }
+    }
+
     @Test("Every law cites its statute and gives appeal guidance and practice notes")
     func contentPresent() {
         for law in southernLaws {

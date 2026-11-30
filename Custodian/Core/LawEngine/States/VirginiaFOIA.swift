@@ -152,6 +152,21 @@ nonisolated struct VirginiaFOIA: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "va-statute", title: "Va. Code ch. 2.2-37",
+                        link: "https://law.lis.virginia.gov/vacode/title2.2/chapter37/", kind: .statute),
+            LawResource(id: "va-foia-officers", title: "FOIA Council: FOIA officer directory",
+                        link: "https://foiaform.dls.virginia.gov/Home/Searchforms/0", kind: .portal),
+            LawResource(id: "va-sample-letters", title: "FOIA Council: sample letters",
+                        link: "https://foiacouncil.dls.virginia.gov/sample%20letters/welcome.htm", kind: .form),
+            LawResource(id: "va-foia-council", title: "FOIA Council",
+                        link: "https://foiacouncil.dls.virginia.gov/FOIAcouncil.htm", kind: .appealBody),
+            LawResource(id: "va-advisory-opinions", title: "FOIA Council: advisory opinions",
+                        link: "https://foiacouncil.dls.virginia.gov/ops/welcome.htm", kind: .guidance),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         Virginia has no administrative appeal. Failing to respond within five \

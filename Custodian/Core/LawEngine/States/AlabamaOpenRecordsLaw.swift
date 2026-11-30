@@ -151,6 +151,15 @@ nonisolated struct AlabamaOpenRecordsLaw: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "al-act-2024-278", title: "Act 2024-278 (SB 270), enrolled",
+                        link: "https://legiscan.com/AL/text/SB270/id/2994713/Alabama-2024-SB270-Enrolled.pdf", kind: .statute),
+            LawResource(id: "al-governor-2024-reforms", title: "Governor's summary of the 2024 records reforms",
+                        link: "https://governor.alabama.gov/newsroom/2024/05/governor-ivey-signs-public-records-reforms-continues-to-deliver-on-inaugural-promise-to-promote-transparency-and-accountability-in-government", kind: .guidance),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         Alabama's law has no administrative appeal and no fee shifting. A \

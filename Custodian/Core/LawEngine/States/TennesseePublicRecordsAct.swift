@@ -128,6 +128,21 @@ nonisolated struct TennesseePublicRecordsAct: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "tn-statute", title: "Tenn. Code Ann. § 10-7-503",
+                        link: "https://law.justia.com/codes/tennessee/title-10/chapter-7/part-5/section-10-7-503/", kind: .statute),
+            LawResource(id: "tn-request-form", title: "OORC Records Request Form (PDF)",
+                        link: "https://www.comptroller.tn.gov/content/dam/cot/orc/documents/oorc/policies-and-guidelines/RecordsRequestForm.pdf", kind: .form),
+            LawResource(id: "tn-oorc-faq", title: "Open Records Counsel: TPRA FAQs",
+                        link: "https://comptroller.tn.gov/office-functions/open-records-counsel/open-meetings/frequently-asked-questions/tennessee-public-records-act-faqs.html", kind: .guidance),
+            LawResource(id: "tn-oorc-inquiry", title: "Open Records Counsel: inquiry form",
+                        link: "https://apps.cot.tn.gov/openrecordsinquiry/", kind: .appealBody),
+            LawResource(id: "tn-reasonable-charges", title: "OORC Schedule of Reasonable Charges (PDF)",
+                        link: "https://www.comptroller.tn.gov/content/dam/cot/orc/documents/oorc/policies-and-guidelines/ScheduleofReasonableCharges.pdf", kind: .guidance),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         Tennessee has no administrative appeal. If the custodian doesn't \

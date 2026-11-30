@@ -117,6 +117,15 @@ nonisolated struct SouthCarolinaFOIA: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "sc-statute", title: "S.C. Code Ann. tit. 30, ch. 4",
+                        link: "https://www.scstatehouse.gov/code/t30c004.php", kind: .statute),
+            LawResource(id: "sc-ag-foia", title: "Attorney General: Freedom of Information Act",
+                        link: "https://www.scag.gov/freedom-of-information-act-foia", kind: .guidance),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         South Carolina has no administrative appeal. A missed determination \

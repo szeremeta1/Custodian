@@ -131,6 +131,21 @@ nonisolated struct FloridaPublicRecordsAct: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "fl-statute-119-07", title: "Fla. Stat. § 119.07",
+                        link: "https://www.flsenate.gov/Laws/Statutes/2026/119.07", kind: .statute),
+            LawResource(id: "fl-statute-119-12", title: "Fla. Stat. § 119.12 (fees and pre-suit notice)",
+                        link: "https://flsenate.gov/Laws/Statutes/2025/0119.12", kind: .statute),
+            LawResource(id: "fl-ag-open-government", title: "Attorney General: Open Government",
+                        link: "https://myfloridalegal.com/node/1334", kind: .guidance),
+            LawResource(id: "fl-ag-faq", title: "Attorney General: Open Government FAQ",
+                        link: "https://www.myfloridalegal.com/node/1335", kind: .guidance),
+            LawResource(id: "fl-ag-mediation", title: "Attorney General: Open Government Mediation",
+                        link: "https://myfloridalegal.com/node/1062", kind: .appealBody),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         Florida has no administrative appeal and no response deadline in days; \

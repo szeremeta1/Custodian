@@ -118,6 +118,17 @@ nonisolated struct GeorgiaOpenRecordsAct: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "ga-statute", title: "Open Records Act (Attorney General's text)",
+                        link: "https://law.georgia.gov/documents/open-records-act", kind: .statute),
+            LawResource(id: "ga-citizens-guide", title: "Attorney General: Citizen's Guide to Open Government",
+                        link: "https://law.georgia.gov/document/document/citizens-guide-open-government/download", kind: .guidance),
+            LawResource(id: "ga-mediation-complaint", title: "Attorney General: Open Government complaint",
+                        link: "https://law.georgia.gov/key-issues/open-government/open-government-complaint", kind: .appealBody),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         Georgia has no administrative appeal. Within three business days the \

@@ -109,6 +109,17 @@ nonisolated struct WestVirginiaFOIA: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "wv-statute", title: "W. Va. Code ch. 29B, art. 1 (PDF)",
+                        link: "https://code.wvlegislature.gov/pdf/29b-1/", kind: .statute),
+            LawResource(id: "wv-sos-faq", title: "Secretary of State: FOIA FAQ",
+                        link: "https://sos.wv.gov/foia-frequently-asked-questions-faq", kind: .guidance),
+            LawResource(id: "wv-sos-database", title: "Secretary of State: FOIA requests",
+                        link: "https://sos.wv.gov/freedom-information-act-foia-request", kind: .guidance),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         West Virginia has no administrative appeal; the Secretary of State's \

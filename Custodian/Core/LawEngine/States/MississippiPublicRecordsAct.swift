@@ -133,6 +133,19 @@ nonisolated struct MississippiPublicRecordsAct: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "ms-statute", title: "Miss. Code Ann. § 25-61-1 et seq. (Ethics Commission)",
+                        link: "https://www.ethics.ms.gov/title-25-chapter-61-public-access-public-records", kind: .statute),
+            LawResource(id: "ms-ethics-public-records", title: "Ethics Commission: Public Records",
+                        link: "https://www.ethics.ms.gov/publicrecords", kind: .guidance),
+            LawResource(id: "ms-ethics-complaint", title: "Ethics Commission: public records complaint",
+                        link: "https://ms.accessgov.com/mec/Forms/Page/mec/public-records-complaint/", kind: .appealBody),
+            LawResource(id: "ms-model-rules", title: "Model Public Records Rules (PDF)",
+                        link: "https://www.ethics.ms.gov/sites/ethics/files/Ethics-Documents/MississippiModelPublicRecordsRules3-5-2010.pdf", kind: .guidance),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         A denial must be in writing and cite the specific exemption \

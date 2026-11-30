@@ -136,6 +136,19 @@ nonisolated struct TexasPublicInformationAct: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "tx-statute", title: "Tex. Gov't Code ch. 552",
+                        link: "https://statutes.capitol.texas.gov/Docs/GV/htm/GV.552.htm", kind: .statute),
+            LawResource(id: "tx-ag-members-public", title: "Attorney General: Open Government for the public",
+                        link: "https://texasattorneygeneral.gov/open-government/members-public", kind: .guidance),
+            LawResource(id: "tx-ag-how-to-request", title: "Attorney General: How to request public information",
+                        link: "https://www2.texasattorneygeneral.gov/og/how-to-request-public-information", kind: .guidance),
+            LawResource(id: "tx-ag-report-violation", title: "Attorney General: Report a PIA violation",
+                        link: "https://www.texasattorneygeneral.gov/open-government/members-public/how-report-violation-public-information-act", kind: .appealBody),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         In Texas the agency, not the requestor, starts the appeal: to withhold \

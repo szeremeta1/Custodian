@@ -122,6 +122,17 @@ nonisolated struct NorthCarolinaPRL: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "nc-statute", title: "N.C. Gen. Stat. ch. 132",
+                        link: "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByChapter/Chapter_132.html", kind: .statute),
+            LawResource(id: "nc-mediation-statute", title: "N.C. Gen. Stat. § 7A-38.3E (mediation)",
+                        link: "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_7A/GS_7A-38.3E.html", kind: .statute),
+            LawResource(id: "nc-doj-open-government", title: "Department of Justice: Open Government",
+                        link: "https://ncdoj.gov/open-government/", kind: .guidance),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         North Carolina has no administrative appeal. A requester denied access \

@@ -140,6 +140,19 @@ nonisolated struct LouisianaPublicRecordsLaw: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "la-statute-44-31", title: "La. R.S. 44:31",
+                        link: "https://www.legis.la.gov/legis/Law.aspx?d=99688&p=y", kind: .statute),
+            LawResource(id: "la-statute-44-32", title: "La. R.S. 44:32",
+                        link: "https://www.legis.la.gov/Legis/Law.aspx?d=99691", kind: .statute),
+            LawResource(id: "la-statute-44-33", title: "La. R.S. 44:33",
+                        link: "https://www.legis.la.gov/Legis/Law.aspx?d=99701", kind: .statute),
+            LawResource(id: "la-statute-44-35", title: "La. R.S. 44:35 (enforcement)",
+                        link: "https://www.legis.la.gov/Legis/Law.aspx?d=99703", kind: .statute),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         Louisiana has no administrative appeal. If the custodian gives no \

@@ -103,6 +103,19 @@ nonisolated struct ArkansasFOIA: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "ar-statute-105", title: "Ark. Code Ann. § 25-19-105",
+                        link: "https://law.justia.com/codes/arkansas/title-25/chapter-19/section-25-19-105/", kind: .statute),
+            LawResource(id: "ar-statute-107", title: "Ark. Code Ann. § 25-19-107 (appeals)",
+                        link: "https://law.justia.com/codes/arkansas/title-25/chapter-19/section-25-19-107/", kind: .statute),
+            LawResource(id: "ar-ag-foia", title: "Attorney General: FOIA",
+                        link: "https://arkansasag.gov/?p=45", kind: .appealBody),
+            LawResource(id: "ar-ag-handbook", title: "Attorney General: FOIA Handbook, 22nd ed. (PDF)",
+                        link: "https://media.ark.org/ag/APA-045-2026-FOIA-Handbook-22nd-Edition.pdf", kind: .guidance),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         Any Arkansas citizen who is denied can appeal immediately to circuit \

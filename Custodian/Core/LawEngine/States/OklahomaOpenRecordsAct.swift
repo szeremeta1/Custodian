@@ -118,6 +118,19 @@ nonisolated struct OklahomaOpenRecordsAct: PublicRecordsLaw {
         ]
     }
 
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "ok-statute", title: "51 O.S. (compiled title, PDF)",
+                        link: "https://www.oklegislature.gov/OK_Statutes/CompleteTitles/os51.pdf", kind: .statute),
+            LawResource(id: "ok-ag-one-pager", title: "Attorney General: Open Records one-pager (PDF)",
+                        link: "https://www.oklahoma.gov/content/dam/ok/en/oag/open-records/oma-and-ora-resources/Open%20Records%20One%20Pager.pdf", kind: .guidance),
+            LawResource(id: "ok-pac-online", title: "Public Access Counselor: online complaint",
+                        link: "https://oklahoma.gov/oag/pac-complaint", kind: .appealBody),
+            LawResource(id: "ok-pac-form", title: "Public Access Counselor complaint form (PDF)",
+                        link: "https://oklahoma.gov/content/dam/ok/en/oag/complaints/Public%20Access%20Counselor%20Complaint.pdf", kind: .form),
+        ].compactMap { $0 }
+    }
+
     var appealGuidance: String {
         """
         Oklahoma requires prompt, reasonable access but sets no day count. \
