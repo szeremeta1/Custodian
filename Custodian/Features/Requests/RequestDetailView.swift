@@ -20,6 +20,7 @@ struct RequestDetailView: View {
 
     @State private var isSubmitSheetPresented = false
     @State private var isExtensionSheetPresented = false
+    @State private var isTollingSheetPresented = false
     @State private var isResponseSheetPresented = false
     @State private var isFeeSheetPresented = false
     @State private var isMilestoneSheetPresented = false
@@ -124,6 +125,7 @@ struct RequestDetailView: View {
         }
         .sheet(isPresented: $isSubmitSheetPresented) { SubmitRequestSheet(request: request) }
         .sheet(isPresented: $isExtensionSheetPresented) { ExtensionSheet(request: request) }
+        .sheet(isPresented: $isTollingSheetPresented) { TollingSheet(request: request) }
         .sheet(isPresented: $isResponseSheetPresented) { ResponseSheet(request: request) }
         .sheet(isPresented: $isFeeSheetPresented) { FeeSheet(request: request) }
         .sheet(isPresented: $isMilestoneSheetPresented) { MilestoneSheet(request: request) }
@@ -200,6 +202,14 @@ struct RequestDetailView: View {
                     } label: {
                         Label("Grant Extension…", systemImage: "calendar.badge.clock")
                     }
+                    if canRecordTolling {
+                        Button {
+                            isTollingSheetPresented = true
+                        } label: {
+                            Label("Record Tolling…", systemImage: "pause.circle")
+                        }
+                        .help("The agency stopped the clock while it waited for your answer")
+                    }
                 }
                 Button {
                     isFeeSheetPresented = true
@@ -230,6 +240,7 @@ struct RequestDetailView: View {
             markSubmitted: submitted ? nil : { isSubmitSheetPresented = true },
             recordResponse: submitted ? { isResponseSheetPresented = true } : nil,
             grantExtension: submitted ? { isExtensionSheetPresented = true } : nil,
+            recordTolling: canRecordTolling ? { isTollingSheetPresented = true } : nil,
             addFee: { isFeeSheetPresented = true },
             startAppeal: canStartAppeal ? { isStartAppealPresented = true } : nil,
             draftFollowUp: hasIntelligence && submitted ? { isFollowUpPresented = true } : nil,
@@ -241,6 +252,13 @@ struct RequestDetailView: View {
             archive: archiving.archive,
             unarchive: archiving.unarchive
         )
+    }
+
+    /// Tolling applies once the clock is running, under a law that allows
+    /// the agency to stop it (FOIA).
+    private var canRecordTolling: Bool {
+        guard request.submittedAt != nil, request.effectiveDueDate != nil else { return false }
+        return environment.lawRegistry.law(id: request.lawID)?.tollingRules.isEmpty == false
     }
 
     /// Appeals begin from a resolution (denied, no records, completed

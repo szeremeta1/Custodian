@@ -98,6 +98,7 @@ struct AppCommands: Commands {
                 .keyboardShortcut("r", modifiers: [.command, .shift])
             requestButton("Grant Extension…", requestActions?.grantExtension)
                 .keyboardShortcut("e", modifiers: [.command, .option])
+            requestButton("Record Tolling…", requestActions?.recordTolling)
             requestButton("Add Fee…", requestActions?.addFee)
                 .keyboardShortcut("p", modifiers: [.command, .option])
             requestButton("Start Appeal…", requestActions?.startAppeal)

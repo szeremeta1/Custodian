@@ -159,6 +159,26 @@ nonisolated struct FederalFOIA: PublicRecordsLaw {
         ]
     }
 
+    /// § 552(a)(6)(A)(ii): the agency may stop the twenty-day clock once to
+    /// ask the requester for information, and as needed to clarify fees;
+    /// receiving the requester's answer ends the tolling period.
+    var tollingRules: [TollingRule] {
+        [
+            TollingRule(
+                id: "foia-information-request",
+                name: "Request for information",
+                citation: "5 U.S.C. § 552(a)(6)(A)(ii)(I)",
+                note: "Allowed once per request. The clock restarts the day the agency receives your answer, so reply in writing and keep proof of delivery."
+            ),
+            TollingRule(
+                id: "foia-fee-clarification",
+                name: "Fee clarification",
+                citation: "5 U.S.C. § 552(a)(6)(A)(ii)(II)",
+                note: "Allowed as often as needed to settle fee issues, such as agreeing to pay an estimate. The clock restarts when the agency receives your answer."
+            ),
+        ]
+    }
+
     var exemptionCatalog: [ExemptionDescriptor] {
         [
             ExemptionDescriptor(
