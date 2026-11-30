@@ -88,6 +88,10 @@ final class AppSettings {
     var requestSortKeyRaw: String { didSet { store.set(requestSortKeyRaw, forKey: "requestSortKey") } }
     var requestSortAscending: Bool { didSet { store.set(requestSortAscending, forKey: "requestSortAscending") } }
 
+    // MARK: Reports
+    /// The user's saved reports, as JSON (see `ReportingService`).
+    var savedReportsJSON: String { didSet { store.set(savedReportsJSON, forKey: "savedReports") } }
+
     // MARK: AI assistants (off until the user turns them on)
     var assistantAccessEnabled: Bool { didSet { store.set(assistantAccessEnabled, forKey: "assistantAccessEnabled") } }
     var assistantAccessModeRaw: String { didSet { store.set(assistantAccessModeRaw, forKey: "assistantAccessMode") } }
@@ -145,6 +149,7 @@ final class AppSettings {
         defaultLawID = store.string(forKey: "defaultLawID") ?? NewJerseyOPRA.lawID
         sampleDataBatchID = store.string(forKey: "sampleDataBatchID") ?? ""
         importMappingPresetsData = store.data(forKey: "importMappingPresets")
+        savedReportsJSON = store.string(forKey: "savedReports") ?? ""
         assistantAccessEnabled = store.bool(forKey: "assistantAccessEnabled")
         assistantAccessModeRaw = store.string(forKey: "assistantAccessMode") ?? AssistantAccessMode.readOnly.rawValue
         assistantLimitsWorkspaces = store.bool(forKey: "assistantLimitsWorkspaces")

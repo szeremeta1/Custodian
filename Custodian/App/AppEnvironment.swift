@@ -23,6 +23,7 @@ final class AppEnvironment {
     let statusCatalog: StatusCatalog
     /// Every overdue / due-soon figure in the app comes from here.
     let agenda: DeadlineAgendaService
+    let reporting: ReportingService
     let attachmentStore: AttachmentStore
     let ocr: OCRCoordinator
     /// Turns Acrobat PDF portfolios into PDFs every app can show.
@@ -72,7 +73,11 @@ final class AppEnvironment {
         self.lawRegistry = lawRegistry
         self.deadlineEngine = deadlineEngine
         self.statusCatalog = statusCatalog
-        self.agenda = DeadlineAgendaService(deadlineEngine: deadlineEngine, statusCatalog: statusCatalog)
+        let agenda = DeadlineAgendaService(deadlineEngine: deadlineEngine, statusCatalog: statusCatalog)
+        self.agenda = agenda
+        self.reporting = ReportingService(
+            agenda: agenda, deadlineEngine: deadlineEngine, statusCatalog: statusCatalog, lawRegistry: lawRegistry, settings: settings
+        )
         self.attachmentStore = attachmentStore
         self.ocr = ocr
         self.notifications = notifications

@@ -203,15 +203,15 @@ struct ArchiveTests {
         workflow.archive([late], on: now, context: context)
         let requests = try everyRequest()
 
-        for kind in ReportKind.allCases {
-            let report = ReportContent(kind: kind, requests: requests, summaryOrder: [], statusCatalog: environment.statusCatalog, now: now)
-            let text = report.csvRows.flatMap { $0 }.joined(separator: "\n")
-            #expect(!text.contains(late.title), "\(kind) still lists the archived request")
+        for definition in ReportLibrary.all {
+            let result = environment.reporting.run(definition, requests: requests, asOf: now)
+            let text = result.csvRows().flatMap { $0 }.joined(separator: "\n")
+            #expect(!text.contains(late.title), "\(definition.name) still lists the archived request")
         }
-        let summary = ReportContent(kind: .summary, requests: requests, summaryOrder: [], statusCatalog: environment.statusCatalog, now: now)
-        #expect(summary.summaryRequests.map(\.title) == [kept.title])
-        let fees = ReportContent(kind: .fees, requests: requests, summaryOrder: [], statusCatalog: environment.statusCatalog, now: now)
-        #expect(fees.isEmpty)
+        let summary = try #require(ReportLibrary.report(id: "builtin.request-summary"))
+        #expect(environment.reporting.run(summary, requests: requests, asOf: now).rows.map(\.requestIDs) == [[kept.uid]])
+        let fees = try #require(ReportLibrary.report(id: "builtin.fee-ledger"))
+        #expect(environment.reporting.run(fees, requests: requests, asOf: now).isEmpty)
     }
 
     @Test("Archived requests get no deadline or appeal reminders")

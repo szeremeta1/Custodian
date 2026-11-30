@@ -66,6 +66,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var feeContactThreshold: String?
     var requestSortKey: String?
     var requestSortAscending: Bool?
+    /// Saved reports (JSON); nil in backups made before reports could be saved.
+    var savedReports: String?
 
     @MainActor
     static func capture(from settings: AppSettings) -> SettingsSnapshot {
@@ -85,7 +87,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             preferredEmailClient: settings.preferredEmailClientRaw,
             feeContactThreshold: settings.feeContactThreshold,
             requestSortKey: settings.requestSortKeyRaw,
-            requestSortAscending: settings.requestSortAscending
+            requestSortAscending: settings.requestSortAscending,
+            savedReports: settings.savedReportsJSON
         )
     }
 
@@ -111,6 +114,7 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let feeContactThreshold { settings.feeContactThreshold = feeContactThreshold }
         if let requestSortKey { settings.requestSortKeyRaw = requestSortKey }
         if let requestSortAscending { settings.requestSortAscending = requestSortAscending }
+        if let savedReports { settings.savedReportsJSON = savedReports }
     }
 }
 
