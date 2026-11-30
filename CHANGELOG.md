@@ -74,6 +74,19 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
   each state is in [Docs/Jurisdictions](Docs/Jurisdictions), with anything
   not confirmed from a primary source marked unverified. No schema change.
 
+- **Fourteen Southern state laws.** Alabama, Arkansas, Florida, Georgia,
+  Kentucky, Louisiana, Mississippi, North Carolina, Oklahoma, South
+  Carolina, Tennessee, Texas, Virginia and West Virginia, each with its own
+  response clock, state office-closure calendar (Texas counts its
+  skeleton-crew days and never moves a weekend holiday; Louisiana counts
+  Mardi Gras and the Governor's proclaimed days), extension tracks, appeal
+  venues and filing windows, exemption catalog, official links, practice
+  notes and draft checks, including residency reminders where only
+  citizens may ask (Alabama, Arkansas, Kentucky, Tennessee, Virginia, and
+  Louisiana's Governor's office). Florida, North Carolina and Oklahoma set
+  no fixed deadline. Sourced research for each state is in
+  [Docs/Jurisdictions](Docs/Jurisdictions). No schema change.
+
 - **FOIA tolling.** When a federal agency stops the clock to ask you for
   information (once per request) or to settle fees, **Record Tolling…**
   on the request (and in the Request menu) records when the clock stopped
