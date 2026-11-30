@@ -73,6 +73,20 @@ nonisolated struct LawRegistry: Sendable {
             UtahGRAMA(),
             WashingtonPRA(),
             WyomingPRA(),
+            // Midwest
+            IllinoisFOIA(),
+            IndianaAPRA(),
+            IowaOpenRecords(),
+            KansasKORA(),
+            MichiganFOIA(),
+            MinnesotaDataPractices(.publicData),
+            MinnesotaDataPractices(.dataSubject),
+            MissouriSunshineLaw(),
+            NebraskaPublicRecords(),
+            NorthDakotaOpenRecords(),
+            OhioPublicRecordsAct(),
+            SouthDakotaOpenRecords(),
+            WisconsinPublicRecordsLaw(),
         ])
     }
 }

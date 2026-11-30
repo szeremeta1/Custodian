@@ -32,11 +32,24 @@ type per public-records law, conforming to `PublicRecordsLaw`
 | `PennsylvaniaRTKL` | `us-pa-rtkl` | 5 business days | `RuleBasedHolidayProvider.pennsylvania` |
 | `RhodeIslandAPRA` | `us-ri-apra` | 10 business days | `RuleBasedHolidayProvider.rhodeIsland` |
 | `VermontPRA` | `us-vt-pra` | 3 business days | `RuleBasedHolidayProvider.vermont` |
+| `IllinoisFOIA` | `us-il-foia` | 5 business days | `RuleBasedHolidayProvider.illinois` |
+| `IndianaAPRA` | `us-in-apra` | 7 calendar days | `RuleBasedHolidayProvider.indiana` |
+| `IowaOpenRecords` | `us-ia-open-records` | No fixed deadline | `RuleBasedHolidayProvider.iowa` |
+| `KansasKORA` | `us-ks-kora` | 3 business days | `RuleBasedHolidayProvider.kansas` |
+| `MichiganFOIA` | `us-mi-foia` | 5 business days | `RuleBasedHolidayProvider.michigan` |
+| `MinnesotaDataPractices` | `us-mn-mgdpa`, `us-mn-mgdpa-subject` | None (public data); 10 business days (data about you) | `RuleBasedHolidayProvider.minnesota` |
+| `MissouriSunshineLaw` | `us-mo-sunshine` | 3 business days | `RuleBasedHolidayProvider.missouri` |
+| `NebraskaPublicRecords` | `us-ne-public-records` | 4 business days | `RuleBasedHolidayProvider.nebraska` |
+| `NorthDakotaOpenRecords` | `us-nd-open-records` | No fixed deadline ("reasonable time") | `RuleBasedHolidayProvider.northDakota` |
+| `OhioPublicRecordsAct` | `us-oh-pra` | No fixed deadline ("reasonable period") | `RuleBasedHolidayProvider.ohio` |
+| `SouthDakotaOpenRecords` | `us-sd-open-records` | 10 business days | `RuleBasedHolidayProvider.southDakota` |
+| `WisconsinPublicRecordsLaw` | `us-wi-prl` | No fixed deadline ("as soon as practicable") | `RuleBasedHolidayProvider.wisconsin` |
 
 The Western providers live in `Custodian/Core/LawEngine/West/` and their
 calendars in `Custodian/Core/DeadlineEngine/West/`; each state's sourced
-research brief is `Docs/Jurisdictions/<ST>.md`. The Northeast providers
-and calendars live in the matching `Northeast/` folders.
+research brief is `Docs/Jurisdictions/<ST>.md`. The Northeast and Midwest
+providers and calendars live in the matching `Northeast/` and `Midwest/`
+folders.
 
 Adding any other law means writing
 one provider (and usually one holiday calendar), registering it, and
