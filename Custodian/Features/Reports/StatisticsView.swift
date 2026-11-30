@@ -84,31 +84,31 @@ struct StatisticsView: View {
 
     private func headline(_ stats: ReportStatistics) -> some View {
         LazyVGrid(columns: Self.tileColumns, alignment: .leading, spacing: 12) {
-            StatTile(title: "Open", value: "\(stats.openCount)",
+            StatisticsTile(title: "Open", value: "\(stats.openCount)",
                      detail: "\(stats.filedCount) filed in all", systemImage: "tray.full") { open("open-requests") }
-            StatTile(title: "Overdue", value: "\(stats.overdueCount)",
+            StatisticsTile(title: "Overdue", value: "\(stats.overdueCount)",
                      detail: stats.oldestOverdueDays.map { "Oldest \($0) business days late" } ?? "None late",
                      systemImage: "exclamationmark.triangle",
                      tint: stats.overdueCount > 0 ? .red : nil) { open("overdue") }
-            StatTile(title: "Due This Week", value: "\(stats.dueThisWeekCount)",
+            StatisticsTile(title: "Due This Week", value: "\(stats.dueThisWeekCount)",
                      detail: "\(stats.followUpsDueCount) follow-up\(stats.followUpsDueCount == 1 ? "" : "s") due",
                      systemImage: "calendar.badge.clock",
                      tint: stats.dueThisWeekCount > 0 ? .orange : nil) { open("deadline-calendar") }
-            StatTile(title: "Deadlines Kept", value: Self.percent(stats.onTimeRate),
+            StatisticsTile(title: "Deadlines Kept", value: Self.percent(stats.onTimeRate),
                      detail: "Of \(stats.measuredDeadlines) measured", systemImage: "checkmark.seal") { open("deadline-outcomes") }
-            StatTile(title: "First Response", value: Self.days(stats.medianDaysToFirstResponse),
+            StatisticsTile(title: "First Response", value: Self.days(stats.medianDaysToFirstResponse),
                      detail: stats.medianBusinessDaysToFirstResponse.map { "Median · \(Self.number($0)) business days" } ?? "Median",
                      systemImage: "envelope.open") { open("agency-response-times") }
-            StatTile(title: "To Complete", value: Self.days(stats.medianDaysToComplete),
+            StatisticsTile(title: "To Complete", value: Self.days(stats.medianDaysToComplete),
                      detail: "Median, filed to resolved", systemImage: "flag.checkered") { open("response-time-distribution") }
-            StatTile(title: "Records Released", value: Self.percent(stats.releaseRate),
+            StatisticsTile(title: "Records Released", value: Self.percent(stats.releaseRate),
                      detail: "Denied \(Self.percent(stats.denialRate)) of decided", systemImage: "doc.on.doc") { open("release-rates") }
-            StatTile(title: "Appeals Won", value: Self.percent(stats.appealWinRate),
+            StatisticsTile(title: "Appeals Won", value: Self.percent(stats.appealWinRate),
                      detail: "Appealed \(Self.percent(stats.appealRate)) of decided", systemImage: "building.columns") { open("appeal-outcomes") }
-            StatTile(title: "Fees Paid", value: ReportFormat.money(stats.fees.paid),
+            StatisticsTile(title: "Fees Paid", value: ReportFormat.money(stats.fees.paid),
                      detail: stats.fees.outstanding > 0 ? "\(ReportFormat.money(stats.fees.outstanding)) outstanding" : "Nothing outstanding",
                      systemImage: "dollarsign.circle") { open("fee-ledger") }
-            StatTile(title: "Documents", value: "\(stats.documentCount)",
+            StatisticsTile(title: "Documents", value: "\(stats.documentCount)",
                      detail: "\(stats.emailsSent) emails sent, \(stats.emailsReceived) received", systemImage: "paperclip") { open("records-received") }
         }
     }
@@ -117,7 +117,7 @@ struct StatisticsView: View {
 
     @ViewBuilder
     private func cards(_ stats: ReportStatistics) -> some View {
-        StatCard(title: "Filed and Resolved", subtitle: "Last 12 months", reportID: "monthly-activity", open: open) {
+        StatisticsCard(title: "Filed and Resolved", subtitle: "Last 12 months", reportID: "monthly-activity", open: open) {
             Chart {
                 ForEach(stats.months) { month in
                     BarMark(x: .value("Month", month.month, unit: .month), y: .value("Requests", month.filed))
@@ -132,7 +132,7 @@ struct StatisticsView: View {
             .chartXAxis { AxisMarks(values: .stride(by: .month, count: 2)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated)) } }
         }
 
-        StatCard(title: "Backlog", subtitle: "Requests open at each month's end", reportID: "open-requests", open: open) {
+        StatisticsCard(title: "Backlog", subtitle: "Requests open at each month's end", reportID: "open-requests", open: open) {
             Chart(stats.months) { month in
                 AreaMark(x: .value("Month", month.month, unit: .month), y: .value("Open", month.openAtEnd))
                     .foregroundStyle(.tint.opacity(0.15))
@@ -144,19 +144,19 @@ struct StatisticsView: View {
         }
 
         if !stats.outcomes.isEmpty {
-            StatCard(title: "Outcomes", subtitle: "Where every request stands", reportID: "outcomes", open: open) {
+            StatisticsCard(title: "Outcomes", subtitle: "Where every request stands", reportID: "outcomes", open: open) {
                 SliceDonut(slices: stats.outcomes)
             }
         }
 
         if !stats.compliance.isEmpty {
-            StatCard(title: "Deadlines", subtitle: "Kept, late and missed", reportID: "deadline-outcomes", open: open) {
+            StatisticsCard(title: "Deadlines", subtitle: "Kept, late and missed", reportID: "deadline-outcomes", open: open) {
                 SliceBars(slices: stats.compliance)
             }
         }
 
         if !stats.complianceByLaw.isEmpty {
-            StatCard(title: "Deadlines by Law", subtitle: "Share answered on time", reportID: "compliance-by-law", open: open) {
+            StatisticsCard(title: "Deadlines by Law", subtitle: "Share answered on time", reportID: "compliance-by-law", open: open) {
                 Chart {
                     ForEach(stats.complianceByLaw) { row in
                         BarMark(x: .value("Requests", row.onTime), y: .value("Law", row.label))
@@ -172,25 +172,25 @@ struct StatisticsView: View {
         }
 
         if stats.responseTimes.contains(where: { $0.count > 0 }) {
-            StatCard(title: "Time to First Response", subtitle: "Calendar days from filing", reportID: "response-time-distribution", open: open) {
+            StatisticsCard(title: "Time to First Response", subtitle: "Calendar days from filing", reportID: "response-time-distribution", open: open) {
                 BucketColumns(buckets: stats.responseTimes, color: .blue)
             }
         }
 
         if stats.overdueCount > 0 {
-            StatCard(title: "Overdue Aging", subtitle: "Business days past due", reportID: "overdue-aging", open: open) {
+            StatisticsCard(title: "Overdue Aging", subtitle: "Business days past due", reportID: "overdue-aging", open: open) {
                 BucketColumns(buckets: stats.overdueAging, color: .red)
             }
         }
 
         if !stats.agencies.isEmpty {
-            StatCard(title: "Agency Scorecard", subtitle: "Most-requested agencies", reportID: "agency-scorecard", open: open) {
+            StatisticsCard(title: "Agency Scorecard", subtitle: "Most-requested agencies", reportID: "agency-scorecard", open: open) {
                 AgencyScorecard(rows: Array(stats.agencies.prefix(8)))
             }
         }
 
         if stats.fees.billed > 0 {
-            StatCard(title: "Fees Paid", subtitle: "By month, net of refunds", reportID: "fees-by-month", open: open) {
+            StatisticsCard(title: "Fees Paid", subtitle: "By month, net of refunds", reportID: "fees-by-month", open: open) {
                 Chart(stats.months) { month in
                     BarMark(x: .value("Month", month.month, unit: .month),
                             y: .value("Paid", NSDecimalNumber(decimal: month.paid).doubleValue))
@@ -207,7 +207,7 @@ struct StatisticsView: View {
         }
 
         if !stats.exemptions.isEmpty {
-            StatCard(title: "Exemptions Claimed", subtitle: "Most cited, and how challenges went", reportID: "exemption-frequency", open: open) {
+            StatisticsCard(title: "Exemptions Claimed", subtitle: "Most cited, and how challenges went", reportID: "exemption-frequency", open: open) {
                 Chart {
                     ForEach(stats.exemptions.prefix(8)) { row in
                         BarMark(x: .value("Claims", row.claims), y: .value("Exemption", row.id))
@@ -223,7 +223,7 @@ struct StatisticsView: View {
         }
 
         if stats.methods.count > 1 {
-            StatCard(title: "How Requests Were Sent", subtitle: "Submission method", reportID: "by-method", open: open) {
+            StatisticsCard(title: "How Requests Were Sent", subtitle: "Submission method", reportID: "by-method", open: open) {
                 SliceDonut(slices: stats.methods)
             }
         }
@@ -246,7 +246,7 @@ struct StatisticsView: View {
 
 // MARK: - Pieces
 
-private struct StatTile: View {
+private struct StatisticsTile: View {
     let title: String
     let value: String
     let detail: String
@@ -292,7 +292,7 @@ private struct StatTile: View {
     }
 }
 
-private struct StatCard<Content: View>: View {
+private struct StatisticsCard<Content: View>: View {
     let title: String
     let subtitle: String
     let reportID: String

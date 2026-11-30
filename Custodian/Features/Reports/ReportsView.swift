@@ -11,6 +11,7 @@
 
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ReportsView: View {
     @Environment(AppEnvironment.self) private var environment

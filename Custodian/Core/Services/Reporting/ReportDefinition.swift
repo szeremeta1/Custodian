@@ -357,6 +357,11 @@ nonisolated struct ReportDefinition: Codable, Hashable, Sendable, Identifiable {
         self.chartMeasure = chartMeasure
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case id, name, summary, category, systemImage, layout, fields, groupBy, measures
+        case eventCategories, eventFields, filter, sortColumn, sortAscending, limit, chart, chartMeasure
+    }
+
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
