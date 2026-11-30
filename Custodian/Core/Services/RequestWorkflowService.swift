@@ -745,6 +745,10 @@ final class RequestWorkflowService {
             message.sentAt = parsed.date
             message.bodyPreview = parsed.bodyPreview
             message.storedFileRelativePath = stored.relativePath
+            message.messageID = parsed.messageID
+            message.inReplyTo = parsed.inReplyTo
+            message.references = parsed.references.joined(separator: " ")
+            message.sha256 = FileHasher.sha256(of: data)
             message.direction = parsed.from.localizedCaseInsensitiveContains(settings.requesterEmail) && !settings.requesterEmail.isEmpty
                 ? .outgoing : .incoming
             message.request = request
