@@ -170,15 +170,22 @@ The dashboard is the whole practice at a glance:
 ![All Requests](Screenshots/requests.png)
 
 **All Requests** lists every request; a workspace in the sidebar lists only
-its own. Each row shows the agency, the date, the status, a deadline badge
-(days left, due today, or days over), a follow-up badge when one is due,
-and a paperclip count.
+its own. Each row shows the agency, the date, the status, your reference
+number, a deadline badge (days left, due today, or days over), a
+follow-up badge when one is due, and a paperclip count.
+
+**Reference numbers.** Every request can carry your own number, such as
+"R-042", separate from the confirmation number the agency gives you. Set
+it in the New Request sheet, on the tracking card or in the inspector.
+Each number can be used once (case doesn't matter), search finds it, and
+Sort → Reference No. orders R-2 before R-10. Once your library uses
+numbers, a new request is offered the next one.
 
 Toolbar controls on the list:
 
 - **Workspace** — switch between all requests and one workspace.
 - **Sort** — Date Submitted, Due Date, Days Overdue, Agency, Status,
-  ascending or descending (remembered).
+  Reference No., ascending or descending (remembered).
 - **Filter** — All, Open, Due This Week, Overdue, Follow-Up Due, Drafts,
   Closed.
 - **Filter requests** field — matches titles and agencies.

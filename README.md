@@ -44,6 +44,32 @@ free software under the GNU General Public License, version 3 or later.
 This README describes `main`. The [latest release](https://github.com/szeremeta1/Custodian/releases/latest)
 can trail it; [CHANGELOG.md](CHANGELOG.md) marks what isn't released yet.
 
+## At a glance
+
+- **Every jurisdiction:** federal FOIA, all 50 states and the District of
+  Columbia, each with its own clock, holiday calendar, extensions, appeal
+  venues, exemptions, official links and draft checks
+  ([the full list](#every-law-custodian-knows)).
+- **Federal filing:** 409 federal FOIA offices from FOIA.gov built in, an
+  opt-in Refresh from FOIA.gov, and a Filing Helper for FOIA.gov and
+  agency portals.
+- **Deadlines that hold up:** tolling, clock stops, corrected filing and
+  received dates, interim replies, extensions and appeal windows, all
+  computed by one engine.
+- **Getting your history in:** a first-run Setup Assistant, and bulk
+  import of spreadsheets, folders, zips and saved mail, with a dry run,
+  Import History and Revert.
+- **Documents:** text recognition, a review tray for imported files, and
+  Acrobat PDF portfolios unpacked into ordinary PDFs.
+- **Your own numbering:** a reference number ("R-042") on every request,
+  separate from the agency's confirmation number.
+- **Archive** requests without deleting them.
+- **AI assistants (MCP):** Claude, Codex and others can read and, if you
+  allow it, record anything you can, with every change logged and
+  undoable.
+- **Your data stays put:** a local-only library, a safety copy of the
+  database on every launch, one-file backups, and no telemetry.
+
 ## Features
 
 ### Requests and deadlines
@@ -93,6 +119,11 @@ can trail it; [CHANGELOG.md](CHANGELOG.md) marks what isn't released yet.
   Draft the GRC complaint or FOIA appeal from a template, mark it filed
   with its docket number, record the decision, and go on to the next venue
   without losing the first.
+- **Reference numbers.** Give each request your own number ("R-042"),
+  separate from the agency's confirmation number. It shows as a chip in
+  the list and on the tracking card, sorts naturally (Sort → Reference
+  No.), is searchable and unique, and new requests take the next number
+  once your library uses them.
 - **Archive.** Hide a request without deleting it (⌃⌘A). It leaves every
   list, figure, chart, report and reminder, and comes back unchanged.
 - **Official links.** The request inspector links each law's statute,
@@ -102,9 +133,77 @@ can trail it; [CHANGELOG.md](CHANGELOG.md) marks what isn't released yet.
 
 Everything jurisdiction-specific (deadlines, holiday calendars,
 terminology, extension tracks, tolling, appeal venues, exemption catalogs,
-practice notes and draft checks) lives in `PublicRecordsLaw` providers.
-Requests under different laws live side by side, per workspace, agency or
-request, each with the right clock.
+practice notes, official links and draft checks) lives in
+`PublicRecordsLaw` providers. Requests under different laws live side by
+side, per workspace, agency or request, each with the right clock, and
+every governing-law picker lists them all.
+
+#### Every law Custodian knows
+
+Federal FOIA, all 50 states and the District of Columbia. A law with two
+clocks is listed twice in the app (Alaska, Idaho, Minnesota and Montana).
+Where a law sets no fixed deadline, Custodian says so rather than invent
+one. Each state's rules are traced to the statute and official guidance in
+its research brief in [Docs/Jurisdictions](Docs/Jurisdictions), with
+anything not confirmed from a primary source marked unverified; provider
+names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
+
+| Jurisdiction | Law | Response clock |
+| --- | --- | --- |
+| Federal | FOIA | 20 working days |
+| Alabama | Open Records Law | 10 calendar days to acknowledge |
+| Alaska | Public Records Act | 10 working days (executive agencies); none (others) |
+| Arizona | Public Records Law | No fixed deadline ("promptly") |
+| Arkansas | FOIA | 3 working days |
+| California | CPRA | 10 calendar days |
+| Colorado | CORA | 3 working days |
+| Connecticut | FOIA | 4 business days |
+| Delaware | FOIA | 15 business days |
+| District of Columbia | D.C. FOIA | 15 business days |
+| Florida | Public Records Act | No fixed deadline ("promptly") |
+| Georgia | Open Records Act | 3 business days |
+| Hawaii | UIPA | 10 business days |
+| Idaho | Public Records Act | 3 working days (residents); 21 days (nonresidents) |
+| Illinois | FOIA | 5 business days |
+| Indiana | APRA | 7 calendar days |
+| Iowa | Open Records Law | No fixed deadline |
+| Kansas | KORA | 3 business days |
+| Kentucky | Open Records Act | 5 business days |
+| Louisiana | Public Records Law | 3 business days (records in use) |
+| Maine | FOAA | 5 business days to acknowledge |
+| Maryland | PIA | 30 calendar days |
+| Massachusetts | Public Records Law | 10 business days |
+| Michigan | FOIA | 5 business days |
+| Minnesota | Data Practices Act | None (public data); 10 business days (data about you) |
+| Mississippi | Public Records Act | 7 working days |
+| Missouri | Sunshine Law | 3 business days |
+| Montana | Right to Know | 5 business days to acknowledge (state); none (local) |
+| Nebraska | Public Records Statutes | 4 business days |
+| Nevada | NPRA | 5 business days |
+| New Hampshire | Right-to-Know Law | 5 business days |
+| New Jersey | OPRA | 7 business days |
+| New Mexico | IPRA | 15 calendar days |
+| New York | FOIL | 5 business days |
+| North Carolina | Public Records Law | No fixed deadline ("as promptly as possible") |
+| North Dakota | Open Records Law | No fixed deadline ("reasonable time") |
+| Ohio | Public Records Act | No fixed deadline ("reasonable period") |
+| Oklahoma | Open Records Act | No fixed deadline ("prompt, reasonable access") |
+| Oregon | Public Records Law | 5 business days to acknowledge |
+| Pennsylvania | RTKL | 5 business days |
+| Rhode Island | APRA | 10 business days |
+| South Carolina | FOIA | 10 business days |
+| South Dakota | Open Records Law | 10 business days |
+| Tennessee | Public Records Act | 7 business days |
+| Texas | Public Information Act | 10 business days (outer limit) |
+| Utah | GRAMA | 10 business days |
+| Vermont | Public Records Act | 3 business days |
+| Virginia | FOIA | 5 working days |
+| Washington | PRA | 5 business days |
+| West Virginia | FOIA | 5 business days |
+| Wisconsin | Public Records Law | No fixed deadline ("as soon as practicable") |
+| Wyoming | Public Records Act | 30 calendar days |
+
+#### Where it goes deepest: OPRA and FOIA
 
 | | NJ OPRA | Federal FOIA |
 | --- | --- | --- |
@@ -112,14 +211,7 @@ request, each with the right clock.
 | Extension | 14 business days (commercial, Daniel's Law); up to 21 business days from the notice (records in storage) | 10 working days for unusual circumstances; tolling for a request for information or a fee question |
 | Appeal venues | Government Records Council and Superior Court, each 45 days | Agency appeal (Custodian counts 90 calendar days from the letter, and shows the agency's own rule when the directory has it); OGIS mediation; district court |
 | Exemption catalog | OPRA's categories, including those added in 2024 | (b)(1)–(b)(9) |
-
-**Every state and DC.** Fifty states and the District of Columbia have
-their own provider; a law with two clocks is listed twice (Alaska, Idaho,
-Minnesota and Montana). Where a law sets no fixed deadline ("promptly",
-"a reasonable time"), Custodian says so rather than invent one. Each has a sourced research brief in
-[Docs/Jurisdictions](Docs/Jurisdictions), with anything not confirmed from
-a primary source marked unverified, and the full table is in
-[Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
+| Letters | Request, certifications, follow-up, GRC complaint, Special Service Charge challenge | Request, administrative appeal, fee waiver, Still-Interested response |
 
 - **Federal FOIA.** Fee categories with statutory letter language,
   expedited processing with a certified justification, a Referred to
@@ -308,8 +400,9 @@ To regenerate them, run `Scripts/capture-screenshots.sh` (see
 ## Install
 
 **Download.** Get the notarized DMG from
-[Releases](https://github.com/szeremeta1/Custodian/releases/latest), open it,
-and drag Custodian to Applications.
+[Releases](https://github.com/szeremeta1/Custodian/releases/latest) and open
+it: the installer window shows Custodian beside your Applications folder,
+with an arrow; drag one onto the other.
 
 **Updates.** Custodian updates itself through Sparkle. **Settings → General →
 Software Update** chooses between checking automatically (daily) and
@@ -416,9 +509,9 @@ xcodebuild -project Custodian.xcodeproj -scheme Custodian -destination 'platform
   PRODUCT_BUNDLE_IDENTIFIER=org.example.custodian-ci CODE_SIGN_IDENTITY=- test
 ```
 
-The suite had 720 tests in 142 suites on 2026-11-30, all passing with Xcode
-27 on macOS 27 (`grep -r "@Test" CustodianTests | wc -l` counts the
-declarations).
+On 2026-11-30 the suite had 684 `@Test` declarations (more cases, since
+some are parameterized); `grep -r "@Test" CustodianTests | wc -l` counts
+them. It must stay green with Xcode 27 on every commit to `main`.
 
 ## Roadmap
 
@@ -464,8 +557,8 @@ Custodian/
 ├── Branding/                   Icon, header, logo kit, banner, palette, BRAND.md, render scripts
 ├── Docs/                       USER-GUIDE · ASSISTANTS · MCP-PARITY · JURISDICTIONS ·
 │                               Jurisdictions/ · FOIA · RELEASING · releases/ · Screenshots/
-├── Scripts/                    release.sh · publish.sh · sparkle-key.sh · capture-screenshots.sh ·
-│                               mcp-parity-doc.py · federal-directory/
+├── Scripts/                    release.sh · make-dmg.sh · publish.sh · sparkle-key.sh ·
+│                               capture-screenshots.sh · mcp-parity-doc.py · federal-directory/
 ├── .github/                    Issue and PR templates · Tests workflow (manual)
 ├── ARCHITECTURE.md · CHANGELOG.md · CONTRIBUTING.md · SECURITY.md
 └── LICENSE · THIRD-PARTY-NOTICES.md
