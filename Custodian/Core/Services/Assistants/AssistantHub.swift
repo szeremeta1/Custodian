@@ -73,6 +73,10 @@ struct AssistantPreparedChange {
     /// What the change did beyond the request's fields (records edited,
     /// created or removed elsewhere), filled in while it runs.
     var recorder: AssistantChangeRecorder?
+    /// False for changes that rewrite files or start background work
+    /// (unpacking a portfolio, re-running text recognition): logged, but
+    /// Undo isn't offered.
+    var undoable = true
     /// Makes the change through the services and returns the result for
     /// the assistant and the request it changed or created.
     var perform: @MainActor () async throws -> (result: JSONValue, request: RecordsRequest?)
@@ -366,7 +370,7 @@ final class AssistantHub {
             let (result, request) = try await prepared.perform()
             let after = request.map(RequestSnapshot.init)
             // An undo can't itself be undone: the rows it removed are gone.
-            if name != Self.undoToolName {
+            if name != Self.undoToolName, prepared.undoable {
                 entry.before = before
                 entry.after = after
                 entry.createdRequest = before == nil && after != nil
@@ -385,7 +389,7 @@ final class AssistantHub {
             var object = result.objectValue ?? ["result": result]
             object["activity_id"] = .string(entry.id.uuidString)
             if let after { object["request_version"] = .string(after.version) }
-            if name != Self.undoToolName {
+            if name != Self.undoToolName, prepared.undoable {
                 object["undo"] = "The user can undo this in Custodian's Assistant Activity window, or call undo_change with this activity_id."
             }
             let final = JSONValue.object(object)

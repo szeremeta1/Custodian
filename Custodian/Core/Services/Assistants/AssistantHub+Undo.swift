@@ -130,6 +130,7 @@ extension AssistantHub {
         }
         try? context.save()
         context.undoManager?.removeAllActions()
+        workflow.statusCatalog.load(from: context)
         workflow.rescheduleNotifications(context: context)
     }
 

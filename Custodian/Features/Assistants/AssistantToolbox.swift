@@ -25,6 +25,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
     let deadlineEngine: DeadlineEngine
     let settings: AppSettings
     let importEngine: ImportEngine
+    let generator: RequestGeneratorService
     /// The moment "now" is; fixed in tests.
     var now: () -> Date = { .now }
 
@@ -44,6 +45,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         deadlineEngine = environment.deadlineEngine
         settings = environment.settings
         importEngine = environment.importEngine
+        generator = environment.generator
         uploads = AssistantUploadStore()
     }
 
@@ -73,6 +75,12 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "find_duplicates": return try findDuplicates(arguments, scope)
         case "plan_import": return try await planImport(arguments, scope)
         case "get_settings": return getSettings()
+        case "list_statuses": return listStatuses()
+        case "list_templates": return try listTemplates(arguments)
+        case "generate_letter": return try generateLetter(arguments, scope)
+        case "list_forms": return listForms()
+        case "list_documents": return try listDocuments(arguments, scope)
+        case "export_requests": return try exportRequests(arguments, scope)
         default: throw AssistantToolError.notFound("No read tool named \(name).")
         }
     }
@@ -115,6 +123,25 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "update_exemption": return try prepareUpdateExemption(arguments, scope)
         case "remove_exemption": return try prepareRemoveExemption(arguments, scope)
         case "duplicate_request": return try prepareDuplicateRequest(arguments, scope)
+        case "create_agency": return try prepareCreateAgency(arguments, scope)
+        case "update_agency": return try prepareUpdateAgency(arguments, scope)
+        case "remove_agency": return try prepareRemoveAgency(arguments, scope)
+        case "create_contact": return try prepareCreateContact(arguments, scope)
+        case "update_contact": return try prepareUpdateContact(arguments, scope)
+        case "remove_contact": return try prepareRemoveContact(arguments, scope)
+        case "create_workspace": return try prepareCreateWorkspace(arguments, scope)
+        case "update_workspace": return try prepareUpdateWorkspace(arguments, scope)
+        case "create_status": return try prepareCreateStatus(arguments, scope)
+        case "update_status": return try prepareUpdateStatus(arguments, scope)
+        case "remove_status": return try prepareRemoveStatus(arguments, scope)
+        case "create_template": return try prepareCreateTemplate(arguments, scope)
+        case "update_template": return try prepareUpdateTemplate(arguments, scope)
+        case "remove_template": return try prepareRemoveTemplate(arguments, scope)
+        case "add_form": return try prepareAddForm(arguments, scope)
+        case "remove_form": return try prepareRemoveForm(arguments, scope)
+        case "file_document": return try prepareFileDocument(arguments, scope)
+        case "rerun_text_recognition": return try prepareRerunTextRecognition(arguments, scope)
+        case "unpack_portfolio": return try prepareUnpackPortfolio(arguments, scope)
         default: throw AssistantToolError.notFound("No change tool named \(name).")
         }
     }
