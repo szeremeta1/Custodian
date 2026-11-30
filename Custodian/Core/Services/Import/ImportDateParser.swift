@@ -48,11 +48,25 @@ nonisolated enum ImportDateParser {
         if let iso = try? Date(trimmed, strategy: .iso8601) {
             return calendarDateIfUTCMidnight(iso)
         }
+        // "1/6/25": a two-digit year. The four-digit formats would read
+        // it as the year 25, so it gets its own formatter.
+        if trimmed.wholeMatch(of: /\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2}/) != nil {
+            let separator = trimmed.first { !$0.isNumber } ?? "/"
+            return twoDigitYear.date(from: trimmed.replacingOccurrences(of: String(separator), with: "/"))
+        }
         for formatter in formatters {
-            if let date = formatter.date(from: trimmed) {
+            if let date = formatter.date(from: trimmed), Calendar.current.component(.year, from: date) >= 1000 {
                 return date
             }
         }
         return nil
     }
+
+    private static let twoDigitYear: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "M/d/yy"
+        formatter.twoDigitStartDate = Calendar(identifier: .gregorian).date(from: DateComponents(year: 1950, month: 1, day: 1))
+        return formatter
+    }()
 }
