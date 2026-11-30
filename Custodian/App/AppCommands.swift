@@ -55,6 +55,13 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("e", modifiers: [.command, .shift])
             .disabled(isLocked)
+
+            Divider()
+
+            Button("Apply Corrections File…") {
+                appState.isApplyCorrectionsPresented = true
+            }
+            .disabled(isLocked)
         }
 
         CommandGroup(after: .textEditing) {

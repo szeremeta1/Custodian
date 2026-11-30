@@ -96,6 +96,11 @@ final class AppSettings {
     var lastRegisterSyncDate: Date? { didSet { store.set(lastRegisterSyncDate, forKey: "lastRegisterSyncDate") } }
     var lastRegisterSyncSummary: String { didSet { store.set(lastRegisterSyncSummary, forKey: "lastRegisterSyncSummary") } }
 
+    // MARK: Corrections files
+    /// SHA-256 of every corrections file already applied (launch-time
+    /// auto-apply runs a given file once).
+    var appliedCorrectionsSHAs: [String] { didSet { store.set(appliedCorrectionsSHAs, forKey: "appliedCorrectionsSHAs") } }
+
     /// Pass a scratch `UserDefaults` suite in tests to avoid touching the
     /// user's real preferences.
     init(store: UserDefaults = .standard) {
@@ -123,6 +128,7 @@ final class AppSettings {
         registerAutoSync = store.object(forKey: "registerAutoSync") as? Bool ?? true
         lastRegisterSyncDate = store.object(forKey: "lastRegisterSyncDate") as? Date
         lastRegisterSyncSummary = store.string(forKey: "lastRegisterSyncSummary") ?? ""
+        appliedCorrectionsSHAs = store.stringArray(forKey: "appliedCorrectionsSHAs") ?? []
     }
 
     // MARK: Typed accessors
