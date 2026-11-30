@@ -4,7 +4,9 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Destinations and workspaces. Workspace rows show a live open-request
-//  count and support rename/archive/delete via context menu.
+//  count and support rename/archive/delete via context menu. Archived
+//  requests get their own row while there are any, like Notes' Recently
+//  Deleted.
 //
 
 import SwiftData
@@ -15,6 +17,7 @@ struct SidebarView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Workspace.sortOrder) private var workspaces: [Workspace]
+    @Query(filter: #Predicate<RecordsRequest> { $0.archivedAt != nil }) private var archivedRequests: [RecordsRequest]
 
     var body: some View {
         @Bindable var appState = appState
@@ -22,6 +25,12 @@ struct SidebarView: View {
         List(selection: $appState.sidebarSelection) {
             Section {
                 destinationRows(.library)
+                // Stays while selected, so unarchiving the last request
+                // doesn't pull the list out from under the window.
+                if !archivedRequests.isEmpty || appState.sidebarSelection == .archive {
+                    ArchiveRow(count: archivedRequests.count)
+                        .tag(SidebarItem.archive)
+                }
             }
 
             Section("Workspaces") {
@@ -92,8 +101,10 @@ private struct WorkspaceRow: View {
     @State private var isConfirmingDelete = false
     @State private var isDropTarget = false
 
+    /// Open requests that aren't archived: what the workspace still has
+    /// in play.
     private var openCount: Int {
-        workspace.requestList.count(where: { environment.statusCatalog.isOpen($0.statusKey) })
+        workspace.requestList.unarchived.count(where: { environment.statusCatalog.isOpen($0.statusKey) })
     }
 
     var body: some View {
@@ -158,6 +169,41 @@ private struct WorkspaceRow: View {
         for request in requests {
             environment.workflow.move(request, to: workspace, context: modelContext)
         }
+        return true
+    }
+}
+
+/// The Archived row. Requests dragged onto it are archived, as messages
+/// dragged onto Mail's Archive mailbox are.
+private struct ArchiveRow: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var modelContext
+
+    let count: Int
+    @State private var isDropTarget = false
+
+    var body: some View {
+        Label(SidebarItem.archive.title, systemImage: SidebarItem.archive.systemImage)
+            .badge(count)
+            .dropDestination(for: String.self) { items, _ in
+                archiveDroppedRequests(items)
+            } isTargeted: { isDropTarget = $0 }
+            .listRowBackground(
+                isDropTarget
+                    ? RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.tint.opacity(0.25))
+                    : nil
+            )
+    }
+
+    private func archiveDroppedRequests(_ items: [String]) -> Bool {
+        let requests = items.flatMap(RequestDragPayload.decode)
+            .compactMap { NavigationRestoration.request(uid: $0.uuidString, context: modelContext) }
+            .filter { !$0.isArchived }
+        guard !requests.isEmpty else { return false }
+        let ids = Set(requests.map(\.persistentModelID))
+        appState.deselect { ids.contains($0.persistentModelID) }
+        environment.workflow.archive(requests, context: modelContext)
         return true
     }
 }

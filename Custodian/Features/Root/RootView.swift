@@ -125,7 +125,7 @@ private struct ContentColumnView: View {
         switch appState.sidebarSelection {
         case .dashboard:
             UpNextColumnView()
-        case .allRequests, .workspace, .none:
+        case .allRequests, .archive, .workspace, .none:
             RequestListView()
         case .documents:
             DocumentFiltersColumnView()
@@ -156,7 +156,7 @@ private struct DetailColumnView: View {
         switch appState.sidebarSelection {
         case .dashboard:
             DashboardView()
-        case .allRequests, .workspace, .none:
+        case .allRequests, .archive, .workspace, .none:
             if let request = appState.selectedRequest {
                 RequestDetailView(request: request)
             } else if appState.selectedRequests.count > 1 {
