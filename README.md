@@ -190,6 +190,17 @@ letters, and appeal routes for each.
 - Sandboxed container and hardened runtime, with FileVault for data at
   rest, plus an app lock gated by Touch ID / account password.
 
+### AI assistants (MCP)
+
+- **Assistants** — Claude, Codex and any other MCP client can read your
+  requests, deadlines, agencies and documents, and (if you allow it)
+  record responses, fees, extensions, notes and status changes. Off by
+  default and read only until you choose otherwise; optionally limited to
+  chosen workspaces, or with every change waiting for your approval.
+  Window → Assistant Activity logs every call with one-click Undo.
+  Custodian never sends, files or pays anything. See
+  [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md).
+
 ### Import and export
 
 - **File → Import Requests from CSV…** reads a spreadsheet saved as CSV
@@ -302,6 +313,7 @@ templates (six for OPRA, four for FOIA), and a starter workspace. Set your reque
 | --- | --- |
 | [Docs/USER-GUIDE.md](Docs/USER-GUIDE.md) | Every screen, the request lifecycle, appeals, settings, keyboard shortcuts |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, engines, data model, services, and the reasons behind them |
+| [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md) | Connecting Claude, Codex and other AI assistants; what they can do; Activity and Undo |
 | [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md) | Adding a public-records law as a provider |
 | [Docs/FOIA.md](Docs/FOIA.md) | The sourced research brief behind the federal FOIA provider |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Building, testing, the demo library, commit and schema conventions |
@@ -339,6 +351,10 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design document.
 - Data at rest is protected by the app container and FileVault, with an
   optional app lock (Touch ID / account password).
 - Apple Intelligence runs on-device; nothing leaves the Mac.
+- AI assistants are off by default. When you turn them on, they reach
+  Custodian only through a local port on this Mac (no network listener);
+  what an assistant does with what it reads is up to that assistant and
+  its provider.
 - iCloud sync is opt-in and off by default. Leave it off and Custodian
   stays purely local.
 
