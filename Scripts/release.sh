@@ -148,14 +148,9 @@ rm -f "$out/.notary-id"
 xcrun stapler staple "$app"
 xcrun stapler validate "$app"
 
-# Plain, Finder-friendly DMG: the app beside an Applications alias.
+# The designed installer window: the app beside an Applications alias (Scripts/make-dmg.sh).
 dmg=$out/Custodian-$version.dmg
-stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
-ditto "$app" "$stage/Custodian.app"
-ln -s /Applications "$stage/Applications"
-rm -f "$dmg"
-hdiutil create -quiet -volname "Custodian $version" -srcfolder "$stage" -fs HFS+ -format ULFO "$dmg"
+Scripts/make-dmg.sh "$app" "$version" "$dmg"
 identity=$(codesign -dv --verbose=2 "$app" 2>&1 | sed -n 's/^Authority=\(Developer ID Application:.*\)$/\1/p' | head -1)
 codesign --force --timestamp --sign "$identity" "$dmg"
 check_team "$dmg"
