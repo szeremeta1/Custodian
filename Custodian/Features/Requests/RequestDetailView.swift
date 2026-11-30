@@ -21,6 +21,7 @@ struct RequestDetailView: View {
     @State private var isSubmitSheetPresented = false
     @State private var isExtensionSheetPresented = false
     @State private var isTollingSheetPresented = false
+    @State private var isFilingHelperPresented = false
     @State private var isResponseSheetPresented = false
     @State private var isFeeSheetPresented = false
     @State private var isMilestoneSheetPresented = false
@@ -101,6 +102,13 @@ struct RequestDetailView: View {
                     .help("Copies the generated request letter and opens the agency's submission portal")
                 }
 
+                Button {
+                    isFilingHelperPresented = true
+                } label: {
+                    Label("Filing Helper", systemImage: "list.clipboard")
+                }
+                .help("Copy each answer an online request form asks for, and open FOIA.gov or the agency's portal")
+
                 if environment.intelligence != nil {
                     Button {
                         isFollowUpPresented = true
@@ -126,6 +134,7 @@ struct RequestDetailView: View {
         .sheet(isPresented: $isSubmitSheetPresented) { SubmitRequestSheet(request: request) }
         .sheet(isPresented: $isExtensionSheetPresented) { ExtensionSheet(request: request) }
         .sheet(isPresented: $isTollingSheetPresented) { TollingSheet(request: request) }
+        .sheet(isPresented: $isFilingHelperPresented) { FilingHelperSheet(request: request) }
         .sheet(isPresented: $isResponseSheetPresented) { ResponseSheet(request: request) }
         .sheet(isPresented: $isFeeSheetPresented) { FeeSheet(request: request) }
         .sheet(isPresented: $isMilestoneSheetPresented) { MilestoneSheet(request: request) }
@@ -246,6 +255,7 @@ struct RequestDetailView: View {
             draftFollowUp: hasIntelligence && submitted ? { isFollowUpPresented = true } : nil,
             emailCustodian: hasCustodianEmail ? { emailCustodian() } : nil,
             generateLetter: { generateDocuments() },
+            openFilingHelper: { isFilingHelperPresented = true },
             duplicate: {
                 appState.selectedRequest = environment.workflow.duplicate(request, context: modelContext)
             },
@@ -494,17 +504,9 @@ struct RequestDetailView: View {
     /// to the raw records description if no letter template exists for
     /// the request's law.
     private func openPortal(_ portal: URL) {
-        var text = request.requestText
-        let templates = (try? modelContext.fetch(FetchDescriptor<RequestTemplate>())) ?? []
-        if let template = templates.first(where: { $0.kind == .requestLetter && $0.lawID == request.lawID && $0.isBuiltIn })
-            ?? templates.first(where: { $0.kind == .requestLetter && $0.lawID == request.lawID }) {
-            text = environment.generator.generate(
-                from: template,
-                request: request,
-                agency: request.agency,
-                settings: environment.settings
-            ).body
-        }
+        let text = environment.generator.requestLetter(
+            for: request, context: modelContext, settings: environment.settings
+        ) ?? request.requestText
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
         NSWorkspace.shared.open(portal)

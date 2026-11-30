@@ -180,6 +180,32 @@ nonisolated struct FederalFOIA: PublicRecordsLaw {
         ]
     }
 
+    /// Where federal requesters go. Each agency's own portal and FOIA.gov
+    /// form live in the federal agency directory, per component.
+    var officialResources: [LawResource] {
+        [
+            LawResource(id: "foia-statute", title: "5 U.S.C. § 552",
+                        link: "https://www.law.cornell.edu/uscode/text/5/552", kind: .statute),
+            LawResource(id: "foia-gov", title: "FOIA.gov",
+                        link: "https://www.foia.gov/", kind: .portal,
+                        summary: "The government-wide portal. Many agencies take requests through its form; others link to their own portal."),
+            LawResource(id: "foia-gov-agency-search", title: "Find an agency on FOIA.gov",
+                        link: "https://www.foia.gov/agency-search.html", kind: .portal,
+                        summary: "Every agency component with its FOIA contacts, public liaison and request form."),
+            LawResource(id: "foia-gov-how-to", title: "How to make a FOIA request",
+                        link: "https://www.foia.gov/how-to.html", kind: .guidance),
+            LawResource(id: "foia-doj-guide", title: "DOJ Guide to the Freedom of Information Act",
+                        link: "https://www.justice.gov/oip/doj-guide-freedom-information-act-0", kind: .guidance,
+                        summary: "The Office of Information Policy's chapter-by-chapter treatment of the statute and case law."),
+            LawResource(id: "foia-doj-regs", title: "DOJ FOIA regulations (28 C.F.R. Part 16)",
+                        link: "https://www.ecfr.gov/current/title-28/chapter-I/part-16", kind: .regulation,
+                        summary: "Each agency publishes its own FOIA regulations; DOJ's are the common template."),
+            LawResource(id: "foia-ogis", title: "Office of Government Information Services (OGIS)",
+                        link: "https://www.archives.gov/ogis", kind: .appealBody,
+                        summary: "The FOIA ombudsman at the National Archives: free mediation between requesters and agencies."),
+        ].compactMap { $0 }
+    }
+
     var exemptionCatalog: [ExemptionDescriptor] {
         [
             ExemptionDescriptor(

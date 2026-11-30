@@ -412,3 +412,19 @@ struct FederalAgencyDirectoryTests {
         #expect(imported.allSatisfy { $0.notes.contains("Source:") })
     }
 }
+
+@Suite("Federal FOIA official links")
+struct FederalFOIAResourceTests {
+    @Test("Statute, FOIA.gov, DOJ guidance and OGIS are all listed and survive the https check")
+    func officialResources() {
+        let resources = FederalFOIA().officialResources
+        #expect(resources.count == 7)
+        #expect(resources.allSatisfy { $0.url.scheme == "https" && $0.url.host() != nil })
+        #expect(Set(resources.map(\.id)).count == resources.count)
+        #expect(resources.allSatisfy { $0.id.hasPrefix("foia-") })
+        let kinds = Set(resources.map(\.kind))
+        #expect(kinds.isSuperset(of: [.statute, .portal, .guidance, .regulation, .appealBody]))
+        #expect(resources.contains { $0.url.host() == "www.foia.gov" && $0.kind == .portal })
+        #expect(resources.contains { $0.url.host() == "www.archives.gov" && $0.kind == .appealBody })
+    }
+}
