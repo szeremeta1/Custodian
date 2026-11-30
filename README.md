@@ -181,14 +181,11 @@ letters, and appeal routes for each.
   one: the restore is staged, applied on relaunch before the store opens,
   and the replaced data is kept in a PreRestore safety folder. Hand-made
   copies of the container restore the same way.
-- **iCloud sync** — the iCloud capability is live: the app signs with
-  CloudKit entitlements for the container `iCloud.aszeremeta.CustodianApp`,
-  and the schema is fully CloudKit-compatible (all relationships optional,
-  defaults everywhere, no unique constraints). Flip **Settings → Storage &
-  Sync → Sync with iCloud** and relaunch to enable mirroring; leave it off
-  and Custodian stays purely local. If CloudKit is ever unavailable (no
-  account signed in, network issues at first setup), the app logs the
-  downgrade and opens the local store — sync is strictly additive.
+- **Local only** — the library never syncs through iCloud. iCloud sync was
+  removed in 1.3.1 after CloudKit's "account changed" reset deleted every
+  row of a real library at launch. Each launch keeps a safety copy of the
+  database (the newest seven, in `Safety Copies` beside the store), and
+  backups are the way to move or protect a library.
 
 ### Security & app lock
 
@@ -297,9 +294,9 @@ download or feed is refused.
 1. Clone the repository and open `Custodian.xcodeproj` in Xcode 27.
 2. Select the `Custodian` scheme and a "My Mac" destination.
 3. In Signing & Capabilities, choose your own team (the project names the
-   maintainer's). The iCloud capability needs a team that owns the container
-   `iCloud.aszeremeta.CustodianApp`; without it, remove the iCloud capability
-   or change the container identifier, and leave iCloud sync off.
+   maintainer's). The target still carries the iCloud capability from
+   earlier releases, though the app no longer uses it; without a team that
+   owns `iCloud.aszeremeta.CustodianApp`, remove the capability.
 4. Run (⌘R). Development builds never update themselves.
 
 Without a development team, build and test from the command line with
