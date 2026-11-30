@@ -699,15 +699,32 @@ final class RequestWorkflowService {
     /// Imports an .eml file: parses headers into an EmailMessage, preserves
     /// the original in the store, and links both to the request.
     func linkEmailFile(_ url: URL, to request: RecordsRequest, context: ModelContext) async {
+        let data: Data
         do {
             let accessing = url.startAccessingSecurityScopedResource()
-            let data = try Data(contentsOf: url)
-            if accessing { url.stopAccessingSecurityScopedResource() }
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            data = try Data(contentsOf: url)
+        } catch {
+            appendEvent(.custom, to: request, title: "Email Import Failed",
+                        detail: "\(url.lastPathComponent): \(error.localizedDescription)")
+            save(context)
+            return
+        }
+        await linkEmail(data: data, fileName: url.lastPathComponent, to: request, context: context)
+    }
 
+    /// Files a raw RFC 822 message (an .eml file's bytes) as correspondence:
+    /// parses the headers into an EmailMessage, preserves the original in
+    /// the store, links both to the request and runs the tripwire. Returns
+    /// the message, or nil when the original couldn't be stored (the
+    /// failure is logged on the timeline).
+    @discardableResult
+    func linkEmail(data: Data, fileName: String, to request: RecordsRequest, context: ModelContext) async -> EmailMessage? {
+        do {
             let parsed = EMLParser.parse(data: data)
             let stored = try await attachmentStore.store(
                 data: data,
-                fileName: url.lastPathComponent,
+                fileName: fileName,
                 contentType: .emailMessage
             )
 
@@ -720,7 +737,7 @@ final class RequestWorkflowService {
             message.request = request
             context.insert(message)
 
-            appendEvent(.emailLinked, to: request, detail: parsed.subject.isEmpty ? url.lastPathComponent : parsed.subject)
+            appendEvent(.emailLinked, to: request, detail: parsed.subject.isEmpty ? fileName : parsed.subject)
 
             // Incoming mail runs through the tripwire: a "still interested"
             // or closure letter deserves more than a quiet row.
@@ -729,14 +746,16 @@ final class RequestWorkflowService {
                 flagCorrespondenceThreat(
                     detection,
                     on: request,
-                    source: parsed.subject.isEmpty ? url.lastPathComponent : "“\(parsed.subject)”"
+                    source: parsed.subject.isEmpty ? fileName : "“\(parsed.subject)”"
                 )
             }
             save(context)
+            return message
         } catch {
             appendEvent(.custom, to: request, title: "Email Import Failed",
-                        detail: "\(url.lastPathComponent): \(error.localizedDescription)")
+                        detail: "\(fileName): \(error.localizedDescription)")
             save(context)
+            return nil
         }
     }
 
