@@ -4,7 +4,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Versioned schema and migration plan. Each schema version is a frozen
-//  snapshot (see CustodianSchemaV1/V2/V3.swift); the
+//  snapshot (see CustodianSchemaV1/V2/V3/V4.swift); the
 //  newest version lists the live model classes. The rest of the app only
 //  ever sees `CurrentSchema`.
 //
@@ -22,14 +22,18 @@
 //  requestTypeRaw, requestKindRaw, topic, identifiers, registerStatusNote,
 //  fileReferences, relatedRegisterIDs, lastReplyAt, agencyStatedDueAt,
 //  followUpOverrideAt, registerSyncedStatusKey, registerSyncedAt).
+//
+//  V4 → V5 (archive release): one additive, optional attribute,
+//  RecordsRequest.archivedAt. Nil means not archived, so every existing
+//  request arrives unarchived.
 //  Every stage is lightweight.
 //
 
 import Foundation
 import SwiftData
 
-nonisolated enum CustodianSchemaV4: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(4, 0, 0) }
+nonisolated enum CustodianSchemaV5: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(5, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [
@@ -54,7 +58,10 @@ nonisolated enum CustodianSchemaV4: VersionedSchema {
 
 nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [CustodianSchemaV1.self, CustodianSchemaV2.self, CustodianSchemaV3.self, CustodianSchemaV4.self]
+        [
+            CustodianSchemaV1.self, CustodianSchemaV2.self, CustodianSchemaV3.self,
+            CustodianSchemaV4.self, CustodianSchemaV5.self,
+        ]
     }
 
     static var stages: [MigrationStage] {
@@ -71,9 +78,13 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
                 fromVersion: CustodianSchemaV3.self,
                 toVersion: CustodianSchemaV4.self
             ),
+            .lightweight(
+                fromVersion: CustodianSchemaV4.self,
+                toVersion: CustodianSchemaV5.self
+            ),
         ]
     }
 }
 
 /// Convenience alias for the current schema version.
-typealias CurrentSchema = CustodianSchemaV4
+typealias CurrentSchema = CustodianSchemaV5
