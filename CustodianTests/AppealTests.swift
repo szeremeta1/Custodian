@@ -38,14 +38,14 @@ private func makeTestEnvironment() -> AppEnvironment {
 struct AppealVenueTests {
     let law = NewJerseyOPRA()
 
-    @Test("OPRA offers the GRC (no fixed window) and Superior Court (45 calendar days)")
+    @Test("OPRA offers the GRC and Superior Court, both within 45 calendar days")
     func venues() {
         let venues = law.appealOptions
         #expect(venues.count == 2)
 
         let grc = venues.first { $0.id == "nj-grc" }
         #expect(grc != nil)
-        #expect(grc?.filingWindow == nil)
+        #expect(grc?.filingWindow == .calendarDays(45))
 
         let court = venues.first { $0.id == "nj-superior-court" }
         #expect(court != nil)
