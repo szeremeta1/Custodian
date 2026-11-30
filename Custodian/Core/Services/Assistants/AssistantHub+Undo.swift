@@ -57,6 +57,11 @@ extension AssistantHub {
             for id in effects.created where restorer.find(id: id) == nil {
                 return "The \(AssistantRowRestorer.kind(ofID: id)) it added is gone."
             }
+            for removed in effects.removed {
+                if let held = removed.heldPath, !workflow.attachmentStore.isHeld(held) {
+                    return "The file it removed is no longer kept (removed files are kept for 90 days)."
+                }
+            }
             for setting in effects.settings where toolbox?.settingValue(setting.id) != setting.after {
                 return "The setting \(setting.id.replacingOccurrences(of: "_", with: " ")) has changed since."
             }

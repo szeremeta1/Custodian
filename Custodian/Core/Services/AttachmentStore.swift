@@ -218,6 +218,10 @@ actor AttachmentStore {
     /// undone. Hidden, inside the store, so a backup carries them too.
     nonisolated static let setAsideFolder = ".Removed"
 
+    /// How long a removed file waits before the launch-time purge
+    /// deletes it; after that the removal can't be undone.
+    nonisolated static let setAsideLifetime: TimeInterval = 90 * 24 * 60 * 60
+
     /// Moves a stored file's folder aside instead of deleting it, and
     /// returns the path it now has (relative to the store). Nil when the
     /// file isn't in the store (a linked file, or one already gone).

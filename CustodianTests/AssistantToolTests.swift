@@ -211,7 +211,7 @@ struct AssistantSafetyTests {
         #expect(fixture.overdue.feeList.count == 1)
     }
 
-    @Test("More than 60 changes a minute are refused")
+    @Test("More than the per-minute limit of changes is refused")
     func rateLimit() async {
         let fixture = AssistantFixture()
         for index in 0..<AssistantHub.writesPerMinute {
