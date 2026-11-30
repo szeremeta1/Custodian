@@ -49,6 +49,13 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields.
 - File → Import Requests from CSV… is now File → Import…, and the import
   screen is new.
 
+### Fixed
+
+- If your library can't be opened (for example, it was last opened by a
+  newer Custodian), Custodian now says so at launch and offers to quit.
+  Before, it showed an empty library that looked normal, and nothing added
+  to it was saved.
+
 ## 1.2 (build 7) — 2026-11-30
 
 AI assistants can now use Custodian.
