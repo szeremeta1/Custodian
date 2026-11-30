@@ -35,10 +35,10 @@ struct AssistantActivityView: View {
         VSplitView {
             Table(entries, selection: $selection) {
                 TableColumn("Time") { entry in
-                    Text(entry.date.formatted(date: .abbreviated, time: .standard))
+                    Text(Self.timeText(entry.date))
                         .foregroundStyle(.secondary)
                 }
-                .width(min: 120, ideal: 150)
+                .width(min: 90, ideal: 130)
                 TableColumn("Assistant") { entry in
                     Text(entry.clientName)
                 }
@@ -63,7 +63,7 @@ struct AssistantActivityView: View {
                     Button("Undo This Change…") { pendingUndo = entry }
                 }
             }
-            .frame(minHeight: 200)
+            .frame(maxWidth: .infinity, minHeight: 200)
 
             Group {
                 if let selected {
@@ -80,9 +80,13 @@ struct AssistantActivityView: View {
                     )
                 }
             }
-            .frame(minHeight: 160)
+            .frame(maxWidth: .infinity, minHeight: 160)
         }
-        .frame(minWidth: 680, minHeight: 460)
+        .frame(minWidth: 680, maxWidth: .infinity, minHeight: 460, maxHeight: .infinity)
+        .onAppear {
+            // Open on the latest change, the entry most worth a look.
+            if selection == nil { selection = hub.log.entries.first(where: \.isWrite)?.id }
+        }
         .toolbar {
             ToolbarItem {
                 Toggle(isOn: $showsChangesOnly) {
@@ -137,6 +141,13 @@ struct AssistantActivityView: View {
                 LockScreenView()
             }
         }
+    }
+
+    /// "7:56 AM" today, "Nov 29, 7:56 AM" before.
+    private static func timeText(_ date: Date) -> String {
+        Calendar.current.isDateInToday(date)
+            ? date.formatted(date: .omitted, time: .shortened)
+            : date.formatted(.dateTime.month(.abbreviated).day().hour().minute())
     }
 
     private func undo(_ entry: AssistantActivityEntry) {
