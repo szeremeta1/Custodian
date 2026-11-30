@@ -21,12 +21,24 @@ type per public-records law, conforming to `PublicRecordsLaw`
 | `UtahGRAMA` | `us-ut-grama` | 10 business days | `RuleBasedHolidayProvider.utah` |
 | `WashingtonPRA` | `us-wa-pra` | 5 business days | `RuleBasedHolidayProvider.washington` |
 | `WyomingPRA` | `us-wy-pra` | 30 calendar days | `RuleBasedHolidayProvider.wyoming` |
+| `ConnecticutFOIA` | `us-ct-foia` | 4 business days | `RuleBasedHolidayProvider.connecticut` |
+| `DelawareFOIA` | `us-de-foia` | 15 business days | `RuleBasedHolidayProvider.delaware` |
+| `DistrictOfColumbiaFOIA` | `us-dc-foia` | 15 business days | `RuleBasedHolidayProvider.districtOfColumbia` |
+| `MaineFOAA` | `us-me-foaa` | 5 business days to acknowledge | `RuleBasedHolidayProvider.maine` |
+| `MarylandPIA` | `us-md-pia` | 30 calendar days | `RuleBasedHolidayProvider.maryland` |
+| `MassachusettsPRL` | `us-ma-prl` | 10 business days | `RuleBasedHolidayProvider.massachusetts` |
+| `NewHampshireRTK` | `us-nh-rtk` | 5 business days | `RuleBasedHolidayProvider.newHampshire` |
+| `NewYorkFOIL` | `us-ny-foil` | 5 business days | `RuleBasedHolidayProvider.newYork` |
+| `PennsylvaniaRTKL` | `us-pa-rtkl` | 5 business days | `RuleBasedHolidayProvider.pennsylvania` |
+| `RhodeIslandAPRA` | `us-ri-apra` | 10 business days | `RuleBasedHolidayProvider.rhodeIsland` |
+| `VermontPRA` | `us-vt-pra` | 3 business days | `RuleBasedHolidayProvider.vermont` |
 
 The Western providers live in `Custodian/Core/LawEngine/West/` and their
 calendars in `Custodian/Core/DeadlineEngine/West/`; each state's sourced
-research brief is `Docs/Jurisdictions/<ST>.md`.
+research brief is `Docs/Jurisdictions/<ST>.md`. The Northeast providers
+and calendars live in the matching `Northeast/` folders.
 
-Adding Pennsylvania's RTKL, New York's FOIL or any other law means writing
+Adding any other law means writing
 one provider (and usually one holiday calendar), registering it, and
 seeding its templates. Deadlines, the extension sheet, the exemption
 ledger, appeal venues, the request linter and the governing-law pickers
@@ -165,9 +177,10 @@ What each requirement drives:
 | `extensionTiers` | The Grant Extension sheet's reasons; `requiresNoticeWithinOriginalWindow` drives the sheet's late-notice warning (note that `RecordsRequest.extensionNoticeWasLate`, which flags the timeline and inspector, applies to every tier) |
 | `tollingRules` | The Record Tolling sheet's grounds (FOIA: request for information, fee clarification); empty hides the action |
 | `exemptionCatalog` | The Exemptions Cited menu and the dashboard's win rates (free-form codes still work without it) |
+| `officialResources` | The inspector's Official Links: portals, the statute, forms, guidance and appeal bodies. Build each with `LawResource(id:title:link:kind:)`, which drops anything that isn't https, and `compactMap` the list |
 | `validate(_:)` | The request editor's linter. Takes a plain `RequestDraft`; never touches SwiftData |
 
-`extensionTiers`, `tollingRules` and `exemptionCatalog` have empty defaults, so a provider
+`extensionTiers`, `tollingRules`, `exemptionCatalog` and `officialResources` have empty defaults, so a provider
 can start without them.
 
 Calendar-day windows (`.calendarDays`) apply the last-day rule: a window

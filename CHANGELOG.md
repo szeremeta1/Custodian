@@ -7,6 +7,18 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Added
 
+- **Eleven Northeast laws.** Connecticut, Delaware, the District of
+  Columbia, Maine, Maryland, Massachusetts, New Hampshire, New York,
+  Pennsylvania, Rhode Island and Vermont, each with its own response clock,
+  state holiday calendar (Saturday holidays stay put in New York and
+  Massachusetts and move to Monday in Rhode Island), extension tracks,
+  appeal venues and filing windows, exemption catalog, practice notes and
+  draft checks. Sourced research for each is in
+  [Docs/Jurisdictions](Docs/Jurisdictions). No schema change.
+
+- **Official links.** A law can list its official portals, statute, forms,
+  guidance and appeal bodies, shown in the request inspector.
+
 - **Thirteen Western state laws.** Alaska, Arizona, California, Colorado,
   Hawaii, Idaho, Montana, Nevada, New Mexico, Oregon, Utah, Washington and
   Wyoming now appear in every governing-law picker, each with its own
