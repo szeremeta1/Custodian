@@ -291,6 +291,32 @@ extension RequestWorkflowService {
         }
     }
 
+    // MARK: Moving between requests
+
+    /// Files a document or email on another request, logged on both
+    /// timelines. Returns the target's timeline entry.
+    @discardableResult
+    func moveFiled(_ row: any PersistentModel, from source: RecordsRequest, to target: RecordsRequest, context: ModelContext) -> TimelineEvent? {
+        let name: String
+        if let attachment = row as? Attachment {
+            attachment.request = target
+            name = attachment.fileName
+        } else if let email = row as? EmailMessage {
+            email.request = target
+            name = email.displaySubject
+        } else {
+            return nil
+        }
+        source.updatedAt = .now
+        target.updatedAt = .now
+        appendEvent(.custom, to: source, title: "Moved to Another Request", detail: "“\(name)” is now on “\(target.displayTitle)”.")
+        let event = TimelineEvent(kind: .custom, title: "Moved from Another Request", detail: "“\(name)” came from “\(source.displayTitle)”.")
+        event.request = target
+        context.insert(event)
+        save(context, undoName: "Move to Request")
+        return event
+    }
+
     // MARK: Renaming and setting aside
 
     /// Renames an attachment as Custodian shows it. The file on disk keeps

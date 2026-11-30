@@ -111,13 +111,15 @@ nonisolated struct AssistantChangeEffects: Codable, Equatable, Sendable {
 final class AssistantChangeRecorder {
     private(set) var effects = AssistantChangeEffects()
     private var watched: [(kind: String, id: String, before: AssistantRowFields, row: any AssistantRow)] = []
+    /// Records made by the change; their ids are read once they're saved.
+    private var made: [any AssistantRow] = []
 
     func touch(_ id: String) {
         if !effects.touched.contains(id) { effects.touched.append(id) }
     }
 
     func created(_ row: some AssistantRow) {
-        effects.created.append(row.assistantID)
+        made.append(row)
     }
 
     func removed(_ row: some AssistantRow, heldPath: String? = nil) {
@@ -125,6 +127,11 @@ final class AssistantChangeRecorder {
             kind: type(of: row).rowKind, id: row.assistantID, fields: row.rowFields,
             requestUID: row.owningRequestUID, heldPath: heldPath
         ))
+    }
+
+    /// Records a removal described ahead of time.
+    func appendRemoved(_ row: AssistantRemovedRow) {
+        effects.removed.append(row)
     }
 
     /// Remembers a record's fields before the change edits it.
@@ -140,6 +147,10 @@ final class AssistantChangeRecorder {
 
     /// Diffs the watched records against how they are now.
     func finish() -> AssistantChangeEffects {
+        for row in made where !row.isDeleted && !effects.created.contains(row.assistantID) {
+            effects.created.append(row.assistantID)
+        }
+        made = []
         for item in watched {
             guard !item.row.isDeleted else { continue }
             let after = item.row.rowFields
@@ -185,6 +196,7 @@ extension Attachment: AssistantRow {
         f.set("original_file_name", originalFileName); f.set("document_kind", documentKindRaw)
         f.set("import_batch", importBatchID); f.set("original_modified", originalModifiedAt)
         f.set("needs_review", needsReview); f.set("match_note", matchNote)
+        f.set("request_id", request?.uid.uuidString ?? "")
         return f
     }
 
@@ -205,6 +217,7 @@ extension Attachment: AssistantRow {
         if f.has("original_modified") { originalModifiedAt = f.date("original_modified") }
         if f.has("needs_review") { needsReview = f.bool("needs_review") }
         if f.has("match_note") { matchNote = f.string("match_note") }
+        if f.has("request_id") { request = AssistantRowRestorer.request(uidText: f.string("request_id"), in: modelContext) }
     }
 }
 
@@ -218,6 +231,7 @@ extension EmailMessage: AssistantRow {
         f.set("body_preview", bodyPreview); f.set("direction", directionRaw); f.set("relative_path", storedFileRelativePath)
         f.set("added", addedAt); f.set("message_id", messageID); f.set("in_reply_to", inReplyTo)
         f.set("references", references); f.set("sha256", sha256); f.set("import_batch", importBatchID)
+        f.set("request_id", request?.uid.uuidString ?? "")
         return f
     }
 
@@ -235,6 +249,7 @@ extension EmailMessage: AssistantRow {
         if f.has("references") { references = f.string("references") }
         if f.has("sha256") { sha256 = f.string("sha256") }
         if f.has("import_batch") { importBatchID = f.uuid("import_batch") }
+        if f.has("request_id") { request = AssistantRowRestorer.request(uidText: f.string("request_id"), in: modelContext) }
     }
 }
 
@@ -573,6 +588,12 @@ struct AssistantRowRestorer {
         find(kind: Self.kind(ofID: id), id: id)
     }
 
+    /// The request with this uid (as text) in `context`, if any.
+    static func request(uidText: String, in context: ModelContext?) -> RecordsRequest? {
+        guard let context, let uid = UUID(uuidString: uidText) else { return nil }
+        return AssistantRowRestorer(context: context).request(uid: uid)
+    }
+
     func request(uid: UUID) -> RecordsRequest? {
         var descriptor = FetchDescriptor<RecordsRequest>(predicate: #Predicate { $0.uid == uid })
         descriptor.fetchLimit = 1
@@ -643,8 +664,8 @@ struct AssistantRowRestorer {
         default:
             return nil
         }
-        row.apply(fields)
         context.insert(row)
+        row.apply(fields)
         return row
     }
 }

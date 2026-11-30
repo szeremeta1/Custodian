@@ -42,6 +42,13 @@ extension CustodianAssistantToolbox {
         let text = try arguments.string("records_requested") ?? ""
         let contacts = try arguments.string("contacts") ?? ""
         let tags = try arguments.stringArray("tags")?.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } ?? []
+        let registerID = try arguments.string("register_id")?.trimmingCharacters(in: .whitespaces) ?? ""
+        if !registerID.isEmpty, let other = allRequests().first(where: { $0.registerID.caseInsensitiveCompare(registerID) == .orderedSame }) {
+            throw AssistantToolError(code: "register_id_taken", message: "\(registerID) is already the register number of “\(other.displayTitle)”.",
+                                     details: ["request": .string(other.uid.uuidString)])
+        }
+        let received = try arguments.date("agency_received_date")
+        if received != nil, filed == nil { throw AssistantToolError.invalid("agency_received_date needs filed_date.") }
         let allowDuplicate = try arguments.bool("allow_duplicate") ?? false
         let duplicateReason = try arguments.string("duplicate_reason")?.trimmingCharacters(in: .whitespaces) ?? ""
 
@@ -96,6 +103,8 @@ extension CustodianAssistantToolbox {
             if let filed {
                 workflow.markSubmitted(request, on: filed, method: method ?? request.submissionMethod, confirmationNumber: confirmation, context: context)
             }
+            if let received { workflow.setAgencyReceivedDate(request, to: received, context: context) }
+            if !registerID.isEmpty { try workflow.setRegisterID(request, to: registerID, context: context) }
             return (result(request), request)
         }
     }
@@ -144,6 +153,8 @@ extension CustodianAssistantToolbox {
         if let tags {
             preview.append(Change(field: "tags", before: request.tagList.map(\.displayName).joined(separator: ", "), after: tags.joined(separator: ", ")))
         }
+        let record = try recordCorrections(arguments, request)
+        preview += record.preview
         guard !preview.isEmpty else {
             throw AssistantToolError.invalid("Nothing to change: pass at least one field with a new value.")
         }
@@ -161,8 +172,96 @@ extension CustodianAssistantToolbox {
             if setsOverride {
                 workflow.overrideDeadline(request, to: override, context: context)
             }
+            try record.apply()
             return (result(request), request)
         }
+    }
+
+    /// The record fields update_request can correct, beyond the plain
+    /// text ones: the register number, the filed and received dates, the
+    /// last reply, the agency, the law, the venue and FOIA facts.
+    private func recordCorrections(_ arguments: AssistantArguments, _ request: RecordsRequest) throws -> (preview: [Change], apply: () throws -> Void) {
+        var preview: [Change] = []
+        var steps: [() throws -> Void] = []
+
+        if arguments.has("register_id") {
+            let value = (try arguments.string("register_id") ?? "").trimmingCharacters(in: .whitespaces)
+            if value != request.registerID {
+                if !value.isEmpty, let other = allRequests().first(where: { $0.uid != request.uid && $0.registerID.caseInsensitiveCompare(value) == .orderedSame }) {
+                    throw AssistantToolError(code: "register_id_taken", message: "\(value) is already the register number of “\(other.displayTitle)”.",
+                                             details: ["request": .string(other.uid.uuidString)])
+                }
+                preview.append(Change(field: "register_id", before: request.registerID, after: value))
+                steps.append { [self] in try workflow.setRegisterID(request, to: value, context: context) }
+            }
+        }
+        if arguments.has("filed_date") {
+            guard let filed = try arguments.date("filed_date") else { throw AssistantToolError.invalid("filed_date can't be cleared; set the status back to draft instead.") }
+            guard request.submittedAt != nil else { throw AssistantToolError.invalid("The request isn't filed yet; use set_status submitted with date.") }
+            if deadlineEngine.calendar.startOfDay(for: filed) > deadlineEngine.calendar.startOfDay(for: now()) {
+                throw AssistantToolError.invalid("filed_date can't be in the future.")
+            }
+            preview.append(Change(field: "filed_date", before: day(request.submittedAt).stringValue ?? "", after: AssistantDates.dayString(filed)))
+            steps.append { [self] in workflow.correctFiledDate(request, to: filed, context: context) }
+        }
+        if arguments.has("agency_received_date") {
+            let received = try arguments.date("agency_received_date")
+            if received != nil, request.submittedAt == nil { throw AssistantToolError.invalid("A draft has no received date; file it first.") }
+            if let received, let filed = request.submittedAt,
+               deadlineEngine.calendar.startOfDay(for: received) < deadlineEngine.calendar.startOfDay(for: filed) {
+                throw AssistantToolError.invalid("agency_received_date can't be before the filed date (\(AssistantDates.dayString(filed))).")
+            }
+            preview.append(Change(field: "agency_received_date", before: day(request.agencyReceivedAt).stringValue ?? "", after: received.map(AssistantDates.dayString) ?? ""))
+            steps.append { [self] in workflow.setAgencyReceivedDate(request, to: received, context: context) }
+        }
+        if arguments.has("last_reply_date") {
+            let reply = try arguments.date("last_reply_date")
+            preview.append(Change(field: "last_reply_date", before: day(request.lastReplyAt).stringValue ?? "", after: reply.map(AssistantDates.dayString) ?? ""))
+            steps.append { [self] in workflow.setLastReplyDate(request, to: reply, context: context) }
+        }
+        if let reference = try arguments.string("agency") {
+            let agency = try resolveAgency(reference)
+            if agency.persistentModelID != request.agency?.persistentModelID {
+                preview.append(Change(field: "agency", before: request.agency?.displayName ?? "", after: agency.displayName))
+                steps.append { [self] in workflow.changeAgency(of: request, to: agency, context: context) }
+            }
+        }
+        if let reference = try arguments.string("law") {
+            let law = try lawID(for: reference)
+            if law != request.lawID {
+                guard request.submittedAt == nil else { throw AssistantToolError.invalid("A filed request keeps the law its deadline was computed under.") }
+                preview.append(Change(field: "law", before: request.lawID, after: law))
+                steps.append { [self] in try workflow.changeLaw(of: request, to: law, context: context) }
+            }
+        }
+        var plain: [(ReferenceWritableKeyPath<RecordsRequest, String>, String, String)] = []
+        for (argument, path) in [("municipality", \RecordsRequest.municipality), ("county", \RecordsRequest.county)] {
+            if let value = try arguments.string(argument), value != request[keyPath: path] {
+                plain.append((path, value, argument))
+            }
+        }
+        if let category = try arguments.choice("fee_category", from: Dictionary(uniqueKeysWithValues: FOIAFeeCategory.allCases.map { ($0.rawValue, $0) })),
+           category.rawValue != request.feeCategoryRaw {
+            guard request.lawID == FederalFOIA.lawID else { throw AssistantToolError.invalid("fee_category applies only to FOIA requests.") }
+            plain.append((\.feeCategoryRaw, category.rawValue, "fee_category"))
+        }
+        for (path, value, name) in plain {
+            preview.append(Change(field: name, before: request[keyPath: path], after: value))
+        }
+        let expedited = try arguments.bool("expedited")
+        if let expedited, expedited != request.expeditedRequested {
+            guard request.lawID == FederalFOIA.lawID else { throw AssistantToolError.invalid("expedited applies only to FOIA requests.") }
+            preview.append(Change(field: "expedited_requested", before: request.expeditedRequested ? "yes" : "no", after: expedited ? "yes" : "no"))
+        }
+        if !plain.isEmpty || expedited != nil {
+            steps.append { [self] in
+                workflow.editDetails(of: request, context: context) { request in
+                    for (path, value, _) in plain { request[keyPath: path] = value }
+                    if let expedited { request.expeditedRequested = expedited }
+                }
+            }
+        }
+        return (preview, { for step in steps { try step() } })
     }
 
     // MARK: Status and responses
@@ -175,6 +274,12 @@ extension CustodianAssistantToolbox {
         guard key != request.statusKey || key == BuiltInStatus.submitted.rawValue else {
             throw AssistantToolError.invalid("The request is already \(statusCatalog.name(for: key)).")
         }
+        // Reopening a resolved request undoes a result: say why.
+        let reopens = !statusCatalog.isOpen(request.statusKey) && statusCatalog.isOpen(key)
+        let reason = try arguments.string("reason")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if reopens, reason.isEmpty {
+            throw AssistantToolError.invalid("“\(request.displayTitle)” is \(statusCatalog.name(for: request.statusKey)); moving it back to \(statusCatalog.name(for: key)) reopens it. Pass reason saying why (it goes on the timeline).")
+        }
         var preview = [Change(field: "status", before: statusCatalog.name(for: request.statusKey), after: statusCatalog.name(for: key))]
         if key == BuiltInStatus.submitted.rawValue {
             guard arguments.has("date") else {
@@ -186,7 +291,8 @@ extension CustodianAssistantToolbox {
             if key == BuiltInStatus.submitted.rawValue {
                 workflow.markSubmitted(request, on: date, method: request.submissionMethod, context: context)
             } else {
-                workflow.changeStatus(request, to: key, note: note, on: date, context: context)
+                let line = reopens ? ["Reopened: \(reason)", note].filter { !$0.isEmpty }.joined(separator: ". ") : note
+                workflow.changeStatus(request, to: key, note: line, on: date, context: context)
             }
             return (result(request), request)
         }
