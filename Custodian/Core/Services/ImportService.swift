@@ -36,6 +36,10 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
     case referenceURL
     case notes
     case archivedDate
+    case acknowledgedDate
+    case responseDate
+    case workspaceName
+    case statute
 
     var id: String { rawValue }
 
@@ -64,6 +68,10 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
         case .referenceURL: "URL"
         case .notes: "Notes"
         case .archivedDate: "Date Archived"
+        case .acknowledgedDate: "Date Acknowledged"
+        case .responseDate: "Date of Response"
+        case .workspaceName: "Workspace"
+        case .statute: "Law"
         }
     }
 
@@ -72,32 +80,56 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
     /// and JSON's "submittedAt"-style keys all meet the same alias).
     var headerAliases: [String] {
         switch self {
-        case .uid: ["uid", "id", "request id"]
-        case .title: ["title", "request title", "name", "request"]
-        case .agencyName: ["agency", "agency name", "department"]
-        case .municipality: ["municipality", "town", "city"]
+        case .uid: ["uid", "id", "request id", "custodian id", "unique id"]
+        case .title: ["title", "request title", "name", "request", "subject", "topic", "request subject", "summary", "short description", "request name"]
+        case .agencyName: [
+            "agency", "agency name", "department", "public body", "public agency", "authority", "office",
+            "government body", "public authority", "recipient", "sent to", "to", "organization", "organisation",
+            "custodial agency", "agency or body", "entity",
+        ]
+        case .municipality: ["municipality", "town", "city", "township", "borough"]
         case .county: ["county"]
-        case .custodianName: ["custodian", "records custodian", "clerk"]
-        case .requestText: ["request text", "records", "description", "records requested"]
-        case .statusName: ["status", "state", "resolution", "outcome"]
+        case .custodianName: ["custodian", "records custodian", "clerk", "foia officer", "records officer", "contact", "contact name"]
+        case .requestText: [
+            "request text", "records", "description", "records requested", "records sought", "request details",
+            "details", "full request", "wording", "request wording", "text",
+        ]
+        case .statusName: ["status", "state", "resolution", "outcome", "current status", "request status", "disposition", "result"]
         case .submittedDate: [
             "submitted", "date submitted", "submission date", "submitted at", "submitted on", "sent", "date sent",
-            "filed", "date filed", "filed date", "submitted date", "filed on", "filing date", "requested", "date requested", "request date", "date",
+            "filed", "date filed", "filed date", "submitted date", "filed on", "filing date", "requested", "date requested",
+            "request date", "date", "date of request", "opened", "date opened", "sent on", "date made", "made on",
         ]
-        case .dueDate: ["due", "due date", "date due", "due at", "response due", "response date due", "deadline"]
-        case .completedDate: ["completed", "date completed", "completedat", "closed", "date closed", "resolved", "resolution date", "received"]
-        case .submissionMethod: ["method", "submission method", "submissionmethod", "submitted via", "delivery method"]
-        case .confirmationNumber: ["confirmation", "confirmation #", "confirmation number", "confirmation no", "case number", "case #", "receipt", "receipt number", "reference", "tracking", "tracking number"]
-        case .assignedTo: ["assigned", "assigned to", "owner"]
-        case .tags: ["tags", "labels", "categories"]
-        case .feesPaid: ["fees", "fees paid", "fee", "cost", "amount paid"]
+        case .dueDate: [
+            "due", "due date", "date due", "due at", "response due", "response date due", "deadline", "due by",
+            "response deadline", "statutory deadline", "statutory due date", "expected by",
+        ]
+        case .completedDate: [
+            "completed", "date completed", "completedat", "closed", "date closed", "resolved", "resolution date",
+            "received", "closed on", "completed on", "date fulfilled", "fulfilled", "close date", "final response date",
+        ]
+        case .submissionMethod: ["method", "submission method", "submissionmethod", "submitted via", "delivery method", "channel", "how sent", "via", "sent via"]
+        case .confirmationNumber: [
+            "confirmation", "confirmation #", "confirmation number", "confirmation no", "case number", "case #", "case no",
+            "receipt", "receipt number", "receipt #", "reference", "reference number", "reference #", "ref", "ref no",
+            "tracking", "tracking number", "tracking #", "request number", "request #", "request no", "control number",
+            "control #", "foia number", "foia #", "opra number", "opra #", "ticket", "ticket number", "agency reference",
+            "their reference", "file number",
+        ]
+        case .assignedTo: ["assigned", "assigned to", "owner", "requester", "requested by", "filed by"]
+        case .tags: ["tags", "labels", "categories", "category", "keywords"]
+        case .feesPaid: ["fees", "fees paid", "fee", "cost", "amount paid", "paid", "fee paid", "charges"]
         case .feeCategory: ["fee category", "feecategory", "foia fee category", "requester category"]
         case .expedited: ["expedited", "expedited requested", "expeditedrequested", "expedited processing"]
         case .commercialUse: ["commercial use", "commercial", "iscommercialuse", "commercial requester"]
-        case .recordsReceived: ["records received", "recordsreceived", "records received summary"]
-        case .referenceURL: ["url", "link", "reference url"]
-        case .notes: ["notes", "comments", "description notes"]
+        case .recordsReceived: ["records received", "recordsreceived", "records received summary", "what was received", "records released"]
+        case .referenceURL: ["url", "link", "reference url", "portal link", "portal url", "web link"]
+        case .notes: ["notes", "comments", "description notes", "note", "remarks", "memo"]
         case .archivedDate: ["archived", "archived at", "date archived", "archived on"]
+        case .acknowledgedDate: ["acknowledged", "date acknowledged", "acknowledged on", "acknowledgement date", "acknowledgment date", "ack date", "date received by agency"]
+        case .responseDate: ["response date", "date of response", "responded", "responded on", "date responded", "reply date", "last reply", "last response", "response received"]
+        case .workspaceName: ["workspace", "project", "investigation", "matter", "folder", "story"]
+        case .statute: ["law", "statute", "jurisdiction", "act", "request type", "type", "regime"]
         }
     }
 }
@@ -202,7 +234,7 @@ nonisolated enum ImportServiceError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unreadable: "The file could not be read as CSV or JSON."
+        case .unreadable: "The file could not be read as a spreadsheet (CSV, Excel or JSON)."
         case .emptyFile: "The file contains no rows to import."
         }
     }
@@ -253,14 +285,40 @@ enum ImportService {
         return ""
     }
 
+    /// An Excel workbook's first sheet; the first non-blank row is the header.
+    static func preview(xlsxData data: Data) throws -> ImportPreview {
+        let rows = try XLSXReader.rows(of: data)
+        guard let headers = rows.first, rows.count > 1 else { throw ImportServiceError.emptyFile }
+        return ImportPreview(headers: headers, rows: Array(rows.dropFirst()))
+    }
+
+    /// A table pasted from a spreadsheet (tab-separated, as Numbers and
+    /// Excel copy cells) or typed as CSV.
+    static func preview(pastedText text: String) throws -> ImportPreview {
+        let lines = text.replacingOccurrences(of: "\r\n", with: "\n")
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map(String.init)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        if lines.first?.contains("\t") == true {
+            let rows = lines.map { $0.components(separatedBy: "\t") }
+            let width = rows.map(\.count).max() ?? 0
+            let padded = rows.map { $0 + Array(repeating: "", count: width - $0.count) }
+            guard let headers = padded.first, padded.count > 1 else { throw ImportServiceError.emptyFile }
+            return ImportPreview(headers: headers, rows: Array(padded.dropFirst()))
+        }
+        return try preview(csvData: Data(text.utf8))
+    }
+
     static func preview(fileURL: URL) throws -> ImportPreview {
         let accessing = fileURL.startAccessingSecurityScopedResource()
         defer { if accessing { fileURL.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: fileURL)
-        if fileURL.pathExtension.lowercased() == "json" {
-            return try preview(jsonData: data)
+        switch fileURL.pathExtension.lowercased() {
+        case "json": return try preview(jsonData: data)
+        case "xlsx": return try preview(xlsxData: data)
+        case "tsv", "tab": return try preview(pastedText: String(decoding: data, as: UTF8.self))
+        default: return try preview(csvData: data)
         }
-        return try preview(csvData: data)
     }
 
     // MARK: Mapping
@@ -282,8 +340,15 @@ enum ImportService {
 
     /// A header reduced to lowercase letters and digits: spaces, case,
     /// underscores and punctuation don't decide whether a column maps.
+    /// "#" reads as "number" ("Request #" is a request number, not a
+    /// title), and a parenthetical note ("Filed (MM/DD/YYYY)") is dropped.
     static func normalizedHeader(_ header: String) -> String {
-        String(header.lowercased().unicodeScalars.filter(CharacterSet.alphanumerics.contains))
+        var text = header.lowercased()
+        if let open = text.firstIndex(of: "("), open != text.startIndex {
+            text = String(text[..<open])
+        }
+        text = text.replacingOccurrences(of: "#", with: " number")
+        return String(text.unicodeScalars.filter(CharacterSet.alphanumerics.contains))
     }
 
     // MARK: Plan
@@ -570,41 +635,8 @@ enum ImportService {
 
     // MARK: Dates
 
-    // Unambiguous formats only — day-first strings like 12/3/2026 would be
-    // misread by US-first parsing, so they are deliberately unsupported.
-    private nonisolated static let dateFormats = [
-        "yyyy-MM-dd", "yyyy/MM/dd", "M/d/yyyy", "M/d/yy", "MM/dd/yyyy", "MMM d, yyyy", "MMMM d, yyyy",
-    ]
-
-    /// Spreadsheets and other apps often write a plain date as UTC
-    /// midnight ("2026-07-04T00:00:00Z"). Taken as an instant, that is the
-    /// evening of July 3 in New Jersey, which would file the request a day
-    /// early and shift its deadline. A UTC-midnight timestamp is read as
-    /// the calendar date it names, at local midnight; any other time is a
-    /// real moment and is kept as is.
-    private static func calendarDateIfUTCMidnight(_ date: Date) -> Date {
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        let parts = utc.dateComponents([.year, .month, .day, .hour, .minute, .second, .nanosecond], from: date)
-        guard parts.hour == 0, parts.minute == 0, parts.second == 0, (parts.nanosecond ?? 0) == 0 else { return date }
-        return Calendar.current.date(from: DateComponents(year: parts.year, month: parts.month, day: parts.day)) ?? date
-    }
-
     static func parseDate(_ text: String) -> Date? {
-        let trimmed = text.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return nil }
-        if let iso = try? Date(trimmed, strategy: .iso8601) {
-            return calendarDateIfUTCMidnight(iso)
-        }
-        for format in dateFormats {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.dateFormat = format
-            if let date = formatter.date(from: trimmed) {
-                return date
-            }
-        }
-        return nil
+        ImportDateParser.parse(text)
     }
 }
 
