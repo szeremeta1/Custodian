@@ -35,6 +35,11 @@ struct CustodianApp: App {
         #endif
         // Under XCTest the app is only a host for the test bundle: it must
         // never open (or migrate) a real library, nor write real defaults.
+        if AppEnvironment.isHostingTests {
+            // A test host never comes to the front or shows its window
+            // over whatever the person running the tests is doing.
+            NSApplication.shared.setActivationPolicy(.prohibited)
+        }
         let environment = AppEnvironment.isHostingTests ? AppEnvironment.testHost() : AppEnvironment.live()
         if !AppEnvironment.isHostingTests {
             // Asks the user about each change in "approve changes" mode.
