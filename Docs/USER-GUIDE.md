@@ -1,7 +1,7 @@
 # Custodian User Guide
 
 How to use each part of Custodian, from a first request to an appeal.
-Screen names and menu items match the app as of version 1.3. The images
+Screen names and menu items match the app as built from `main`. The images
 come from the built-in demo library, so every agency and record in them is
 invented.
 
@@ -97,9 +97,19 @@ and the standard SwiftUI command groups it installs).
 | ⇧⌘N | New Workspace | File |
 | ⇧⌘I | Import… | File |
 | — | Import History | File |
-| — | Setup Assistant… | Help |
 | ⇧⌘E | Export Requests… | File |
 | ⌘K | Search Everything… (command palette) | Edit |
+| ⇧⌘D | Mark Submitted… | Request |
+| ⇧⌘R | Record Response… | Request |
+| ⌥⌘E | Grant Extension… | Request |
+| — | Record Tolling… | Request |
+| ⌥⌘P | Add Fee… | Request |
+| — | Start Appeal… | Request |
+| ⇧⌘U | Draft Follow-Up… | Request |
+| — | Email Custodian | Request |
+| ⌥⌘G | Generate Letter | Request |
+| — | Filing Helper… | Request |
+| ⌘D | Duplicate | Request |
 | ⌘1 | Dashboard | Go |
 | ⌘2 | All Requests | Go |
 | ⌘3 | Documents | Go |
@@ -114,7 +124,13 @@ and the standard SwiftUI command groups it installs).
 | ⌃⌘A | Archive (or Unarchive) the selected requests | Request |
 | ⌃⌘S | Show/Hide Sidebar | View |
 | ⌃⌘I | Show/Hide Inspector | View |
+| — | Assistant Activity | Window |
+| — | Setup Assistant… | Help |
 | ⌘, | Settings | Custodian |
+| ⌘Z / ⇧⌘Z | Undo / Redo | Edit |
+
+Request menu items act on the selected request and are dimmed when they
+don't apply to it.
 
 Inside the app:
 
@@ -201,7 +217,9 @@ the archive date in an Archived column that Import reads back.
    amendments it flags correspondence requests without named people,
    subject and time period, camera-footage requests without an incident or
    date window, the appeal tradeoff of anonymous requests, and commercial
-   use without certification. FOIA requests add a fee category and an
+   use without certification. Every other law has its own checks (a
+   described record, overbreadth, date ranges, residency where only
+   citizens may ask). FOIA requests add a fee category and an
    expedited-processing request.
 2. **Generate** the letter (toolbar → Generate) and send it by **Email**
    (Apple Mail, Outlook or your default client), through the agency's
@@ -210,22 +228,26 @@ the archive date in an Archived column that Import reads back.
    its own box, **Filing Helper** lists every answer with a Copy button and
    opens the agency's FOIA.gov form, portal or a new email.
 3. **Mark Submitted…** records the date, method and confirmation number.
-   The deadline engine computes the statutory due date: 7 business days on
-   the New Jersey holiday calendar for OPRA, 20 working days on the
-   federal calendar for FOIA.
-4. **Grant Extension…** records the new date. For OPRA you can pick a 2024
-   statutory track (14 business days for redaction, 21 for records in
-   storage, 14 for commercial requests) and the date the custodian's notice
-   arrived; notice after the original seven-day window is flagged as
+   The deadline engine computes the statutory due date on the law's own
+   holiday calendar: 7 business days for OPRA, 20 working days for FOIA,
+   and each state's clock as listed in [JURISDICTIONS.md](JURISDICTIONS.md).
+   Where a law sets no fixed deadline, the request shows none rather than
+   a guess.
+4. **Grant Extension…** records the new date, or one of the law's
+   statutory tracks. For OPRA: 14 business days for a commercial or
+   Daniel's Law request, or up to 21 business days from the notice for
+   records in storage, with the date the custodian's notice arrived;
+   notice after the original seven business days is flagged as
    deemed-denial evidence. FOIA offers the 10-working-day unusual
-   circumstances extension. **Record Tolling…** (FOIA only) records that
-   the agency stopped the clock to ask you for information or to settle
-   fees: the working days left when it stopped run again from the day the
-   agency received your answer.
+   circumstances extension. **Record Tolling…** (for laws that allow it,
+   such as FOIA and Virginia) records that the agency stopped the clock,
+   for example to ask you for information or to settle fees: the days left
+   when it stopped run again from the day the agency received your
+   answer.
 5. **Record Response…** with an outcome: records provided, partial
    response (keeps the request open), no responsive records, or denied.
 6. **Add Fee…** records estimates, charges, payments, refunds and waivers.
-7. **Appeal…** appears once a request is resolved against you (see below).
+7. **Appeal…** (Request → Start Appeal…) appears once a request is resolved against you (see below).
 
 Every step lands on the request's **timeline**, in date order even when you
 log history after the fact. The detail also holds:
@@ -273,11 +295,15 @@ categories and FOIA (b)(1)–(b)(9) come from a catalog, anything else with
 
 | Law | Venue | Filing window |
 | --- | --- | --- |
-| OPRA | Government Records Council | none fixed |
+| OPRA | Government Records Council | 45 calendar days from the denial |
 | OPRA | Superior Court of New Jersey | 45 calendar days from the denial |
-| FOIA | Agency administrative appeal | 90 days (statutory floor) |
+| FOIA | Agency administrative appeal | 90 calendar days from the letter (the agency's own rule, when the directory has it, is shown too) |
 | FOIA | OGIS mediation | none fixed |
 | FOIA | Federal district court | none fixed |
+
+Every state law lists its own venues and windows the same way; its
+research brief in [Jurisdictions](Jurisdictions) gives the sources.
+Appeals already started keep the deadline they were given.
 
 The appeal card tracks the venue, denial date, filing deadline (on the
 dashboard, list and notifications), docket number and outcome:
@@ -408,7 +434,7 @@ CSV.
 1. **Columns.** Custodian recognises the usual headings, in many
    spellings ("Sent to", "Date sent", "Tracking #", "Case No.") and shows
    the first rows as they'll be stored. Change any column, or let Apple
-   Intelligence suggest them. Your choices are remembered for the next
+   Intelligence suggest them (**Suggest Columns**). Your choices are remembered for the next
    sheet with the same headings.
 
    ![Columns](Screenshots/import-columns.png)
@@ -485,8 +511,9 @@ off.
 ### The review tray
 
 In **Documents**, the **Show** menu picks All, **Needs Review**, **Inbox**
-or **Imported Today**. Right-click a document to **Confirm Request**, **File on Another Request…**, **New Request from
-Document**, or **Move to Inbox**. An email filed from the Inbox joins its
+or **Imported Today**. Right-click a document to **Confirm Request**,
+**Move to Another Request…** (or **File on Request…** for one in the
+Inbox), **New Request from Document**, or **Move to Inbox**. An email filed from the Inbox joins its
 request's Correspondence.
 
 Imported text is treated as data, never as instructions. Custodian only
@@ -526,7 +553,7 @@ Backup…**; it never starts you on an empty library silently.
 On Macs with Apple Intelligence (macOS 26 or later), Custodian adds
 on-device helpers marked with the sparkles symbol: **Autofill from
 Description** in the request editor, **Draft Follow-Up** for unanswered
-requests, **Refine** in the Generator, and **Suggest Mapping** on import.
+requests, **Refine** in the Generator, and **Suggest Columns** on import.
 They run on the Mac, cost nothing, and disappear on Macs without Apple
 Intelligence. Review everything they write before sending.
 

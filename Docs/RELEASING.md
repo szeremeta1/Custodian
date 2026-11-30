@@ -75,7 +75,7 @@ repository or in CI.
 
 ## Cutting a release
 
-1. **Version.** In `Custodian.xcodeproj` (app and test targets, Debug and
+1. **Version.** In `Custodian.xcodeproj` (every target, Debug and
    Release), set `MARKETING_VERSION` (e.g. `1.2`) and raise
    `CURRENT_PROJECT_VERSION` by one.
 2. **Notes.** Add a section to `CHANGELOG.md` and write
@@ -93,7 +93,8 @@ repository or in CI.
 
    It archives the Release build for team `7WMQ9ZV6V8`, exports it with
    Developer ID, checks every signature (team, hardened runtime, sandbox,
-   no `get-task-allow`, Sparkle's helpers), checks that `SUPublicEDKey`
+   no `get-task-allow`, Sparkle's helpers, the `custodian-mcp` helper, and
+   the App Group the assistants' port needs), checks that `SUPublicEDKey`
    matches the keychain's key, notarizes and staples the app, builds
    `build/Release/Custodian-<version>.dmg`, signs, notarizes and staples it,
    and runs Gatekeeper's assessment on both. If notarization times out, run
@@ -125,11 +126,18 @@ repository or in CI.
 
 ## Troubleshooting
 
+- **"The app lacks its App Group."** The export must keep the
+  `com.apple.security.application-groups` entitlement
+  (`7WMQ9ZV6V8.aszeremeta.CustodianApp`); without it, AI assistants can't
+  reach the app. It is team-prefixed, so it needs no provisioning profile,
+  but the archive must be signed for team `7WMQ9ZV6V8`.
+
 - **"The app carries iCloud or push entitlements."** Custodian is local
   only since 1.3.1 (CloudKit's account-change reset emptied a library on
-  2026-11-30). Remove the iCloud or Push capability that came back into
-  `Custodian.entitlements`; never re-add it. The App Group needs no
-  provisioning profile, so a Developer ID export needs none either.
+  2026-11-30), and the iCloud and push capabilities were removed from the
+  target. Remove whichever came back into `Custodian.entitlements`; never
+  re-add them. With neither, a Developer ID export needs no provisioning
+  profile.
 - **"SUPublicEDKey … is not the keychain's key."** The keychain holds a
   different key than the one the app trusts. Restore the right key from the
   backup; never "fix" it by changing `SUPublicEDKey` once a release is out.
