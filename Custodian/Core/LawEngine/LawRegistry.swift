@@ -29,6 +29,10 @@ nonisolated struct LawRegistry: Sendable {
         LawRegistry(laws: [
             NewJerseyOPRA(),
             FederalFOIA(),
+            // South
+            VirginiaFOIA(),
+            NorthCarolinaPRL(),
+            SouthCarolinaFOIA(),
         ])
     }
 }
