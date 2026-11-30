@@ -14,8 +14,9 @@ import SwiftUI
 
 // MARK: - Menu
 
-/// Set Status, Move to Workspace, Export, Duplicate and Delete for the
-/// given requests. Single-request items appear only for one request.
+/// Set Status, Move to Workspace, Export, Duplicate, Archive and Delete
+/// for the given requests. Single-request items appear only for one
+/// request.
 struct RequestActionsMenuContent: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppState.self) private var appState
@@ -41,6 +42,7 @@ struct RequestActionsMenuContent: View {
             }
         }
         Divider()
+        ArchiveMenuButton(requests: requests)
         Button(requests.count == 1 ? "Delete…" : "Delete \(requests.count) Requests…", role: .destructive) {
             pendingDelete = requests
         }
@@ -122,7 +124,9 @@ struct RequestActionsMenuContent: View {
 
 /// The detail column while several requests are selected.
 struct MultipleRequestsSelectedView: View {
+    @Environment(AppEnvironment.self) private var environment
     @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var modelContext
     @State private var pendingDelete: [RecordsRequest] = []
 
     let requests: [RecordsRequest]
@@ -131,7 +135,7 @@ struct MultipleRequestsSelectedView: View {
         ContentUnavailableView {
             Label("\(requests.count) Requests Selected", systemImage: "square.stack.3d.up")
         } description: {
-            Text("Change their status, move them, export or delete them together.")
+            Text("Change their status, move them, export, archive or delete them together.")
         } actions: {
             Menu("Actions") {
                 RequestActionsMenuContent(requests: requests, pendingDelete: $pendingDelete)
@@ -139,6 +143,14 @@ struct MultipleRequestsSelectedView: View {
             .fixedSize()
         }
         .requestDeleteConfirmation($pendingDelete)
+        // ⌃⌘A archives (or unarchives) the whole selection.
+        .focusedSceneValue(\.requestActions, commandActions)
+    }
+
+    private var commandActions: RequestCommandActions {
+        let archiving = RequestArchiver(environment: environment, appState: appState, context: modelContext)
+            .commandActions(for: requests)
+        return RequestCommandActions(archive: archiving.archive, unarchive: archiving.unarchive)
     }
 }
 
