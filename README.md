@@ -64,6 +64,8 @@ can trail it; [CHANGELOG.md](CHANGELOG.md) marks what isn't released yet.
 - **Your own numbering:** a reference number ("R-042") on every request,
   separate from the agency's confirmation number.
 - **Archive** requests without deleting them.
+- **Statistics and reports:** a Statistics page, 48 ready-made reports
+  and a builder for your own, exported as CSV, PDF or a printout.
 - **AI assistants (MCP):** Claude, Codex and others can read and, if you
   allow it, record anything you can, with every change logged and
   undoable.
@@ -275,14 +277,30 @@ names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 - **Dashboard.** Up Next, open, due and overdue counts, response times,
   denial and appeal rates, fees, monthly volume, status mix, top agencies
   and exemptions cited, in Swift Charts you can hover.
-- **Statistics and reports.** A Statistics page of headline figures and
-  charts (deadlines kept, response times, release and denial rates,
-  backlog, agency scorecard, fees), 48 ready-made reports (overdue aging,
-  deadline compliance by agency and law, agency scorecards, fee ledgers,
-  appeal outcomes, exemption frequency, chronologies for complaints and
-  appeals), and a builder for your own: columns, grouping, figures,
-  filters, sorting and a chart, saved under My Reports and exported as
-  CSV, PDF or a printout.
+- **Statistics.** A page of headline figures (open, overdue, due this
+  week, deadlines kept, median days to first response and to
+  completion, records released, appeals won, fees paid) and charts:
+  filed and resolved by month, backlog, outcomes, deadlines kept overall
+  and by law, response times, overdue aging, an agency scorecard, fees
+  by month, exemptions claimed and how requests were sent. Filter by
+  workspace, law and period; click any figure to open the report behind
+  it.
+- **48 ready-made reports** in eight groups: Overview, Deadlines &
+  Compliance, Agencies, Outcomes, Fees, Appeals & Exemptions, Activity &
+  Workload, and Chronologies & Evidence. Among them: overdue aging,
+  deadline compliance by agency and by law, agency scorecards and
+  response times, release rates, fee ledgers, appeal outcomes, exemption
+  frequency, and dated chronologies ready for a complaint or an appeal.
+  Every report says in its notes exactly how its figures are counted.
+- **A report builder.** Start from any report or from scratch: a list of
+  requests, a summary grouped by any of 20 dimensions (agency, law,
+  status, outcome, month, county, tag, exemption, appeal venue and more)
+  with any of 43 figures (counts, release and denial rates, on-time
+  rate, median and average days, fees, appeal win rate and more), or a
+  chronology. Filter by period, workspace, law, agency, status, outcome
+  and tag, sort, keep the top 5 to 100, and chart it as bars, columns, a
+  line or a donut. Save it under **My Reports**; export as CSV, CSV for
+  Excel or PDF, or print.
 - **Workspaces.** Group requests by matter (an incident, a lawsuit, a
   town), each with its own default law; drag requests between them.
 
@@ -304,7 +322,8 @@ Claude, Codex and any other assistant that speaks the Model Context
 Protocol can read your requests, deadlines, agencies and documents and,
 if you allow it, do what you can do in the app: record responses, fees,
 replies and extensions, file documents (up to 200 MB each), start
-appeals, import, and keep agencies and templates. Off by default, read
+appeals, import, keep agencies and templates, read the Statistics page,
+and run, save and remove reports. Off by default, read
 only until you choose otherwise, optionally limited to chosen workspaces
 or to changes you approve one by one. **Window → Assistant Activity**
 logs every call with Undo. Assistants never send, file, pay or delete a
@@ -509,7 +528,7 @@ xcodebuild -project Custodian.xcodeproj -scheme Custodian -destination 'platform
   PRODUCT_BUNDLE_IDENTIFIER=org.example.custodian-ci CODE_SIGN_IDENTITY=- test
 ```
 
-On 2026-11-30 the suite had 684 `@Test` declarations (more cases, since
+On 2026-11-30 the suite had 699 `@Test` declarations (more cases, since
 some are parameterized); `grep -r "@Test" CustodianTests | wc -l` counts
 them. It must stay green with Xcode 27 on every commit to `main`.
 
