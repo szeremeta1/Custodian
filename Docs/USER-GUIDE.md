@@ -54,7 +54,7 @@ empty request list.
 2. **About You.** Your name and email for the letters Custodian drafts,
    and the law you usually file under. (Settings → General.)
 3. **Storage and Sync.** Whether documents you add are copied into
-   Custodian or linked where they are, and iCloud sync. Decide this before
+   Custodian or linked where they are. Decide this before
    bringing anything in. (Settings → Storage & Sync.)
 4. **Workspaces.** Rename the ones you have, or tick Personal, Work or
    Research to add them.
@@ -532,7 +532,7 @@ imports back cleanly.
 | General | Requester identity, the fee threshold letters quote ("contact me if fees exceed"), appearance, Software Update (check automatically or only when you choose Custodian → Check for Updates…, install automatically, Check Now) |
 | Deadlines | Deadline notifications (due soon, due today, overdue) and Reschedule All Notifications |
 | Statuses | Rename and recolor statuses, add your own, mark which count as open |
-| Storage & Sync | Attachment storage (copy in or reference in place), library location and size, Back Up Now…, Restore from Backup…, iCloud sync |
+| Storage & Sync | Attachment storage (copy in or reference in place), library location and size, Back Up Now…, Restore from Backup… |
 | Email | Which mail app composes messages |
 | Agencies | Refresh the federal directory from FOIA.gov, go back to the bundled one, and an optional api.data.gov key |
 | Assistants | Let AI assistants such as Claude read Custodian, and optionally record changes; which workspaces they see; setup for each assistant (see [ASSISTANTS.md](ASSISTANTS.md)) |
@@ -542,8 +542,11 @@ imports back cleanly.
 restore is staged, applied on the next launch before the library opens,
 and keeps the replaced data in a `PreRestore-<date>` folder.
 
-**iCloud sync** is off by default; turn it on and relaunch to mirror the
-library through your iCloud account.
+Your library stays on this Mac; it doesn't sync through iCloud. Each time
+Custodian opens it keeps a copy of the database, the newest seven, in a
+`Safety Copies` folder beside it. If the library ever fails to open,
+Custodian keeps a copy of it as it was, says so, and offers **Restore from
+Backup…**; it never starts you on an empty library silently.
 
 ## Apple Intelligence
 

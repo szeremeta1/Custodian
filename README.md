@@ -220,6 +220,12 @@ request or workspace. See [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md), and
   **Restore from Backup…** stages it, applies it on the next launch
   before the library opens, and keeps the replaced data in a
   `PreRestore` folder.
+- **Local only.** The library stays on this Mac and never syncs through
+  iCloud (iCloud sync was removed in 1.3.1 after CloudKit's "account
+  changed" reset emptied a real library at launch). Each launch keeps a
+  safety copy of the database, the newest seven, in `Safety Copies`
+  beside the store. A library that won't open is copied aside and offered
+  for restore, never replaced with an empty one.
 - **App lock.** Touch ID or your account password, on top of the sandbox
   and FileVault.
 
@@ -313,6 +319,9 @@ download or feed is refused.
 2. Select the `Custodian` scheme and a "My Mac" destination.
 3. In Signing & Capabilities, choose your own team (the project names the
    maintainer's). The App Group is team-prefixed, so it follows your team.
+   The target still carries the iCloud capability from earlier releases,
+   though the app no longer uses it; without a team that owns
+   `iCloud.aszeremeta.CustodianApp`, remove the capability.
 4. Run (⌘R). Development builds never update themselves.
 
 Without a development team, build and test from the command line with
@@ -373,8 +382,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design document.
   browser or mail app.
 - **Sandboxed** with the hardened runtime; file access is limited to what
   you choose.
-- Your library stays on this Mac, in the app's container, protected by
-  FileVault and the optional app lock.
+- Your library stays on this Mac, in the app's containers, protected by
+  FileVault and the optional app lock. It never syncs through iCloud.
 - Apple Intelligence runs on-device; nothing leaves the Mac.
 - AI assistants are off by default. When you turn them on, they reach
   Custodian only through a local port on this Mac (no network listener);

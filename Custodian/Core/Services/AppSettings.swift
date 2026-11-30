@@ -66,7 +66,6 @@ final class AppSettings {
 
     // MARK: Attachments & storage
     var attachmentStorageModeRaw: String { didSet { store.set(attachmentStorageModeRaw, forKey: "attachmentStorageMode") } }
-    var iCloudSyncEnabled: Bool { didSet { store.set(iCloudSyncEnabled, forKey: "iCloudSyncEnabled") } }
     var lastBackupDate: Date? { didSet { store.set(lastBackupDate, forKey: "lastBackupDate") } }
 
     // MARK: Notifications
@@ -122,6 +121,16 @@ final class AppSettings {
     /// auto-apply runs a given file once).
     var appliedCorrectionsSHAs: [String] { didSet { store.set(appliedCorrectionsSHAs, forKey: "appliedCorrectionsSHAs") } }
 
+    /// Builds up to 1.3 opened a CloudKit-mirrored store when this key was
+    /// true, and CloudKit's account-change reset deletes every row. iCloud
+    /// sync is gone; the key is written false (not removed) so an older
+    /// build launched on this Mac by mistake opens the library locally.
+    static let retiredICloudSyncKey = "iCloudSyncEnabled"
+
+    func retireICloudSync() {
+        store.set(false, forKey: Self.retiredICloudSyncKey)
+    }
+
     /// Pass a scratch `UserDefaults` suite in tests to avoid touching the
     /// user's real preferences.
     init(store: UserDefaults = .standard) {
@@ -132,7 +141,6 @@ final class AppSettings {
         requesterPhone = store.string(forKey: "requesterPhone") ?? ""
         appearanceRaw = store.string(forKey: "appearance") ?? AppearanceOption.system.rawValue
         attachmentStorageModeRaw = store.string(forKey: "attachmentStorageMode") ?? AttachmentStorageMode.copied.rawValue
-        iCloudSyncEnabled = store.bool(forKey: "iCloudSyncEnabled")
         lastBackupDate = store.object(forKey: "lastBackupDate") as? Date
         notificationsEnabled = store.object(forKey: "notificationsEnabled") as? Bool ?? true
         notifyDueSoon = store.object(forKey: "notifyDueSoon") as? Bool ?? true

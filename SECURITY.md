@@ -35,17 +35,20 @@ network entitlement for one feature: **Settings → Agencies → Refresh from
 FOIA.gov**, a read-only download of FOIA.gov's public agency list
 (`api.foia.gov`) that runs only when the user presses the button and sends
 nothing but an API key (FOIA.gov's shared demo key, or the user's own
-api.data.gov key, kept in the Keychain). Two other things use the network:
+api.data.gov key, kept in the Keychain). The only other network use is
 the software update check, which Sparkle's sandboxed downloader service
 makes (it fetches the signed update feed from GitHub, sends no system
 profile, and runs daily only if automatic checks are on in Settings →
-General), and the optional iCloud sync, carried out by the system's
-CloudKit service. Opening an agency portal or composing an email hands off
+General). The library never syncs through iCloud: iCloud sync was removed
+in 1.3.1, and the store always opens local-only. Opening an agency portal or composing an email hands off
 to the browser or mail app.
 
-**Data at rest.** The library (SwiftData store, attachments, settings) lives
-in the app's sandbox container and is protected by FileVault when FileVault
-is on. Custodian does not add its own encryption layer; if one is ever
+**Data at rest.** The library lives on this Mac: the SwiftData store in
+the app's App Group container, and attachments and settings in the app's
+sandbox container, protected by FileVault when FileVault is on. Each
+launch keeps a copy of a non-empty database (the newest seven, in
+`Safety Copies` beside the store); these copies are as sensitive as the
+library. Custodian does not add its own encryption layer; if one is ever
 required, `PersistenceController` is the seam.
 
 **App lock.** Settings → Security can require Touch ID or the account
@@ -54,11 +57,6 @@ app. While locked, the main window, the Settings window and every menu
 command are blocked. The lock is an interface gate, not encryption: anyone
 with access to the user account and the container's files can read the
 data without the app.
-
-**iCloud sync.** Off by default. When it is turned on, the library is
-mirrored to the user's private CloudKit database in the container
-`iCloud.aszeremeta.CustodianApp` and is subject to the user's iCloud account
-protections (including Advanced Data Protection, if enabled).
 
 **Backups.** Settings → Storage & Sync → Back Up Now… writes one zip with
 the database, attachments and settings. The zip is **not encrypted**:
@@ -96,7 +94,7 @@ never opens the library. The app is the one gate: access mode (read only,
 changes, or changes the user approves one by one), optional workspace
 limits, the app lock, version checks, a rate limit and a log of every call
 with Undo. Assistants can't delete requests or workspaces, touch backups,
-sync, the app lock or their own access, and assistant settings aren't
+the app lock or their own access, and assistant settings aren't
 restored from backups. What an assistant does with what it reads is up to
 that assistant and its provider. See [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md).
 

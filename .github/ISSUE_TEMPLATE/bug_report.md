@@ -30,7 +30,6 @@ A short description of the incorrect behavior.
 - Custodian version (Custodian → About):
 - macOS version:
 - Apple Intelligence available: yes / no
-- iCloud sync on: yes / no
 
 ## Logs or screenshots
 

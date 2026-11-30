@@ -7,6 +7,24 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 Assistants can do what you can do.
 
+### Fixed
+
+- **Your library could be emptied at launch.** With iCloud sync on, a
+  library that last synced under the app's old name was treated by
+  CloudKit as belonging to a different iCloud account, and CloudKit's
+  reset deleted every request, document and workspace. iCloud sync is
+  removed: the library always opens locally. Each launch now keeps a
+  safety copy of the database, and a library that won't open is copied
+  aside and offered for restore, never replaced with an empty one.
+- **Restore from Backup put the database in the wrong place** since the
+  library moved into the App Group container in 1.2. It now restores to
+  where the app opens it, and a library still in the old location is
+  brought over instead of starting empty.
+
+### Removed
+
+- **iCloud sync** (Settings → Storage & Sync, and the Setup Assistant).
+
 **This release changes stored data. Back up first (Settings → Storage &
 Sync → Back Up Now…).** The upgrade is automatic and only adds fields
 (the agency-received date and clock stops).
@@ -15,7 +33,7 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
 
 - **Assistants match the app.** Every button, menu item and setting now
   has an assistant tool that does the same, or a stated reason it's yours
-  alone (deleting requests or workspaces, backups, iCloud, app lock,
+  alone (deleting requests or workspaces, backups, app lock,
   assistant access). The list is in Docs/MCP-PARITY.md, and a test fails
   if the app gains an action without one.
 - **Large files from assistants.** Up to 200 MB a file, sent in pieces and
@@ -106,8 +124,7 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
   sends nothing but an API key (FOIA.gov's shared demo key, or your own
   free api.data.gov key, kept in the Keychain), and keeps the curated
   details where FOIA.gov's data is stale. Use Bundled Directory goes back.
-  This is the app's only outgoing connection apart from update checks
-  and iCloud.
+  This is the app's only outgoing connection apart from update checks.
 - **Filing Helper** (toolbar and Request menu). FOIA.gov and agency
   portals split a request into separate boxes, so pasting one letter
   isn't enough: the helper lists each answer (subject, description, fee

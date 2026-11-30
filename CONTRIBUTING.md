@@ -36,9 +36,9 @@ Report security problems privately, as [SECURITY.md](SECURITY.md) says.
 ## Build and test
 
 **In Xcode.** Open `Custodian.xcodeproj`, choose the `Custodian` scheme and
-"My Mac", then Run (⌘R) or Test (⌘U). Signing uses the project's team and
-the iCloud container `iCloud.aszeremeta.CustodianApp`; without access to that
-team, use the command line below or change the team locally (don't commit
+"My Mac", then Run (⌘R) or Test (⌘U). Signing uses the project's team (the
+target still carries an unused iCloud capability for the container
+`iCloud.aszeremeta.CustodianApp`); without access to that team, use the command line below or change the team locally (don't commit
 it). Development builds never update themselves.
 
 **From the command line, without a development team** (ad-hoc signing, no
@@ -139,8 +139,8 @@ has settled on:
 
 ## Data model changes
 
-The schema is versioned (`Custodian/Core/Models/CustodianSchema*.swift`) and
-CloudKit-compatible. To change it:
+The schema is versioned (`Custodian/Core/Models/CustodianSchema*.swift`).
+To change it:
 
 1. Freeze the current live schema as a snapshot (nested model classes that
    exist only for the migration plan), as `CustodianSchemaV1`–`V6` are.
@@ -151,9 +151,10 @@ CloudKit-compatible. To change it:
 4. Add an on-disk test to `MigrationTests` that writes data under the old
    schema and reopens it under the plan.
 
-Rules that keep CloudKit sync possible: every attribute has a default,
-to-one relationships are optional, to-many relationships are optional
-arrays, and there are no unique constraints (enforce uniqueness in code,
+Rules the schema has always kept, which keep lightweight migrations
+simple: every attribute has a default, to-one relationships are optional,
+to-many relationships are optional arrays, and there are no unique
+constraints (enforce uniqueness in code,
 as `TagService` does).
 
 Raw values persisted by SwiftData (status keys, law ids, enum raw values,

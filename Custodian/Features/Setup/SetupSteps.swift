@@ -27,7 +27,7 @@ struct SetupWelcomeStep: View {
                 tile("doc.on.doc", "Every document in its place",
                      "Letters, records and email are filed on the request they answer.")
                 tile("lock.shield", "Kept on this Mac",
-                     "Your library stays here, with iCloud sync only if you turn it on.")
+                     "Your library stays here, on this Mac, and nowhere else.")
             }
             VStack(spacing: 10) {
                 Button("Get Started", action: start)
@@ -104,11 +104,6 @@ struct SetupStorageStep: View {
                     .pickerStyle(.radioGroup)
                 } footer: {
                     Text("Copies are safe if the originals move or are deleted. Links save space but break if the files move.")
-                }
-                Section {
-                    Toggle("Sync with iCloud", isOn: $settings.iCloudSyncEnabled)
-                } footer: {
-                    Text("Custodian works fully offline. Turning sync on or off takes effect the next time Custodian opens.")
                 }
                 Section {
                     Label("Back up from Settings → Storage & Sync → Backup. A backup is one file you can keep anywhere.",

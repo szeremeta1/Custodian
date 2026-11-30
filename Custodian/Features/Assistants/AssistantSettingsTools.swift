@@ -7,7 +7,7 @@
 //  choices (requester details, reminders, appearance, how files are kept,
 //  the default law, the request list's order). Some settings stay the
 //  user's alone and are never offered here: assistant access itself, the
-//  app lock, iCloud sync, the register file and hub folder (sandbox
+//  app lock, the register file and hub folder (sandbox
 //  grants only a person can give), and updates.
 //
 
@@ -146,7 +146,7 @@ extension AssistantToolCatalog {
         AssistantTool(
             name: "get_settings",
             title: "Get settings",
-            description: "Custodian's settings an assistant may read and change (the Settings window's General, Requester, Notifications and Documents choices), with what each means. Assistant access, the app lock, iCloud sync and updates are the user's alone.",
+            description: "Custodian's settings an assistant may read and change (the Settings window's General, Requester, Notifications and Documents choices), with what each means. Assistant access, the app lock and updates are the user's alone.",
             kind: .read, properties: [], required: []
         ),
         AssistantTool(
@@ -171,7 +171,7 @@ extension CustodianAssistantToolbox {
         values["laws"] = .array(lawRegistry.all.map { .string($0.id) })
         return AssistantReadOutcome(
             result: ["settings": .object(values), "about": .object(about),
-                     "user_only": "Assistant access, the app lock, iCloud sync, the register file and hub folder, backups and updates are changed only by the user, in Custodian → Settings."],
+                     "user_only": "Assistant access, the app lock, the register file and hub folder, backups and updates are changed only by the user, in Custodian → Settings."],
             summary: "Read the settings",
             request: nil
         )

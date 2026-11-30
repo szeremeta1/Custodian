@@ -136,8 +136,8 @@ repository or in CI.
   must include the iCloud container `iCloud.aszeremeta.CustodianApp` on team
   `7WMQ9ZV6V8`. Register the container for the App ID at
   developer.apple.com (Identifiers → aszeremeta.CustodianApp → iCloud), or,
-  if iCloud sync isn't wanted, remove the iCloud capability from the target
-  in a separate commit.
+  since the app no longer uses iCloud (sync was removed in 1.3.1), remove
+  the iCloud capability from the target in a separate commit.
 - **"SUPublicEDKey … is not the keychain's key."** The keychain holds a
   different key than the one the app trusts. Restore the right key from the
   backup; never "fix" it by changing `SUPublicEDKey` once a release is out.

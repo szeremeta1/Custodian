@@ -30,6 +30,17 @@ struct RootView: View {
     /// The library on disk couldn't be opened and this window is an empty
     /// stand-in. Shown at launch, before anything else.
     @State private var isShowingOpenFailure = PersistenceController.openFailure != nil
+    @Environment(\.openSettings) private var openSettings
+
+    private var openFailureMessage: String {
+        var lines = ["Your requests are still on disk, untouched. This window is a temporary, empty library, and nothing you add to it will be saved."]
+        if let copy = PersistenceController.unopenedCopy {
+            lines.append("A copy of the library as it was is kept in “\(copy.lastPathComponent)” beside it.")
+        }
+        lines.append("Restore a backup from Settings → Storage & Sync, or quit and install the latest Custodian.")
+        if let failure = PersistenceController.openFailure { lines.append(failure) }
+        return lines.joined(separator: "\n\n")
+    }
 
     var body: some View {
         @Bindable var appState = appState
@@ -62,10 +73,11 @@ struct RootView: View {
             SetupAssistantView()
         }
         .alert("Custodian Couldn’t Open Your Library", isPresented: $isShowingOpenFailure) {
+            Button("Restore from Backup…") { openSettings() }
             Button("Quit Custodian") { NSApplication.shared.terminate(nil) }
             Button("Continue Anyway", role: .cancel) {}
         } message: {
-            Text("Your requests are still on disk, untouched. This window is a temporary, empty library, and nothing you add to it will be saved. Quit, then install the latest Custodian or restore a backup.\n\n\(PersistenceController.openFailure ?? "")")
+            Text(openFailureMessage)
         }
         .alert(
             "Finish the Interrupted Import?",

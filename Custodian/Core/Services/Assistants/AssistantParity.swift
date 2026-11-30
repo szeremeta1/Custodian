@@ -123,7 +123,6 @@ nonisolated enum AssistantParity {
               userOnly: "Choosing the register file or hub folder grants the sandbox access to it, which only a person can give. Assistants can turn automatic sync on or off (update_settings register_auto_sync)."),
         .init("Settings → Notifications", "Reschedule notifications", labels: ["Reschedule All Notifications"], tools: ["update_settings"],
               userOnly: "Maintenance with no data in it; every assistant change already reschedules reminders."),
-        .init("Settings → Storage & Sync", "iCloud sync", labels: ["Sync with iCloud"], userOnly: "Where the library is stored and synced is the user's decision."),
         .init("Settings → Storage & Sync", "Back up and restore", labels: ["Back Up Now…", "Restore from Backup…", "Restore and Quit"],
               userOnly: "Backups are written where the user chooses, and restoring replaces the whole library."),
         .init("Settings → Agencies", "Refresh the federal directory from FOIA.gov", labels: ["Use Bundled Directory", "Save Key", "Remove Key"],
