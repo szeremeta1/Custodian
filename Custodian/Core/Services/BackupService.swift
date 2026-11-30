@@ -165,7 +165,7 @@ actor BackupService {
     /// Where a restore parks the backup's linked-file copies until the
     /// restored database is open and they can be matched to attachments.
     static let restoredLinkedFilesPath = "Custodian/RestoredLinkedFiles"
-    private static let logger = Logger(subsystem: "aszeremeta.Custodian", category: "Backup")
+    private static let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "Backup")
 
     private let fileManager = FileManager.default
 

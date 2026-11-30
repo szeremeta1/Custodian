@@ -24,9 +24,13 @@ repository or in CI.
    `SUPublicEDKey`. Without the private key, no installed copy can ever be
    updated again. It lives in the login keychain (account `custodian`) and in
    the encrypted backup `Scripts/sparkle-key.sh backup` makes.
-2. **Never change the bundle identifier (`aszeremeta.Custodian`) or the
+2. **Never change the bundle identifier (`aszeremeta.CustodianApp`) or the
    signing team (`7WMQ9ZV6V8`).** The library lives in the sandbox container
    that belongs to that identifier and team. A different one orphans it.
+   (Builds up to 1.1 (2) used `aszeremeta.Custodian`, an App ID that can't be
+   registered on this team. 1.1 (4) moved to `aszeremeta.CustodianApp` and
+   copies the old container's library on first launch; see
+   `LegacyContainerMigration`.)
 3. **Build numbers only go up.** `CURRENT_PROJECT_VERSION` is a whole number,
    higher for every release. `publish.sh` refuses a build that isn't above
    every build in the feed.
@@ -122,9 +126,9 @@ repository or in CI.
 ## Troubleshooting
 
 - **Export fails over iCloud or push entitlements.** The Developer ID profile
-  must include the iCloud container `iCloud.aszeremeta.Custodian` on team
+  must include the iCloud container `iCloud.aszeremeta.CustodianApp` on team
   `7WMQ9ZV6V8`. Register the container for the App ID at
-  developer.apple.com (Identifiers → aszeremeta.Custodian → iCloud), or,
+  developer.apple.com (Identifiers → aszeremeta.CustodianApp → iCloud), or,
   if iCloud sync isn't wanted, remove the iCloud capability from the target
   in a separate commit.
 - **"SUPublicEDKey … is not the keychain's key."** The keychain holds a

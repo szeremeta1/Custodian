@@ -17,7 +17,7 @@ import OSLog
 @Observable
 final class AppLockService {
     private let settings: AppSettings
-    private let logger = Logger(subsystem: "aszeremeta.Custodian", category: "AppLock")
+    private let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "AppLock")
 
     /// When true, `LockScreenView` covers the entire window.
     private(set) var isLocked = false

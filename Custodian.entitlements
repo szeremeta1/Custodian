@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
-		<string>iCloud.aszeremeta.Custodian</string>
+		<string>iCloud.aszeremeta.CustodianApp</string>
 	</array>
 	<key>com.apple.developer.icloud-services</key>
 	<array>
@@ -12,6 +12,13 @@
 	</array>
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Read-only, for the one-time copy of the library from the container of
+	     the app's old identifier, aszeremeta.Custodian (LegacyContainerMigration). -->
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
+	<array>
+		<string>/Library/Containers/aszeremeta.Custodian/Data/Library/Application Support/</string>
+		<string>/Library/Containers/aszeremeta.Custodian/Data/Library/Preferences/</string>
+	</array>
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spks</string>

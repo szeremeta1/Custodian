@@ -3,7 +3,7 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
-## 1.1 (build 3) — 2026-11-29
+## 1.1 (build 4) — 2026-11-29
 
 The first public release: Custodian is now free software under the GPL,
 updates itself through Sparkle, and carries the records register and a
@@ -94,12 +94,21 @@ full sweep of fixes made since 1.0.
   its 21 counties, an NJ address, or a municipality in no other state,
   instead of a fixed list of towns.
 - Signed with the maintainer's own Developer ID team (7WMQ9ZV6V8), the
-  same team as earlier builds, so the library stays readable.
+  same team as earlier builds.
+- **New bundle identifier `aszeremeta.CustodianApp`** and iCloud container
+  `iCloud.aszeremeta.CustodianApp`. The old App ID `aszeremeta.Custodian`
+  can't be registered on team 7WMQ9ZV6V8, and without it the iCloud
+  entitlements can't be provisioned. On first launch Custodian copies the
+  library, attachments and settings from the old `aszeremeta.Custodian`
+  container (read-only; the old container is never changed) before the
+  store opens; any library already in the new container is kept in a
+  PreMigration safety folder. Linked attachments and the register file must
+  be chosen again, because their sandbox bookmarks belonged to the old app.
 - The XCTest host now runs on an in-memory library, so a test run can
   never open a real store.
 - A request's topic is shown as written; list rows use a compact follow-up
   badge.
-- Marketing version 1.1, build 3.
+- Marketing version 1.1, build 4.
 
 ### Fixed
 

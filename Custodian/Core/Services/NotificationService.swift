@@ -42,7 +42,7 @@ nonisolated struct DeadlineReminder: Sendable {
 @Observable
 final class NotificationService {
     private let center = UNUserNotificationCenter.current()
-    private let logger = Logger(subsystem: "aszeremeta.Custodian", category: "Notifications")
+    private let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "Notifications")
     private static let identifierPrefix = "custodian.request."
 
     private(set) var isAuthorized = false

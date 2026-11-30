@@ -37,7 +37,7 @@ struct SecurityScopedLocation {
 }
 
 extension AppEnvironment {
-    private static let registerLogger = Logger(subsystem: "aszeremeta.Custodian", category: "Register")
+    private static let registerLogger = Logger(subsystem: "aszeremeta.CustodianApp", category: "Register")
 
     // MARK: Bookmarks
 

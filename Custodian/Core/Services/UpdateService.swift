@@ -28,7 +28,7 @@ enum UpdateAvailability: Equatable, Sendable {
 
     /// The bundle identifier releases ship with. A build with any other
     /// identifier (the CI test host, say) never updates itself.
-    static let releaseBundleIdentifier = "aszeremeta.Custodian"
+    static let releaseBundleIdentifier = "aszeremeta.CustodianApp"
 
     static func evaluate(
         bundleIdentifier: String?,

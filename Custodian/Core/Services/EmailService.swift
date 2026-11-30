@@ -15,7 +15,7 @@ import OSLog
 
 @MainActor
 final class EmailService {
-    private let logger = Logger(subsystem: "aszeremeta.Custodian", category: "Email")
+    private let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "Email")
 
     /// Opens a compose window in the preferred client using a mailto URL.
     /// Both Apple Mail and Outlook fully support mailto with subject/body.

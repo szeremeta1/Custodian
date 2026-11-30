@@ -52,7 +52,7 @@ data without the app.
 
 **iCloud sync.** Off by default. When it is turned on, the library is
 mirrored to the user's private CloudKit database in the container
-`iCloud.aszeremeta.Custodian` and is subject to the user's iCloud account
+`iCloud.aszeremeta.CustodianApp` and is subject to the user's iCloud account
 protections (including Advanced Data Protection, if enabled).
 
 **Backups.** Settings → Storage & Sync → Back Up Now… writes one zip with

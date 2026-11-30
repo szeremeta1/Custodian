@@ -99,6 +99,15 @@ final class AppEnvironment {
 
     /// The production environment.
     static func live() -> AppEnvironment {
+        // First launch under aszeremeta.CustodianApp: bring the library and
+        // settings over from the old aszeremeta.Custodian container. Before
+        // anything reads settings or opens the store.
+        let legacyAppIsRunning = LegacyContainerMigration.legacyAppIsRunning()
+        LegacyContainerMigration.migrateIfNeeded(
+            locations: LegacyContainerMigration.liveLocations(),
+            defaults: .standard,
+            legacyAppIsRunning: { legacyAppIsRunning }
+        )
         // A staged backup restore must swap store files before the
         // ModelContainer opens them.
         _ = BackupService.applyPendingRestoreIfNeeded()

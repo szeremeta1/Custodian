@@ -42,7 +42,7 @@ actor AttachmentStore {
     nonisolated let baseURL: URL
     /// Open sandbox access to linked files, at most once per file.
     nonisolated let scopedAccess: SecurityScopedAccess
-    private let logger = Logger(subsystem: "aszeremeta.Custodian", category: "AttachmentStore")
+    private let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "AttachmentStore")
 
     init(baseURL: URL, scopedAccess: SecurityScopedAccess = SecurityScopedAccess()) {
         self.baseURL = baseURL

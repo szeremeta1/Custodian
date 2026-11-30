@@ -35,7 +35,7 @@ Report security problems privately, as [SECURITY.md](SECURITY.md) says.
 
 **In Xcode.** Open `Custodian.xcodeproj`, choose the `Custodian` scheme and
 "My Mac", then Run (⌘R) or Test (⌘U). Signing uses the project's team and
-the iCloud container `iCloud.aszeremeta.Custodian`; without access to that
+the iCloud container `iCloud.aszeremeta.CustodianApp`; without access to that
 team, use the command line below or change the team locally (don't commit
 it). Development builds never update themselves.
 
@@ -171,7 +171,7 @@ Update the docs in the same pull request as the change:
 ## Versioning and releases
 
 The version lives in the project file: `MARKETING_VERSION` (1.1) and
-`CURRENT_PROJECT_VERSION` (build 3), set identically on the app and test
+`CURRENT_PROJECT_VERSION` (build 4), set identically on the app and test
 targets for Debug and Release. The build number only ever goes up: Sparkle
 compares it. Releases are cut by the maintainer from `main`;
 [Docs/RELEASING.md](Docs/RELEASING.md) is the whole process.

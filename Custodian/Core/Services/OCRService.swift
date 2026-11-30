@@ -114,7 +114,7 @@ actor VisionOCRProvider: OCRProviding {
 final class OCRCoordinator {
     private let provider: any OCRProviding
     private let store: AttachmentStore
-    private let logger = Logger(subsystem: "aszeremeta.Custodian", category: "OCR")
+    private let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "OCR")
 
     private var queue: [Attachment] = []
     private var isProcessing = false

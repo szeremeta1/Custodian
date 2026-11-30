@@ -177,7 +177,7 @@ letters, and appeal routes for each.
   and the replaced data is kept in a PreRestore safety folder. Hand-made
   copies of the container restore the same way.
 - **iCloud sync** — the iCloud capability is live: the app signs with
-  CloudKit entitlements for the container `iCloud.aszeremeta.Custodian`,
+  CloudKit entitlements for the container `iCloud.aszeremeta.CustodianApp`,
   and the schema is fully CloudKit-compatible (all relationships optional,
   defaults everywhere, no unique constraints). Flip **Settings → Storage &
   Sync → Sync with iCloud** and relaunch to enable mirroring; leave it off
@@ -302,7 +302,7 @@ download or feed is refused.
 2. Select the `Custodian` scheme and a "My Mac" destination.
 3. In Signing & Capabilities, choose your own team (the project names the
    maintainer's). The iCloud capability needs a team that owns the container
-   `iCloud.aszeremeta.Custodian`; without it, remove the iCloud capability
+   `iCloud.aszeremeta.CustodianApp`; without it, remove the iCloud capability
    or change the container identifier, and leave iCloud sync off.
 4. Run (⌘R). Development builds never update themselves.
 

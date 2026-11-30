@@ -14,7 +14,7 @@ import SwiftData
 
 @MainActor
 enum PersistenceController {
-    static let logger = Logger(subsystem: "aszeremeta.Custodian", category: "Persistence")
+    static let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "Persistence")
 
     /// The production container. Falls back gracefully: CloudKit → local →
     /// in-memory, logging each downgrade, so the app always launches.

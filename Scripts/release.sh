@@ -61,7 +61,7 @@ check_release_signatures() {
   local entitlements=$(codesign -d --entitlements - --xml "$app" 2>/dev/null)
   [[ $entitlements =~ 'com\.apple\.security\.app-sandbox</key><true/>' ]] || { print -u2 "The app is not sandboxed."; exit 1; }
   [[ ! $entitlements =~ 'get-task-allow' ]] || { print -u2 "The app carries get-task-allow (a development signature)."; exit 1; }
-  [[ $entitlements =~ "aszeremeta\.Custodian-spks" ]] || { print -u2 "The app lacks Sparkle's installer mach-lookup exception."; exit 1; }
+  [[ $entitlements =~ "aszeremeta\.CustodianApp-spks" ]] || { print -u2 "The app lacks Sparkle's installer mach-lookup exception."; exit 1; }
 }
 
 # Sparkle verifies every update against SUPublicEDKey. A build whose key isn't the keychain's could never be updated.
@@ -165,14 +165,18 @@ print "$(<"$out/built-from") $(shasum -a 256 "$dmg" | cut -d' ' -f1)" > "$dmg.bu
 print "Distributable: $dmg"
 
 if $install; then
-  running() { [[ $(osascript -e 'application id "aszeremeta.Custodian" is running' 2>/dev/null) == true ]] }
-  if running; then
-    print "Quitting Custodian…"
-    osascript -e 'ignoring application responses' -e 'tell application id "aszeremeta.Custodian" to quit' \
-      -e 'end ignoring' >/dev/null 2>&1 || true
-    for _ in {1..60}; do running || break; sleep 0.5; done
-    running && { print -u2 "Custodian is still running; quit it and run: ditto '$app' /Applications/Custodian.app"; exit 1; }
-  fi
+  # aszeremeta.Custodian is the identifier builds up to 1.1 (2) carried; that
+  # copy must be quit too, so the new one can copy its library on first launch.
+  for bundle_id in aszeremeta.CustodianApp aszeremeta.Custodian; do
+    running() { [[ $(osascript -e "application id \"$bundle_id\" is running" 2>/dev/null) == true ]] }
+    if running; then
+      print "Quitting Custodian ($bundle_id)…"
+      osascript -e 'ignoring application responses' -e "tell application id \"$bundle_id\" to quit" \
+        -e 'end ignoring' >/dev/null 2>&1 || true
+      for _ in {1..60}; do running || break; sleep 0.5; done
+      running && { print -u2 "Custodian is still running; quit it and run: ditto '$app' /Applications/Custodian.app"; exit 1; }
+    fi
+  done
   staged="/Applications/.Custodian-install-$$.app"
   ditto "$app" "$staged"
   codesign --verify --deep --strict "$staged"
