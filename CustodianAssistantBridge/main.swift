@@ -46,6 +46,13 @@ while let line = readLine(strippingNewline: true) {
     let trimmed = line.trimmingCharacters(in: .whitespaces)
     guard !trimmed.isEmpty else { continue }
     let data = Data(trimmed.utf8)
+    // initialize first, on its own; the rest can overlap (a change waiting
+    // for the user's approval mustn't hold up reads).
+    if Bridge.isInitialize(data) {
+        inFlight.wait()
+        bridge.handle(data)
+        continue
+    }
     inFlight.enter()
     DispatchQueue.global(qos: .userInitiated).async {
         bridge.handle(data)

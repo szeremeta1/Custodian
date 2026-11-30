@@ -37,11 +37,13 @@ final class Bridge: Sendable {
         // …/Custodian.app/Contents/MacOS/custodian-mcp → …/Custodian.app
         let executable = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
         let candidate = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let bundle = Bundle(url: candidate)
+        // Read the app's Info.plist directly: Bundle caches and, for a tool
+        // inside Contents/MacOS, can answer for the tool instead.
+        let info = NSDictionary(contentsOf: candidate.appending(path: "Contents/Info.plist")) as? [String: Any]
         appURL = candidate
-        bundleIdentifier = bundle?.bundleIdentifier
+        bundleIdentifier = info?["CFBundleIdentifier"] as? String
         let group = ProcessInfo.processInfo.environment["CUSTODIAN_APP_GROUP"]
-            ?? bundle?.object(forInfoDictionaryKey: AssistantWire.appGroupInfoKey) as? String
+            ?? info?[AssistantWire.appGroupInfoKey] as? String
         if let group, !group.isEmpty, !group.hasPrefix("$(") {
             client = AssistantPortClient(portName: AssistantWire.portName(appGroup: group))
         } else {
@@ -51,6 +53,13 @@ final class Bridge: Sendable {
     }
 
     // MARK: Messages
+
+    /// Whether the message is `initialize`, which must reach the app before
+    /// anything that follows it.
+    static func isInitialize(_ raw: Data) -> Bool {
+        guard let object = (try? JSONSerialization.jsonObject(with: raw)) as? [String: Any] else { return false }
+        return object["method"] as? String == "initialize"
+    }
 
     func handle(_ raw: Data) {
         guard let parsed = try? JSONSerialization.jsonObject(with: raw) else {
