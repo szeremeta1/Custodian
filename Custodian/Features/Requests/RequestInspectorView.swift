@@ -20,6 +20,7 @@ struct RequestInspectorView: View {
     @Query(sort: \Agency.name) private var agencies: [Agency]
     @Query(sort: \Workspace.sortOrder) private var workspaces: [Workspace]
     @State private var newTagName = ""
+    @State private var recordSheet: RecordSheet?
 
     var body: some View {
         Form {
@@ -39,7 +40,7 @@ struct RequestInspectorView: View {
             Section("Agency & Venue") {
                 Picker("Agency", selection: Binding(
                     get: { request.agency },
-                    set: { updateAgency($0) }
+                    set: { environment.workflow.changeAgency(of: request, to: $0, context: modelContext) }
                 )) {
                     Text("None").tag(Agency?.none)
                     ForEach(agencies) { agency in
@@ -54,6 +55,21 @@ struct RequestInspectorView: View {
             Section("Submission") {
                 if let submitted = request.submittedAt {
                     LabeledRow(label: "Submitted", value: submitted.custodianDateText)
+                    if let received = request.agencyReceivedAt {
+                        LabeledRow(label: "Received by agency", value: received.custodianDateText)
+                    }
+                    if let reply = request.lastReplyAt {
+                        LabeledRow(label: "Last reply", value: reply.custodianDateText)
+                    }
+                    Button("Correct Filed Date…") { recordSheet = .filedDate }
+                    Button(request.agencyReceivedAt == nil ? "Set Received Date…" : "Change Received Date…") {
+                        recordSheet = .receivedDate
+                    }
+                    if request.agencyReceivedAt != nil {
+                        Button("Clear Received Date") {
+                            environment.workflow.setAgencyReceivedDate(request, to: nil, context: modelContext)
+                        }
+                    }
                 }
                 Picker("Method", selection: tracked(\.submissionMethod)) {
                     ForEach(SubmissionMethod.allCases) { method in
@@ -89,6 +105,20 @@ struct RequestInspectorView: View {
                     }
                 }
                 DeadlineOverrideControl(request: request)
+                if request.submittedAt != nil {
+                    if let pause = request.openClockPause {
+                        Label(
+                            "Clock stopped since \(pause.startedOn.custodianDateText)\(pause.reason.isEmpty ? "" : ": \(pause.reason)")",
+                            systemImage: "pause.circle"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        Button("Restart Clock…") { recordSheet = .restartClock }
+                    } else {
+                        Button("Stop Clock…") { recordSheet = .stopClock }
+                    }
+                    Button("Record Reply…") { recordSheet = .reply }
+                }
             }
 
             Section("Tracking") {
@@ -186,6 +216,9 @@ struct RequestInspectorView: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(item: $recordSheet) { sheet in
+            RecordSheetView(request: request, sheet: sheet)
+        }
     }
 
     /// Binding to a field on the request that also stamps `updatedAt`,
@@ -200,52 +233,109 @@ struct RequestInspectorView: View {
         )
     }
 
-    /// Mirrors the editor's agency behavior: a newly assigned agency
-    /// contributes its venue defaults, and its law governs — picking the
-    /// FBI makes this a FOIA request. An agency without a law of its own
-    /// falls back to the workspace default. After submission the law that
-    /// computed the deadline is part of the historical record, so it
-    /// never flips.
-    private func updateAgency(_ agency: Agency?) {
-        guard agency != request.agency else { return }
-        request.agency = agency
-        if let agency {
-            // On a submitted request the recorded submission method is how
-            // it was actually sent — the new agency's preference must not
-            // rewrite that history.
-            let recordedMethod = request.submissionMethodRaw
-            request.adoptAgencyDefaults(from: agency)
-            if request.submittedAt != nil {
-                request.submissionMethodRaw = recordedMethod
-            }
-        }
-        if request.submittedAt == nil {
-            let newLawID: String
-            if let agencyLaw = agency?.defaultLawID, !agencyLaw.isEmpty {
-                newLawID = agencyLaw
-            } else {
-                newLawID = request.workspace?.defaultLawID ?? NewJerseyOPRA.lawID
-            }
-            if request.lawID != newLawID {
-                request.lawID = newLawID
-                // FOIA-only facts don't belong on requests governed by
-                // other laws.
-                if newLawID != FederalFOIA.lawID {
-                    request.feeCategoryRaw = ""
-                    request.expeditedRequested = false
-                }
-            }
-        }
-        request.updatedAt = .now
-        try? modelContext.saveForUndo()
-    }
-
     private func addTag() {
         let name = newTagName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
         request.addTag(TagService.findOrCreate(named: name, context: modelContext))
         newTagName = ""
         try? modelContext.saveForUndo()
+    }
+}
+
+// MARK: - Record corrections
+
+/// The small dated forms behind the inspector's record buttons.
+private enum RecordSheet: String, Identifiable {
+    case filedDate, receivedDate, stopClock, restartClock, reply
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .filedDate: "Correct Filed Date"
+        case .receivedDate: "Received by Agency"
+        case .stopClock: "Stop Clock"
+        case .restartClock: "Restart Clock"
+        case .reply: "Record Reply"
+        }
+    }
+
+    var explanation: String {
+        switch self {
+        case .filedDate: "The statutory due date is worked out again from the corrected date."
+        case .receivedDate: "Under laws that count from receipt, the deadline is worked out from this date."
+        case .stopClock: "No deadline runs, counts or reminds until the clock restarts."
+        case .restartClock: "The business days the clock was stopped move the due date out by as much."
+        case .reply: "An interim reply sets the last reply date. An acknowledgement also marks the request acknowledged."
+        }
+    }
+}
+
+private struct RecordSheetView: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+
+    let request: RecordsRequest
+    let sheet: RecordSheet
+
+    @State private var date = Date.now
+    @State private var text = ""
+    @State private var kind = InterimReplyKind.acknowledgement
+    @State private var failure: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(sheet.title).font(.headline)
+            Text(sheet.explanation).font(.callout).foregroundStyle(.secondary)
+            Form {
+                if sheet == .reply {
+                    Picker("Kind", selection: $kind) {
+                        ForEach(InterimReplyKind.allCases) { Text($0.displayName).tag($0) }
+                    }
+                }
+                DatePicker("Date", selection: $date, in: ...Date.now, displayedComponents: .date)
+                switch sheet {
+                case .stopClock: TextField("Reason", text: $text, prompt: Text("Waiting on clarification"))
+                case .reply: TextField("Summary", text: $text, axis: .vertical).lineLimit(2...4)
+                default: EmptyView()
+                }
+            }
+            if let failure {
+                Text(failure).font(.caption).foregroundStyle(.red)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Record", action: record)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 380)
+        .onAppear {
+            switch sheet {
+            case .filedDate: date = request.submittedAt ?? .now
+            case .receivedDate: date = request.agencyReceivedAt ?? request.submittedAt ?? .now
+            case .restartClock, .stopClock, .reply: date = .now
+            }
+        }
+    }
+
+    private func record() {
+        let workflow = environment.workflow
+        do {
+            switch sheet {
+            case .filedDate: workflow.correctFiledDate(request, to: date, context: modelContext)
+            case .receivedDate: workflow.setAgencyReceivedDate(request, to: date, context: modelContext)
+            case .stopClock: try workflow.pauseClock(request, on: date, reason: text.trimmingCharacters(in: .whitespacesAndNewlines), context: modelContext)
+            case .restartClock: try workflow.resumeClock(request, on: date, context: modelContext)
+            case .reply: workflow.recordReply(request, kind: kind, on: date, summary: text.trimmingCharacters(in: .whitespacesAndNewlines), context: modelContext)
+            }
+            dismiss()
+        } catch {
+            failure = error.localizedDescription
+        }
     }
 }
 
