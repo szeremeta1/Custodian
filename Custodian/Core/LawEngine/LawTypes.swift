@@ -41,11 +41,17 @@ nonisolated struct LawTerminology: Sendable {
 nonisolated enum ResponsePeriod: Sendable, Hashable, Codable {
     case businessDays(Int)
     case calendarDays(Int)
+    /// The law sets no fixed number of days: Ohio's "promptly … within a
+    /// reasonable period of time", Wisconsin's "as soon as practicable and
+    /// without delay". No due date is computed, so no countdown or overdue
+    /// state appears; the user can still set a due date by hand.
+    case noFixedDeadline
 
     var displayText: String {
         switch self {
         case .businessDays(let n): "\(n) business days"
         case .calendarDays(let n): "\(n) calendar days"
+        case .noFixedDeadline: "No fixed deadline"
         }
     }
 }
@@ -100,21 +106,93 @@ nonisolated struct RequestDraft: Sendable {
 }
 
 /// A statutory extension track a custodian can invoke — e.g. OPRA 2024's
-/// 14-business-day redaction window or FOIA's 10-working-day "unusual
-/// circumstances" extension. The window is the TOTAL response period
-/// measured from submission, in the law's business days.
+/// 14-business-day redaction window, FOIA's 10-working-day "unusual
+/// circumstances" extension, or Pennsylvania's 30 calendar days after the
+/// five-business-day deadline. `window` is counted from `anchor`.
 nonisolated struct ExtensionTier: Sendable, Hashable, Identifiable {
     /// Stable identifier persisted on requests, e.g. "nj-redaction".
     var id: String
     var name: String
-    /// Total business days from submission once this tier is invoked.
-    var totalBusinessDays: Int
+    /// How long the extended response period runs, counted from `anchor`.
+    /// Calendar-day windows follow the last-day rule: a final day on a
+    /// weekend or legal holiday moves to the next business day.
+    var window: ResponsePeriod
+    /// The day the window is counted from.
+    var anchor: ExtensionAnchor
     var citation: String
     /// Practice pointer shown in the extension sheet.
-    var note: String = ""
+    var note: String
     /// Whether the law requires the custodian to give notice of the
     /// extension within the ORIGINAL response window.
-    var requiresNoticeWithinOriginalWindow: Bool = true
+    var requiresNoticeWithinOriginalWindow: Bool
+    /// What a notice arriving after the original deadline means under this
+    /// law, as a sentence for the timeline, e.g. "A late notice is a deemed
+    /// denial under P.L. 2024, c. 16." Empty when the law attaches no
+    /// specific consequence.
+    var lateNoticeConsequence: String
+
+    init(
+        id: String,
+        name: String,
+        window: ResponsePeriod,
+        anchor: ExtensionAnchor = .submission,
+        citation: String,
+        note: String = "",
+        requiresNoticeWithinOriginalWindow: Bool = true,
+        lateNoticeConsequence: String = ""
+    ) {
+        self.id = id
+        self.name = name
+        self.window = window
+        self.anchor = anchor
+        self.citation = citation
+        self.note = note
+        self.requiresNoticeWithinOriginalWindow = requiresNoticeWithinOriginalWindow
+        self.lateNoticeConsequence = lateNoticeConsequence
+    }
+
+    /// A tier whose total window is `totalBusinessDays` business days from
+    /// submission — the shape of OPRA 2024's tracks and FOIA's extension.
+    init(
+        id: String,
+        name: String,
+        totalBusinessDays: Int,
+        citation: String,
+        note: String = "",
+        requiresNoticeWithinOriginalWindow: Bool = true,
+        lateNoticeConsequence: String = ""
+    ) {
+        self.init(
+            id: id,
+            name: name,
+            window: .businessDays(totalBusinessDays),
+            anchor: .submission,
+            citation: citation,
+            note: note,
+            requiresNoticeWithinOriginalWindow: requiresNoticeWithinOriginalWindow,
+            lateNoticeConsequence: lateNoticeConsequence
+        )
+    }
+
+    /// The total business days from submission, for tiers counted that
+    /// way; nil for calendar-day windows or other anchors.
+    var totalBusinessDays: Int? {
+        guard anchor == .submission, case .businessDays(let count) = window else { return nil }
+        return count
+    }
+}
+
+/// The day an extension tier's window is counted from.
+nonisolated enum ExtensionAnchor: String, Sendable, Hashable, Codable {
+    /// The day the request was submitted (OPRA 2024, FOIA).
+    case submission
+    /// The day the custodian's extension notice or acknowledgment arrived
+    /// (e.g. New York FOIL's twenty business days from acknowledgment).
+    /// Falls back to the original deadline when no notice date is known.
+    case notice
+    /// The original statutory response deadline (e.g. Pennsylvania RTKL's
+    /// thirty days following the five business days).
+    case originalDeadline
 }
 
 /// One exemption a law allows an agency to claim — the vocabulary of the
@@ -152,4 +230,17 @@ nonisolated struct AppealVenue: Sendable, Hashable, Identifiable {
     var filingWindow: ResponsePeriod?
     /// Short practice pointer shown in the appeal sheet.
     var practiceNote: String = ""
+}
+
+/// A ground on which the agency may stop the response clock until the
+/// requester answers — e.g. FOIA's one request for information. The days
+/// left when the clock stops run again once the answer is received (see
+/// `DeadlineTolling`).
+nonisolated struct TollingRule: Sendable, Hashable, Identifiable {
+    /// Stable identifier, e.g. "foia-information-request".
+    var id: String
+    var name: String
+    var citation: String
+    /// Practice pointer shown in the tolling sheet.
+    var note: String = ""
 }

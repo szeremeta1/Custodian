@@ -106,19 +106,37 @@ struct DeadlineEngine {
     }
 
     /// The statutory response due date for a request submitted on `date`
-    /// under the given law, or nil for unknown law identifiers.
+    /// under the given law, or nil for unknown law identifiers and for laws
+    /// with no fixed deadline.
     func statutoryDueDate(forSubmissionOn date: Date, lawID: String) -> Date? {
         guard let law = lawRegistry.law(id: lawID) else { return nil }
         return law.responseDueDate(forSubmissionOn: date, calendar: calendar)
     }
 
     /// The response due date once a statutory extension tier is invoked:
-    /// the tier's TOTAL window, in the law's business days, measured from
-    /// the original submission date.
-    func extensionDueDate(forSubmissionOn date: Date, tier: ExtensionTier, lawID: String) -> Date? {
+    /// the tier's window counted from its anchor — the submission date, the
+    /// custodian's notice (`noticeOn`), or the original statutory deadline.
+    /// A notice-anchored tier without a notice date falls back to the
+    /// original deadline, the latest a timely notice could have arrived.
+    func extensionDueDate(
+        forSubmissionOn date: Date,
+        tier: ExtensionTier,
+        lawID: String,
+        noticeOn: Date? = nil
+    ) -> Date? {
         guard let law = lawRegistry.law(id: lawID) else { return nil }
-        return BusinessDayCalculator(calendar: calendar, holidayProvider: law.holidayProvider)
-            .addingBusinessDays(tier.totalBusinessDays, to: date)
+        let start: Date
+        switch tier.anchor {
+        case .submission:
+            start = date
+        case .notice:
+            guard let anchor = noticeOn ?? statutoryDueDate(forSubmissionOn: date, lawID: lawID) else { return nil }
+            start = anchor
+        case .originalDeadline:
+            guard let anchor = statutoryDueDate(forSubmissionOn: date, lawID: lawID) else { return nil }
+            start = anchor
+        }
+        return self.date(adding: tier.window, to: start, holidayProvider: law.holidayProvider)
     }
 
     /// Pure assessment from raw facts — also the unit-testable core.
@@ -193,22 +211,32 @@ struct DeadlineEngine {
 
     /// The deadline to file an appeal, measured from the denial date under
     /// the venue's statutory window. Nil when the venue has no fixed window
-    /// (e.g. the GRC). Calendar-day windows are limitations periods —
+    /// (e.g. the GRC), whether given as nil or `.noFixedDeadline`.
+    /// Calendar-day windows are limitations periods —
     /// intermediate weekends and holidays count — but under the last-day
     /// rule (NJ R. 1:3-1; Fed. R. Civ. P. 6(a)(1)(C)) a final day landing
     /// on a weekend or legal holiday extends to the next business day.
     /// Business-day windows use the law's holiday calendar throughout.
     func appealFilingDeadline(deniedOn: Date, window: ResponsePeriod?, lawID: String) -> Date? {
         guard let window else { return nil }
-        let start = calendar.startOfDay(for: deniedOn)
         let provider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
-        let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
+        return date(adding: window, to: deniedOn, holidayProvider: provider)
+    }
+
+    /// `window` counted from `start` (day zero). Calendar-day windows count
+    /// every day but move a final weekend or holiday to the next business
+    /// day; business-day windows skip weekends and holidays throughout.
+    private func date(adding window: ResponsePeriod, to start: Date, holidayProvider: any HolidayProvider) -> Date? {
+        let day = calendar.startOfDay(for: start)
+        let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: holidayProvider)
         switch window {
         case .calendarDays(let count):
-            guard let rawDeadline = calendar.date(byAdding: .day, value: count, to: start) else { return nil }
-            return calculator.nextBusinessDay(onOrAfter: rawDeadline)
+            guard let raw = calendar.date(byAdding: .day, value: count, to: day) else { return nil }
+            return calculator.nextBusinessDay(onOrAfter: raw)
         case .businessDays(let count):
-            return calculator.addingBusinessDays(count, to: start)
+            return calculator.addingBusinessDays(count, to: day)
+        case .noFixedDeadline:
+            return nil
         }
     }
 

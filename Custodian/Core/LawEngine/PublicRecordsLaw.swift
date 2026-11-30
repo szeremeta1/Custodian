@@ -46,6 +46,10 @@ nonisolated protocol PublicRecordsLaw: Sendable {
     /// law has none). Drives the extension sheet's reason picker.
     var extensionTiers: [ExtensionTier] { get }
 
+    /// Grounds on which the agency may stop the response clock while it
+    /// waits for the requester (empty when the law allows none).
+    var tollingRules: [TollingRule] { get }
+
     /// Exemptions this law lets agencies claim — the vocabulary of the
     /// exemption ledger.
     var exemptionCatalog: [ExemptionDescriptor] { get }
@@ -58,12 +62,16 @@ nonisolated extension PublicRecordsLaw {
     /// Most laws predate tiered extensions; providers opt in.
     var extensionTiers: [ExtensionTier] { [] }
 
+    /// Most laws have no tolling; providers opt in.
+    var tollingRules: [TollingRule] { [] }
+
     /// Providers without a curated catalog still support free-form codes.
     var exemptionCatalog: [ExemptionDescriptor] { [] }
 
     /// The response due date for a request submitted on `date`. The
     /// submission day itself is day zero, per common statutory practice.
-    func responseDueDate(forSubmissionOn date: Date, calendar: Calendar = .current) -> Date {
+    /// Nil when the law sets no fixed deadline.
+    func responseDueDate(forSubmissionOn date: Date, calendar: Calendar = .current) -> Date? {
         let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: holidayProvider)
         switch responsePeriod {
         case .businessDays(let count):
@@ -74,6 +82,8 @@ nonisolated extension PublicRecordsLaw {
             let start = calendar.startOfDay(for: date)
             let raw = calendar.date(byAdding: .day, value: count, to: start) ?? start
             return calculator.nextBusinessDay(onOrAfter: raw)
+        case .noFixedDeadline:
+            return nil
         }
     }
 }

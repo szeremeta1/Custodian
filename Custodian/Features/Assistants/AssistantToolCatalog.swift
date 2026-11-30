@@ -371,7 +371,7 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "grant_extension",
             title: "Record an extension",
-            description: "Records an extension the agency took or was granted, moving the response deadline to the new date. tier names a statutory track (see get_request's law.extension_tiers), and notice_date when the agency gave notice; late OPRA notice is flagged as a deemed denial.",
+            description: "Records an extension the agency took or was granted, moving the response deadline to the new date. tier names a statutory track (see get_request's law.extension_tiers), and notice_date when the agency gave notice; a notice after the original deadline is flagged, with the law's consequence (under OPRA, a deemed denial).",
             kind: .write,
             properties: [
                 requestArgument,

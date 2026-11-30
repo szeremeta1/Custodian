@@ -16,6 +16,7 @@ struct RequestCommandActions {
     var markSubmitted: (() -> Void)?
     var recordResponse: (() -> Void)?
     var grantExtension: (() -> Void)?
+    var recordTolling: (() -> Void)?
     var addFee: (() -> Void)?
     var startAppeal: (() -> Void)?
     var draftFollowUp: (() -> Void)?

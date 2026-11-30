@@ -38,6 +38,13 @@ Sync → Back Up Now…).** The upgrade is automatic and only adds fields
   the request later than you sent it.
 - Assistants can set the register number, start and update appeals, and
   reopen a resolved request with a reason that goes on the timeline.
+- **FOIA tolling.** When a federal agency stops the clock to ask you for
+  information (once per request) or to settle fees, **Record Tolling…**
+  on the request (and in the Request menu) records when the clock stopped
+  and when the agency got your answer. The working days that were left
+  run again from that day, on the federal holiday calendar
+  (5 U.S.C. § 552(a)(6)(A)(ii)), and the timeline notes how many days were
+  tolled. No schema change.
 - **Acrobat PDF portfolios open everywhere.** A portfolio (the PDF that
   only says "open this PDF portfolio in Acrobat X") is unpacked when you
   attach or import it: it becomes one ordinary PDF of the documents
