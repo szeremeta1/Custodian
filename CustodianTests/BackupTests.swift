@@ -10,6 +10,7 @@
 
 import Foundation
 import SQLite3
+import SwiftData
 import Testing
 @testable import Custodian
 
@@ -215,6 +216,67 @@ struct BackupTests {
 
         // Staging is consumed: a second launch must not re-apply.
         #expect(!BackupService.applyPendingRestoreIfNeeded(applicationSupport: target))
+    }
+
+    @Test("An archived request comes back archived from a backup")
+    @MainActor
+    func archivedRequestRoundTrips() async throws {
+        let source = try makeLibrary(storeText: "")
+        defer { try? fileManager.removeItem(at: source) }
+        for name in ["default.store", "default.store-shm", "default.store-wal"] {
+            try? fileManager.removeItem(at: source.appending(path: name))
+        }
+        let storeURL = source.appending(path: "default.store")
+        let archivedOn = Date(timeIntervalSince1970: 1_764_000_000)
+        let archivedUID = UUID()
+        let visibleUID = UUID()
+        do {
+            let schema = Schema(versionedSchema: CurrentSchema.self)
+            let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            let archived = RecordsRequest(title: "601 days over")
+            archived.uid = archivedUID
+            archived.statusKey = BuiltInStatus.submitted.rawValue
+            archived.archivedAt = archivedOn
+            let visible = RecordsRequest(title: "Weeks late")
+            visible.uid = visibleUID
+            container.mainContext.insert(archived)
+            container.mainContext.insert(visible)
+            try container.mainContext.save()
+        }
+
+        let service = BackupService()
+        let zipURL = fileManager.temporaryDirectory
+            .appending(path: "BackupTests-\(UUID().uuidString).zip")
+        defer { try? fileManager.removeItem(at: zipURL) }
+        _ = try await service.createBackup(
+            storeURL: storeURL,
+            attachmentsURL: source.appending(path: "Custodian/Attachments", directoryHint: .isDirectory),
+            settings: SettingsSnapshot(),
+            to: zipURL
+        )
+        let target = try makeLibrary(storeText: "CURRENT-STORE")
+        defer { try? fileManager.removeItem(at: target) }
+        try await service.stageRestore(try await service.inspect(backupAt: zipURL), applicationSupport: target)
+        #expect(BackupService.applyPendingRestoreIfNeeded(applicationSupport: target))
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(
+            schema: schema,
+            url: target.appending(path: "default.store"),
+            cloudKitDatabase: .none
+        )
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let restored = try container.mainContext.fetch(FetchDescriptor<RecordsRequest>())
+        #expect(restored.count == 2)
+        let archived = try #require(restored.first { $0.uid == archivedUID })
+        #expect(archived.archivedAt == archivedOn)
+        #expect(archived.statusKey == BuiltInStatus.submitted.rawValue)
+        #expect(restored.first { $0.uid == visibleUID }?.archivedAt == nil)
     }
 
     @Test("A hand-made container copy (no manifest) restores")

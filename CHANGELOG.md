@@ -3,6 +3,18 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
+## Unreleased
+
+### Added
+
+- **Archive requests.** Archive (⌃⌘A, the context menu, the toolbar, or
+  drag onto Archive in the sidebar) hides a request without deleting it:
+  it leaves every list but Archive and every dashboard figure, chart,
+  report and reminder, keeps its status and history, and comes back
+  unchanged with Unarchive. Undoable, and works on a multi-selection.
+  Search still finds archived requests; exports and imports carry the
+  archive date. Schema V5 (one optional field, lightweight migration).
+
 ## 1.1 (build 4) — 2026-11-29
 
 The first public release: Custodian is now free software under the GPL,

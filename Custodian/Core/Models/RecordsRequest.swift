@@ -104,6 +104,13 @@ final class RecordsRequest {
     var registerSyncedStatusKey: String = ""
     var registerSyncedAt: Date?
 
+    // MARK: Archive (V5)
+    /// When the user archived the request; nil while it isn't archived.
+    /// Archiving only hides: the status, deadlines and history stay as they
+    /// were, and unarchiving brings the request back unchanged. Read it
+    /// through `isArchived` and `RecordsRequest.unarchived`.
+    var archivedAt: Date?
+
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
 
@@ -298,4 +305,22 @@ extension RecordsRequest {
         fields += appealList.map { "\($0.venueName) \($0.docketNumber)" }
         return fields.joined(separator: " ")
     }
+}
+
+// MARK: - Archive
+
+extension RecordsRequest {
+    /// Archived requests are out of sight: no list but Archived shows them,
+    /// and no count, chart, report or reminder includes them.
+    var isArchived: Bool { archivedAt != nil }
+}
+
+extension Sequence<RecordsRequest> {
+    /// The requests that count: everything not archived. The one rule every
+    /// list, statistic and reminder applies, so archived requests drop out
+    /// of all of them alike.
+    var unarchived: [RecordsRequest] { filter { !$0.isArchived } }
+
+    /// The archived requests, for the Archived list.
+    var archived: [RecordsRequest] { filter(\.isArchived) }
 }

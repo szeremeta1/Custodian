@@ -35,6 +35,7 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
     case recordsReceived
     case referenceURL
     case notes
+    case archivedDate
 
     var id: String { rawValue }
 
@@ -62,6 +63,7 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
         case .recordsReceived: "Records Received"
         case .referenceURL: "URL"
         case .notes: "Notes"
+        case .archivedDate: "Date Archived"
         }
     }
 
@@ -95,6 +97,7 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
         case .recordsReceived: ["records received", "recordsreceived", "records received summary"]
         case .referenceURL: ["url", "link", "reference url"]
         case .notes: ["notes", "comments", "description notes"]
+        case .archivedDate: ["archived", "archived at", "date archived", "archived on"]
         }
     }
 }
@@ -304,6 +307,15 @@ enum ImportService {
             }
             if let commercial = mapping.value(.commercialUse, in: row).flatMap(parseBool) {
                 request.isCommercialUse = commercial
+            }
+            // An archive date (our exports), or a plain Yes from a sheet
+            // that only marks archived rows.
+            if let archivedText = mapping.value(.archivedDate, in: row) {
+                if let archived = parseDate(archivedText) {
+                    request.archivedAt = archived
+                } else if parseBool(archivedText) == true {
+                    request.archivedAt = .now
+                }
             }
 
             var statusFromFile = false

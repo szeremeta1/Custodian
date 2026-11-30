@@ -4,8 +4,8 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Proves the schema migrations against real on-disk stores: data written
-//  under the frozen V1/V2 snapshots survives reopening through the
-//  migration plan, and every newer field lands with its default.
+//  under the frozen snapshots survives reopening through the migration
+//  plan, and every newer field lands with its default.
 //
 
 import Foundation
@@ -179,5 +179,72 @@ struct MigrationTests {
         #expect(request.lastReplyAt == nil)
         #expect(request.followUpOverrideAt == nil)
         #expect(request.registerSyncedStatusKey == "")
+    }
+
+    @Test("A populated V4 store (register fields set) migrates lightweight to V5 with nothing archived")
+    func migratesV4StoreToV5() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "CustodianMigration-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appending(path: "default.store")
+        let submitted = Date(timeIntervalSince1970: 1_750_000_000)
+        let uid = UUID()
+
+        do {
+            let schemaV4 = Schema(versionedSchema: CustodianSchemaV4.self)
+            let configuration = ModelConfiguration(schema: schemaV4, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schemaV4, configurations: [configuration])
+            let context = container.mainContext
+
+            let workspace = CustodianSchemaV4.Workspace()
+            workspace.name = "Harbor Dredging"
+            context.insert(workspace)
+
+            let request = CustodianSchemaV4.RecordsRequest()
+            request.uid = uid
+            request.title = "Dredging permits, 2019–2024"
+            request.statusKey = "submitted"
+            request.submittedAt = submitted
+            request.registerID = "R-204"
+            request.topic = "Harbor Dredging"
+            request.workspace = workspace
+            context.insert(request)
+
+            let event = CustodianSchemaV4.TimelineEvent()
+            event.request = request
+            context.insert(event)
+
+            let fee = CustodianSchemaV4.FeeRecord()
+            fee.amount = 12.5
+            fee.request = request
+            context.insert(fee)
+            try context.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let context = container.mainContext
+
+        let requests = try context.fetch(FetchDescriptor<RecordsRequest>())
+        #expect(requests.count == 1)
+        let request = try #require(requests.first)
+        #expect(request.uid == uid)
+        #expect(request.title == "Dredging permits, 2019–2024")
+        #expect(request.statusKey == "submitted")
+        #expect(request.submittedAt == submitted)
+        #expect(request.registerID == "R-204")
+        #expect(request.topic == "Harbor Dredging")
+        #expect(request.workspace?.name == "Harbor Dredging")
+        #expect(request.eventList.count == 1)
+        #expect(request.feeList.map(\.amount) == [12.5])
+        // The V5 addition: nothing arrives archived.
+        #expect(request.archivedAt == nil)
+        #expect(request.isArchived == false)
     }
 }

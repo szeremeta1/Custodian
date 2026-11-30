@@ -267,10 +267,11 @@ struct GeneratorView: View {
         }
     }
 
-    /// Recent requests, always including the current subject so the picker
-    /// never shows an empty selection for an older request.
+    /// Recent requests that aren't archived, always including the current
+    /// subject so the picker never shows an empty selection for an older
+    /// or archived request.
     private var pickerRequests: [RecordsRequest] {
-        var result = Array(requests.prefix(40))
+        var result = Array(requests.unarchived.prefix(40))
         if let request, !result.contains(where: { $0 === request }) {
             result.insert(request, at: 0)
         }

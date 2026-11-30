@@ -74,6 +74,8 @@ and the standard SwiftUI command groups it installs).
 | ⌘8 | Generator | Go |
 | ⌘9 | Templates | Go |
 | — | Forms (no shortcut; only the first nine destinations get one) | Go |
+| — | Archive | Go |
+| ⌃⌘A | Archive (or Unarchive) the selected requests | Request |
 | ⌃⌘S | Show/Hide Sidebar | View |
 | ⌃⌘I | Show/Hide Inspector | View |
 | ⌘, | Settings | Custodian |
@@ -133,8 +135,28 @@ Toolbar controls on the list:
 - **Filter requests** field — matches titles and agencies.
 
 Right-click a request to duplicate it, move it to another workspace (or to
-No Workspace), or delete it. Deleting also removes its attachments and
-filed correspondence.
+No Workspace), archive it, or delete it. Deleting also removes its
+attachments and filed correspondence.
+
+### Archive
+
+Archive a request you've given up on, or no longer want to see, without
+deleting it: right-click and choose **Archive**, press ⌃⌘A, click the
+archive button in the toolbar, or drag requests onto **Archive** in the
+sidebar. Several selected requests archive together, and ⌘Z undoes it.
+
+An archived request leaves All Requests and its workspace and stops
+counting anywhere: the dashboard tiles, Up Next, Needs Attention, the
+charts, Reports, workspace badges and deadline reminders all leave it out.
+Nothing else about it changes; its status, deadlines, files and history
+stay as they were, and its timeline notes when it was archived.
+
+**Archive** appears at the end of the sidebar's first section while
+anything is archived. Search and the command palette still find archived
+requests (marked "Archived"). Open one and click **Unarchive** in the
+banner, or press ⌃⌘A, to put it back exactly as it was. Exports include
+archived requests unless you turn off **Include archived requests**, with
+the archive date in an Archived column that Import reads back.
 
 ## A request, step by step
 

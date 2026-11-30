@@ -3,7 +3,7 @@
 This document explains how Custodian is put together and, more importantly,
 why: so that new jurisdictions, smarter providers behind the existing
 seams, and new export formats land as additions, not rewrites. It
-describes version 1.1 (schema V4). For using the app, see
+describes version 1.1 plus archiving (schema V5). For using the app, see
 [Docs/USER-GUIDE.md](Docs/USER-GUIDE.md); for adding a law, see
 [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 
@@ -123,14 +123,14 @@ appeal filing windows, and delegates all day counting to the engine.
 
 ## Data model
 
-Fifteen `@Model` types under a versioned schema. `CustodianSchemaV1`,
-`CustodianSchemaV2` and `CustodianSchemaV3` are frozen snapshots (nested
-model classes that exist only for the migration plan);
-`CustodianSchemaV4` lists the live classes, and `CustodianMigrationPlan`
-carries lightweight V1 → V2 (six additive FOIA fields), V2 → V3 (the
-`ExemptionClaim` model plus `RecordsRequest.extensionTierID` /
-`.extensionNoticeOn`) and V3 → V4 stages (fifteen additive
-records-register fields on `RecordsRequest`). Real on-disk migration tests
+Fifteen `@Model` types under a versioned schema. `CustodianSchemaV1`
+through `CustodianSchemaV4` are frozen snapshots (nested model classes
+that exist only for the migration plan); `CustodianSchemaV5` lists the
+live classes, and `CustodianMigrationPlan` carries lightweight V1 → V2
+(six additive FOIA fields), V2 → V3 (the `ExemptionClaim` model plus
+`RecordsRequest.extensionTierID` / `.extensionNoticeOn`), V3 → V4
+(fifteen additive records-register fields on `RecordsRequest`) and
+V4 → V5 stages (`RecordsRequest.archivedAt`). Real on-disk migration tests
 (`MigrationTests`) write data under the frozen snapshots and reopen them
 under the plan.
 Design rules:
@@ -151,6 +151,23 @@ Design rules:
 Every transition appends a `TimelineEvent`, stamps milestone dates,
 recomputes deadlines through the engine, saves, and reschedules
 notifications — so the timeline is an audit log, not a best-effort diary.
+
+## Archive
+
+Archiving is visibility, not lifecycle: `RecordsRequest.archivedAt` (nil
+= not archived) is set and cleared only by
+`RequestWorkflowService.archive` / `.unarchive`, which log a timeline
+entry and save as one undoable step; the status and deadlines are never
+touched. One rule decides what counts, `Sequence<RecordsRequest>.unarchived`,
+and it is applied where the numbers are made rather than per screen:
+`DeadlineAgendaService.agenda` (Overdue, Due This Week, Up Next, Needs
+Attention), `DashboardMetrics`, `ReportContent` (every report) and
+`deadlineReminders` (notifications). The request list asks
+`SidebarItem.listIncludes`, so All Requests and workspaces show
+unarchived requests and `SidebarItem.archive` shows only archived ones.
+Search deliberately still finds archived requests. Export carries the
+date in an Archived column and Import reads it back; backups copy the
+store, so they need nothing extra.
 
 ## Records register
 

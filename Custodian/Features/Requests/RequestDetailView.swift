@@ -35,6 +35,10 @@ struct RequestDetailView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                if request.isArchived {
+                    ArchivedRequestBanner(request: request)
+                }
+
                 header(assessment: assessment)
 
                 if request.submittedAt != nil || !request.registerID.isEmpty {
@@ -105,6 +109,8 @@ struct RequestDetailView: View {
                     .help("Apple Intelligence drafts a follow-up on this Mac; you review before sending")
                     .disabled(request.submittedAt == nil)
                 }
+
+                ArchiveToolbarButton(request: request)
 
                 Spacer()
 
@@ -218,6 +224,8 @@ struct RequestDetailView: View {
         let submitted = request.submittedAt != nil
         let hasIntelligence = environment.intelligence != nil
         let hasCustodianEmail = !(request.agency?.email ?? "").isEmpty
+        let archiving = RequestArchiver(environment: environment, appState: appState, context: modelContext)
+            .commandActions(for: [request])
         return RequestCommandActions(
             markSubmitted: submitted ? nil : { isSubmitSheetPresented = true },
             recordResponse: submitted ? { isResponseSheetPresented = true } : nil,
@@ -229,7 +237,9 @@ struct RequestDetailView: View {
             generateLetter: { generateDocuments() },
             duplicate: {
                 appState.selectedRequest = environment.workflow.duplicate(request, context: modelContext)
-            }
+            },
+            archive: archiving.archive,
+            unarchive: archiving.unarchive
         )
     }
 

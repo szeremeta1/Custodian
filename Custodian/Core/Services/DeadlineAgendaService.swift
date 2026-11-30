@@ -6,8 +6,9 @@
 //  The single source of truth for "what is due and what is late". The
 //  dashboard tiles, Up Next, Needs Attention, and the request list's
 //  Overdue / Due This Week filters all read the same agenda, so their counts
-//  and day figures can never disagree. All day counting is delegated to
-//  the deadline engine.
+//  and day figures can never disagree. Archived requests are left out
+//  here, once, so none of those places ever counts one. All day counting
+//  is delegated to the deadline engine.
 //
 
 import Foundation
@@ -104,7 +105,8 @@ final class DeadlineAgendaService {
     /// calendar days and isn't already late — the Due This Week tile and
     /// the list filter of the same name.
     func isDueThisWeek(_ request: RecordsRequest, asOf now: Date = .now) -> Bool {
-        guard statusCatalog.deadlineApplies(to: request.statusKey), let due = request.effectiveDueDate else {
+        guard !request.isArchived,
+              statusCatalog.deadlineApplies(to: request.statusKey), let due = request.effectiveDueDate else {
             return false
         }
         return isDueThisWeek(dueDate: due, assessment: assessment(for: request, asOf: now), asOf: now)
@@ -117,13 +119,14 @@ final class DeadlineAgendaService {
         return !assessment.isOverdue && calendar.startOfDay(for: dueDate) <= weekAhead
     }
 
+    /// Every running deadline among `requests`. Archived requests have none.
     func agenda(for requests: [RecordsRequest], asOf now: Date = .now) -> DeadlineAgenda {
         let calendar = deadlineEngine.calendar
         let today = calendar.startOfDay(for: now)
 
         var responses: [AgendaEntry] = []
         var appeals: [AgendaEntry] = []
-        for request in requests {
+        for request in requests.unarchived {
             if statusCatalog.deadlineApplies(to: request.statusKey), let due = request.effectiveDueDate {
                 responses.append(AgendaEntry(
                     request: request,

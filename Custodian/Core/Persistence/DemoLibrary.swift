@@ -370,6 +370,13 @@ private final class DemoLibraryBuilder {
             text: "Maintenance logs for marked patrol vehicles, July 1 through September 30, 2026.")
         submit(vehicles, on: day(-8), via: .fax)
 
+        // — Archived: long overdue, given up on —
+
+        let kennel = request("Kennel inspection reports 2024", in: nil, agency: sheriff, created: day(-430),
+            text: "Inspection reports for licensed kennels in Example, calendar year 2024.")
+        submit(kennel, on: day(-429), via: .email)
+        workflow.archive([kennel], on: day(-6), context: context)
+
         try? context.save()
         syncRegister()
         environment.statusCatalog.load(from: context)
