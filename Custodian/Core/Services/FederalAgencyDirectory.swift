@@ -45,9 +45,10 @@ nonisolated struct FederalAgencyRecord: Codable, Sendable, Identifiable, Hashabl
     var readingRoomURL: String = ""
     /// Where administrative appeals go, when that differs from intake.
     var appealContact: String = ""
-    /// The appeal window the agency's regulation grants, in days, when
-    /// it says more than the statutory 90; nil means the 90-day floor.
-    var appealWindowDays: Int?
+    /// The agency's own appeal deadline rule, in words, e.g. "90 working
+    /// days, postmarked or sent". Empty when it's the plain statutory
+    /// 90 days. Advisory: Custodian always counts the 90-day floor.
+    var appealRule: String = ""
     /// The agency's FOIA regulations, e.g. "28 C.F.R. Part 16".
     var regulationCitation: String = ""
     /// Median days to process, from the agency's latest annual report.
@@ -72,6 +73,27 @@ nonisolated struct FederalAgencyRecord: Codable, Sendable, Identifiable, Hashabl
     }
 
     var foiaGovURL: URL? { WebAddress.url(from: foiaGovRequestURL) }
+
+    /// Reference facts for an imported agency's notes, one per line.
+    var referenceLines: [String] {
+        var lines: [String] = []
+        if !foiaGovRequestURL.isEmpty, foiaGovRequestURL != portalURL {
+            lines.append("FOIA.gov request form: \(foiaGovRequestURL)")
+        }
+        if portalOnly {
+            lines.append("Accepts requests only through its portal or FOIA.gov, not by mail or email.")
+        }
+        if !publicLiaison.isEmpty {
+            lines.append("FOIA Public Liaison: \(publicLiaison)")
+        }
+        if !regulationCitation.isEmpty {
+            lines.append("FOIA regulations: \(regulationCitation)")
+        }
+        if !appealRule.isEmpty {
+            lines.append("Appeals: \(appealRule)")
+        }
+        return lines
+    }
 
     init(
         name: String,
@@ -105,7 +127,7 @@ nonisolated struct FederalAgencyRecord: Codable, Sendable, Identifiable, Hashabl
         case name, abbreviation, parentOrganization, submissionEmail, portalURL
         case website, phone, fax, mailingAddress, preferredSubmissionMethod
         case notes, source, foiaGovID, foiaGovRequestURL, portalOnly
-        case publicLiaison, readingRoomURL, appealContact, appealWindowDays
+        case publicLiaison, readingRoomURL, appealContact, appealRule
         case regulationCitation, medianDaysSimple, medianDaysComplex
         case medianDaysExpedited, processingDataYear
     }
@@ -133,7 +155,7 @@ nonisolated struct FederalAgencyRecord: Codable, Sendable, Identifiable, Hashabl
         publicLiaison = try text(.publicLiaison)
         readingRoomURL = try text(.readingRoomURL)
         appealContact = try text(.appealContact)
-        appealWindowDays = try c.decodeIfPresent(Int.self, forKey: .appealWindowDays)
+        appealRule = try text(.appealRule)
         regulationCitation = try text(.regulationCitation)
         medianDaysSimple = try c.decodeIfPresent(Double.self, forKey: .medianDaysSimple)
         medianDaysComplex = try c.decodeIfPresent(Double.self, forKey: .medianDaysComplex)
@@ -199,7 +221,9 @@ enum FederalAgencyImporter {
             let agency = Agency(name: agencyName)
             agency.parentOrganization = record.parentOrganization
             agency.email = record.submissionEmail
-            agency.portalURL = record.portalURL
+            // The agency's own portal, else FOIA.gov's form for it.
+            agency.portalURL = record.portalURL.isEmpty ? record.foiaGovRequestURL : record.portalURL
+            agency.appealOfficeContact = record.appealContact
             agency.website = record.website
             agency.phone = record.phone
             agency.fax = record.fax
@@ -208,7 +232,7 @@ enum FederalAgencyImporter {
             agency.defaultLawID = directory.lawID
             agency.custodianName = "FOIA Officer"
 
-            var notes = record.notes
+            var notes = ([record.notes] + record.referenceLines).filter { !$0.isEmpty }.joined(separator: "\n\n")
             if !record.source.isEmpty {
                 if !notes.isEmpty { notes += "\n\n" }
                 notes += "Source: \(record.source) (retrieved \(directory.retrievedAt))."

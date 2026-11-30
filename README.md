@@ -343,7 +343,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design document.
   network use is the software update check (the signed update feed on
   GitHub, fetched by Sparkle's sandboxed downloader; it sends no system
   profile and nothing about your requests) and the opt-in iCloud sync
-  described below. Turn automatic checks off in Settings and Custodian only
+  described below, plus the federal agency directory refresh (Settings →
+  Agencies), a read-only download of FOIA.gov's public agency list that
+  runs only when you press Refresh. Turn automatic checks off in Settings and Custodian only
   checks when you ask. Opening an agency's web portal or composing an email
   hands off to your browser or mail app.
 - Sandboxed container with the hardened runtime; file access is limited to
