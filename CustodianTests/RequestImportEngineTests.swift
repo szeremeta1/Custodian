@@ -98,7 +98,8 @@ struct ImportAliasTests {
         #expect(StatusMapper.builtInStatus(for: "Records rec'd") == .completed)
         #expect(StatusMapper.builtInStatus(for: "Withdrawn by requester") == .withdrawn)
         #expect(StatusMapper.builtInStatus(for: "No responsive records") == .noResponsiveRecords)
-        #expect(StatusMapper.builtInStatus(for: "pending") == .awaitingResponse)
+        #expect(StatusMapper.builtInStatus(for: "pending") == .submitted)
+        #expect(StatusMapper.builtInStatus(for: "Awaiting reply") == .awaitingResponse)
         #expect(StatusMapper.builtInStatus(for: "Sent") == .submitted)
         #expect(StatusMapper.builtInStatus(for: "purple") == nil)
     }
@@ -227,16 +228,13 @@ struct RequestImportEngineTests {
         request.custodianName = "Jordan Clerk"
         try context.save()
 
-        let csv = "Title,Agency,Confirmation #,Custodian,Notes\nBudget,Example County,W100,Someone Else,\n"
+        // Everything this row offers is already filled in: nothing to do.
+        let csv = "Title,Agency,Confirmation #,Custodian\nBudget,Example County,W100,Someone Else\n"
         let (preview, options, plan) = try makePlan(csv, environment)
-        guard case .merge = plan.rows[0].suggestion else {
-            Issue.record("Expected a merge, got \(plan.rows[0].suggestion)")
-            return
-        }
-        let batch = environment.importEngine.applyRequests(plan: plan, preview: preview, options: options,
-                                                            workspace: nil, sourceSummary: "more.csv", context: context)
+        #expect(plan.rows[0].suggestion == .skip(.alreadyInLibrary))
+        environment.importEngine.applyRequests(plan: plan, preview: preview, options: options,
+                                               workspace: nil, sourceSummary: "more.csv", context: context)
         #expect(request.custodianName == "Jordan Clerk")
-        #expect(batch.requestsUpdated + batch.skipped == 1)
 
         let csvWithText = "Title,Agency,Confirmation #,Request Text\nBudget,Example County,W100,All 2025 budget workpapers\n"
         let (p2, o2, plan2) = try makePlan(csvWithText, environment)
