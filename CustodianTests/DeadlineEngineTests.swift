@@ -31,7 +31,7 @@ struct NewJerseyHolidayTests {
     func fixedHolidays2026() {
         let dates = holidayDates(2026)
         #expect(dates.contains(date(2026, 1, 1)))    // New Year's Day (Thursday)
-        #expect(dates.contains(date(2026, 2, 12)))   // Lincoln's Birthday (Thursday)
+        #expect(!dates.contains(date(2026, 2, 12)))  // Lincoln's Birthday: offices open (36:1-1(d))
         #expect(dates.contains(date(2026, 12, 25)))  // Christmas (Friday)
         #expect(dates.contains(date(2026, 11, 11)))  // Veterans Day (Wednesday)
     }
@@ -115,11 +115,12 @@ struct BusinessDayCalculatorTests {
         #expect(calculator.isBusinessDay(date(2026, 6, 3)))   // Wednesday
     }
 
-    @Test("Lincoln's Birthday pauses the OPRA clock alongside Presidents Day")
+    @Test("Lincoln's Birthday is a State business day; Presidents Day isn't")
     func lincolnsBirthdayCounts() {
-        // Monday Feb 9, 2026 + 7 business days skips Thu Feb 12 (Lincoln's
-        // Birthday) and Mon Feb 16 (Presidents Day) → Friday Feb 20.
-        #expect(calculator.addingBusinessDays(7, to: date(2026, 2, 9)) == date(2026, 2, 20))
+        // N.J.S.A. 36:1-1(d): State offices open on February 12. Monday
+        // Feb 9, 2026 + 7 business days skips only Mon Feb 16 (Presidents
+        // Day) → Thursday Feb 19.
+        #expect(calculator.addingBusinessDays(7, to: date(2026, 2, 9)) == date(2026, 2, 19))
     }
 
     @Test("Weekends stay Saturday/Sunday regardless of the region's locale")

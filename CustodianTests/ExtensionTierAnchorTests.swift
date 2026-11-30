@@ -65,7 +65,7 @@ struct ExtensionTierAnchorTests {
 
     @Test("Business-day tiers from submission keep their total; other tiers have none")
     func totalBusinessDays() {
-        #expect(NewJerseyOPRA().extensionTiers.map(\.totalBusinessDays) == [14, 21, 14])
+        #expect(NewJerseyOPRA().extensionTiers.map(\.totalBusinessDays) == [14, nil, 14])
         #expect(tier("after-deadline").totalBusinessDays == nil)
         #expect(tier("from-notice").totalBusinessDays == nil)
     }
