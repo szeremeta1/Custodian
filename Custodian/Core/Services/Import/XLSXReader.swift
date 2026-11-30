@@ -40,10 +40,10 @@ nonisolated enum XLSXReader {
         let dateStyles = try zip.entry(named: "xl/styles.xml").map {
             StylesParser.dateStyleIndexes(try zip.contents(of: $0))
         } ?? []
-        let date1904 = try zip.entry(named: "xl/workbook.xml").map {
-            String(decoding: try zip.contents(of: $0), as: UTF8.self).contains("date1904=\"1\"")
-                || String(decoding: try zip.contents(of: $0), as: UTF8.self).contains("date1904=\"true\"")
-        } ?? false
+        let workbookText = try zip.entry(named: "xl/workbook.xml").map {
+            String(decoding: try zip.contents(of: $0), as: UTF8.self)
+        } ?? ""
+        let date1904 = workbookText.contains("date1904=\"1\"") || workbookText.contains("date1904=\"true\"")
 
         guard let sheet = zip.entry(named: sheetPath) else { throw XLSXReaderError.noSheets }
         let cells = SheetParser.parse(
