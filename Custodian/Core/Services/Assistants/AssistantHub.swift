@@ -91,8 +91,6 @@ protocol AssistantToolbox: AnyObject {
     func kind(ofTool name: String) -> AssistantToolKind?
     func read(_ name: String, arguments: JSONValue, policy: AssistantAccessPolicy) async throws -> AssistantReadOutcome
     func prepareChange(_ name: String, arguments: JSONValue, policy: AssistantAccessPolicy) throws -> AssistantPreparedChange
-    /// The request with this id, if the policy lets assistants see it.
-    func request(withID id: UUID) -> RecordsRequest?
 
     var resourceTemplates: [JSONValue] { get }
     func listResources(cursor: String?, policy: AssistantAccessPolicy) -> (resources: [JSONValue], nextCursor: String?)
@@ -404,7 +402,7 @@ final class AssistantHub {
             )
         }
         guard let after = entry.after, let request = request(uid: after.uid),
-              toolbox?.request(withID: request.uid) != nil else {
+              policy.allowsWorkspace(id: request.workspace?.assistantID) else {
             throw AssistantToolError.outOfScope("That request is outside the workspaces assistants may use.")
         }
         let preview = entry.changes.map { AssistantChange(field: $0.field, before: $0.after, after: $0.before) }
