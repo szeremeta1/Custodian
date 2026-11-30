@@ -159,16 +159,21 @@ private struct DocumentReviewRow: View {
     }
 
     private var placementMenu: some View {
-        Menu(placementTitle) {
+        Menu {
             Button("Inbox") { progress.decisions.placements[item.id] = .inbox }
             Button("Don’t Import") { progress.decisions.placements[item.id] = .skip }
             Divider()
             ForEach(requests.filter { !$0.isArchived }) { request in
                 Button(request.displayTitle) { progress.decisions.placements[item.id] = .request(request.uid) }
             }
+        } label: {
+            // Long titles are cut short rather than pushing past the sheet.
+            Text(placementTitle).lineLimit(1).truncationMode(.tail)
         }
-        .fixedSize()
-        .frame(maxWidth: 240)
+        .frame(maxWidth: 220, alignment: .trailing)
+        .help(placementTitle)
+        .accessibilityLabel("File on")
+        .accessibilityValue(placementTitle)
     }
 
     private func accepted(_ suggestion: DocumentSuggestion) -> Binding<Bool> {

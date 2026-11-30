@@ -83,6 +83,36 @@ struct DocumentMatcherTests {
         #expect(suggestions == [.addFee(amount: Decimal(string: "12.50")!)])
         #expect(DocumentClassifier.cleanDisplayName("Copy of response_letter__final.pdf") == "response letter final.pdf")
     }
+
+    @Test("A letter enclosing records suggests the response, and its copying fee")
+    func recordsWithFee() throws {
+        let text = "The overtime payroll summaries you requested are enclosed. A copying fee of $12.50 applies."
+        #expect(DocumentClassifier.kind(fileName: "letter.pdf", text: text, isEmail: false) == .recordsReleased)
+        let day = Date(timeIntervalSince1970: 1_790_000_000)
+        let suggestions = DocumentClassifier.suggestions(kind: .recordsReleased, text: text, date: day)
+        #expect(suggestions == [.recordResponse(on: day), .addFee(amount: try #require(Decimal(string: "12.50")))])
+        // An unlabelled figure in a records letter isn't taken for a fee.
+        let plain = DocumentClassifier.suggestions(kind: .recordsReleased, text: "Payroll totalled $48,000 in May.", date: day)
+        #expect(plain == [.recordResponse(on: day)])
+    }
+
+    @Test("An agency with several requests: the one whose subject the letter names")
+    func agencyAndSubject() {
+        let bids = UUID(), invoices = UUID()
+        let matcher = DocumentMatcher(requests: [
+            RequestFacts(uid: bids, title: "Bid tabulations and contract award", agencyName: "Borough of Sampleton",
+                         confirmationNumber: "", filedAt: nil, closedAt: nil),
+            RequestFacts(uid: invoices, title: "Change orders and contractor invoices", agencyName: "Borough of Sampleton",
+                         confirmationNumber: "", filedAt: nil, closedAt: nil),
+        ])
+        let letter = "BOROUGH OF SAMPLETON. The bid tabulations for the park renovation are attached."
+        let match = matcher.match(DocumentFacts(fileName: "Scan_0042.pdf", text: letter))
+        #expect(match.requestUID == bids)
+        #expect(!match.isConfident)
+        #expect(DocumentMatcher.titlePhrase("2027 preliminary budget worksheets") == "preliminary budget")
+        let neither = matcher.match(DocumentFacts(fileName: "Scan_0043.pdf", text: "Borough of Sampleton newsletter"))
+        #expect(neither.requestUID == nil)
+    }
 }
 
 @Suite("Document import: scan, file, undo, revert, resume")

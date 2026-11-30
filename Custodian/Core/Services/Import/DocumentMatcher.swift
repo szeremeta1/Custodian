@@ -13,8 +13,9 @@
 //       subject (0.95), or in the document's text (0.85; 0.8 from OCR).
 //    3. Email threading: a reply to a message already filed (0.95), or
 //       the same subject as one (0.8).
-//    4. The agency's name in the text with a date near the request's
-//       (0.7 when the agency has one request, 0.6 when the date decides).
+//    4. The agency's name in the text (0.7 when the agency has one
+//       request, or when the text also names the request's subject, like
+//       "bid tabulations"; 0.6 when a date near the request's decides).
 //
 //  ≥ 0.85 files the document on the request. 0.6–0.85 files it there but
 //  flags it for review. Below 0.6 it goes to the Inbox for a person.
@@ -200,8 +201,15 @@ nonisolated struct DocumentMatcher: Sendable {
                     candidates += indexes
                 }
             }
+            let titled = candidates.filter { index in
+                let phrase = Self.titlePhrase(requests[index].title)
+                return phrase.count >= 8 && text.contains(" \(phrase) ")
+            }
             if candidates.count == 1 {
                 consider(candidates.first, 0.7, "Mentions \(requests[candidates[0]].agencyName), which has one request.")
+            } else if titled.count == 1 {
+                let index = titled[0]
+                consider(index, 0.7, "Mentions \(requests[index].agencyName) and “\(Self.titlePhrase(requests[index].title))”.")
             } else if candidates.count > 1, let date = document.date {
                 let near = candidates.filter { index in
                     guard let filed = requests[index].filedAt else { return false }
@@ -269,6 +277,16 @@ nonisolated struct DocumentMatcher: Sendable {
         return AgencyMatcher.tokens(name).filter { !stop.contains($0) }.joined(separator: " ")
     }
 
+    /// The first two words of a request's title that say what it is about,
+    /// in agency-key form: "Bid tabulations and contract award" → "bid
+    /// tabulations". A letter that names the agency and this phrase is
+    /// most likely about that request.
+    static func titlePhrase(_ title: String) -> String {
+        let generic: Set<String> = ["the", "of", "and", "for", "all", "any", "copies", "copy", "records", "documents", "request"]
+        return AgencyMatcher.tokens(title).filter { !generic.contains($0) && !$0.allSatisfy(\.isNumber) }
+            .prefix(2).joined(separator: " ")
+    }
+
     /// Text reduced the way agency keys are, padded for whole-word tests.
     private static func agencySearchText(_ text: String) -> String {
         " " + agencyKey(String(text.prefix(20_000))) + " "
@@ -319,7 +337,8 @@ nonisolated enum DocumentClassifier {
             return .denial
         }
         if has("responsive records", "enclosed please find", "records are attached", "attached are the records",
-               "records responsive", "find attached the", "records you requested") {
+               "records responsive", "find attached the", "records you requested", "you requested are enclosed",
+               "you requested are attached", "are enclosed", "is enclosed") {
             return .recordsReleased
         }
         if has("in response to your", "response to your request", "this letter responds", "final response") {
@@ -344,7 +363,9 @@ nonisolated enum DocumentClassifier {
         case .acknowledgement: return [.markAcknowledged(on: date)]
         case .invoice: return feeAmount(in: text).map { [.addFee(amount: $0)] } ?? []
         case .denial: return [.markDenied(on: date)]
-        case .responseLetter, .recordsReleased: return [.recordResponse(on: date)]
+        case .responseLetter, .recordsReleased:
+            // A letter that releases records often charges for the copies too.
+            return [.recordResponse(on: date)] + (labeledFee(in: text).map { [.addFee(amount: $0)] } ?? [])
         default: return []
         }
     }
@@ -352,9 +373,14 @@ nonisolated enum DocumentClassifier {
     /// The amount an invoice asks for: the dollar figure after "total",
     /// "amount due" or "balance", else the largest dollar figure.
     static func feeAmount(in text: String) -> Decimal? {
+        if let labeled = labeledFee(in: text) { return labeled }
+        return String(text.prefix(10_000)).matches(of: money).compactMap { amount($0.1) }.filter { $0 > 0 }.max()
+    }
+
+    /// A dollar figure the text calls a fee or an amount due ("a copying
+    /// fee of $12.50"); nil when no figure is labelled that way.
+    static func labeledFee(in text: String) -> Decimal? {
         let sample = String(text.prefix(10_000))
-        let money = /\$\s?([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]+(?:\.[0-9]{2})?)/
-        func amount(_ s: Substring) -> Decimal? { Decimal(string: s.replacingOccurrences(of: ",", with: ""), locale: Locale(identifier: "en_US")) }
         let lowered = sample.lowercased()
         for label in ["amount due", "total due", "balance due", "total:", "total ", "fee of", "estimated cost"] {
             if let range = lowered.range(of: label) {
@@ -362,7 +388,15 @@ nonisolated enum DocumentClassifier {
                 if let match = after.firstMatch(of: money), let value = amount(match.1), value > 0 { return value }
             }
         }
-        return sample.matches(of: money).compactMap { amount($0.1) }.filter { $0 > 0 }.max()
+        return nil
+    }
+
+    private static var money: Regex<(Substring, Substring)> {
+        /\$\s?([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]+(?:\.[0-9]{2})?)/
+    }
+
+    private static func amount(_ text: Substring) -> Decimal? {
+        Decimal(string: text.replacingOccurrences(of: ",", with: ""), locale: Locale(identifier: "en_US"))
     }
 
     /// A display name from a file name: underscores and runs of spaces

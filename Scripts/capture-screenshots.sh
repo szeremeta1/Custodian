@@ -49,12 +49,15 @@ shoot() {
   [[ -n "$FILTER" && "$name" != *"$FILTER"* ]] && return 0
   # The app quits itself (-demoQuitAfter), so nothing here stops a process.
   open -n -a "$APP_BUNDLE" --args -demoData -demoAppearance "$appearance" -demoWindowSize "$SIZE" \
-    -demoQuitAfter 8 -ApplePersistenceIgnoreState YES "$@"
+    -demoQuitAfter 10 -ApplePersistenceIgnoreState YES "$@"
   sleep 3
   # Started from a script while another app is frontmost, SwiftUI may hold
   # the main window back until a reopen event, which a second open sends.
   open -a "$APP_BUNDLE"
   sleep 6  # navigation, charts and Quick Look thumbnails settle
+  # Once more, so the window is active (default buttons in color) when shot.
+  open -a "$APP_BUNDLE"
+  sleep 1
   local pid id="" captured=""
   pid="$(pgrep -n -f "Debug/Custodian.app/Contents/MacOS/Custodian -demoData" || true)"
   # The window can be replaced while SwiftUI settles; retry with a fresh id.
