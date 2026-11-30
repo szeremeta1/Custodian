@@ -78,7 +78,7 @@ private func draft(
 
 @Suite("Southern state laws: registry")
 struct SouthernRegistryTests {
-    @Test("The standard registry resolves every Southern law, with unique ids and holiday regions")
+    @Test("The standard registry resolves every Southern law, with unique ids and its own holiday region")
     func registered() {
         let registry = LawRegistry.standard()
         #expect(southernLaws.count == 14)
@@ -87,7 +87,12 @@ struct SouthernRegistryTests {
             #expect(law.jurisdiction.level == .state)
         }
         #expect(Set(registry.all.map { $0.id }).count == registry.all.count)
-        #expect(Set(registry.all.map { $0.holidayProvider.regionName }).count == registry.all.count)
+        // Region names key the holiday cache, so no other jurisdiction may
+        // share one. (Laws listed twice, like Idaho's two clocks, share theirs.)
+        for law in southernLaws {
+            let sharing = registry.all.filter { $0.holidayProvider.regionName == law.holidayProvider.regionName }
+            #expect(sharing.allSatisfy { $0.jurisdiction.code == law.jurisdiction.code }, "\(law.id)")
+        }
     }
 
     @Test("Every catalog id is prefixed with its state and unique")
