@@ -31,13 +31,17 @@ nonisolated struct LawRegistry: Sendable {
             FederalFOIA(),
             // South
             AlabamaOpenRecordsLaw(),
+            ArkansasFOIA(),
             FloridaPublicRecordsAct(),
             GeorgiaOpenRecordsAct(),
             KentuckyOpenRecordsAct(),
+            LouisianaPublicRecordsLaw(),
             MississippiPublicRecordsAct(),
             NorthCarolinaPRL(),
+            OklahomaOpenRecordsAct(),
             SouthCarolinaFOIA(),
             TennesseePublicRecordsAct(),
+            TexasPublicInformationAct(),
             VirginiaFOIA(),
             WestVirginiaFOIA(),
         ])
