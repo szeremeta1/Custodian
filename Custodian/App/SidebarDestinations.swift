@@ -54,7 +54,7 @@ extension SidebarItem {
         switch self {
         case .dashboard: "Dashboard"
         case .allRequests: "All Requests"
-        case .archive: "Archived"
+        case .archive: "Archive"
         case .documents: "Documents"
         case .search: "Search"
         case .reports: "Reports"
