@@ -302,6 +302,7 @@ struct AssistantCorrectionTests {
         let reasoned = await fixture.call("set_status", ["request": fixture.overdueID, "status": "submitted", "reason": "The agency sent more records"])
         #expect(!reasoned.isError)
         #expect(fixture.overdue.statusKey == BuiltInStatus.submitted.rawValue)
+        #expect(fixture.overdue.submittedAt.map { Calendar.current.isDate($0, inSameDayAs: AssistantFixture.day(2026, 10, 1)) } == true)
         #expect(fixture.overdue.eventList.contains { $0.detail.contains("The agency sent more records") })
     }
 }
@@ -366,7 +367,7 @@ struct AssistantLibraryToolTests {
         let fixture = AssistantFixture()
         fixture.environment.settings.assistantLimitsWorkspaces = true
         fixture.environment.settings.assistantWorkspaceIDs = [fixture.workspace.assistantID]
-        #expect(await fixture.call("update_settings", ["requester_name": "Pat"]).errorCode == "out_of_scope")
+        #expect(await fixture.call("update_settings", ["requester_name": "Pat"]).errorCode == "not_allowed")
     }
 
     @Test("Agencies: create, and an agency with requests can't be removed")

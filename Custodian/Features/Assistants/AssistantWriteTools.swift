@@ -281,14 +281,17 @@ extension CustodianAssistantToolbox {
             throw AssistantToolError.invalid("“\(request.displayTitle)” is \(statusCatalog.name(for: request.statusKey)); moving it back to \(statusCatalog.name(for: key)) reopens it. Pass reason saying why (it goes on the timeline).")
         }
         var preview = [Change(field: "status", before: statusCatalog.name(for: request.statusKey), after: statusCatalog.name(for: key))]
-        if key == BuiltInStatus.submitted.rawValue {
+        // Reopening a filed request keeps its filed date; only a first
+        // submission sets one.
+        let submits = key == BuiltInStatus.submitted.rawValue && !(reopens && request.submittedAt != nil)
+        if submits {
             guard arguments.has("date") else {
                 throw AssistantToolError.invalid("Marking a request submitted needs date: the day it was filed.")
             }
             preview.append(Change(field: "filed_date", before: day(request.submittedAt).stringValue ?? "", after: AssistantDates.dayString(date)))
         }
         return AssistantPreparedChange(request: request, summary: "Set “\(request.displayTitle)” to \(statusCatalog.name(for: key))", preview: preview) { [self] in
-            if key == BuiltInStatus.submitted.rawValue {
+            if submits {
                 workflow.markSubmitted(request, on: date, method: request.submissionMethod, context: context)
             } else {
                 let line = reopens ? ["Reopened: \(reason)", note].filter { !$0.isEmpty }.joined(separator: ". ") : note

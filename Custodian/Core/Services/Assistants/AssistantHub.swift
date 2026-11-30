@@ -269,7 +269,7 @@ final class AssistantHub {
             return refuse(AssistantToolError(code: "locked", message: "Custodian is locked. Ask the user to unlock it, then try again."))
         }
 
-        guard kind == .write else {
+        guard kind != .read else {
             do {
                 let outcome = try await toolbox.read(name, arguments: arguments, policy: policy)
                 entry.summary = outcome.summary
