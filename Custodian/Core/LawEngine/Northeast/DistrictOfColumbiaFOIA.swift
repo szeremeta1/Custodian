@@ -130,11 +130,11 @@ nonisolated struct DistrictOfColumbiaFOIA: PublicRecordsLaw {
     }
 
     func validate(_ draft: RequestDraft) -> [ValidationIssue] {
-        var issues = StateLawValidation.commonIssues(
+        var issues = NortheastLawChecks.commonIssues(
             draft, officialTitle: "FOIA Officer", describeStandard: "reasonably describe"
         )
-        if StateLawValidation.containsAny(draft.bodyText, of: ["body-worn", "body worn", "bodycam", "bwc"]),
-           !StateLawValidation.containsAny(draft.agencyName, of: ["police", "mpd"]) {
+        if NortheastLawChecks.containsAny(draft.bodyText, of: ["body-worn", "body worn", "bodycam", "bwc"]),
+           !NortheastLawChecks.containsAny(draft.agencyName, of: ["police", "mpd"]) {
             issues.append(ValidationIssue(
                 severity: .warning,
                 message: "Body-worn camera footage can only be requested from the Metropolitan Police Department.",

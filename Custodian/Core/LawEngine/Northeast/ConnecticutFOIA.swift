@@ -148,7 +148,7 @@ nonisolated struct ConnecticutFOIA: PublicRecordsLaw {
     }
 
     func validate(_ draft: RequestDraft) -> [ValidationIssue] {
-        var issues = StateLawValidation.commonIssues(
+        var issues = NortheastLawChecks.commonIssues(
             draft, officialTitle: "FOI officer", describeStandard: "clearly identify"
         )
         if draft.submissionMethod == .inPerson {

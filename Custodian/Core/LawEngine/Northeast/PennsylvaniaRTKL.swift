@@ -147,7 +147,7 @@ nonisolated struct PennsylvaniaRTKL: PublicRecordsLaw {
     }
 
     func validate(_ draft: RequestDraft) -> [ValidationIssue] {
-        var issues = StateLawValidation.commonIssues(
+        var issues = NortheastLawChecks.commonIssues(
             draft, officialTitle: "Agency Open Records Officer", describeStandard: "identify or describe with sufficient specificity"
         )
         if draft.requesterName.trimmingCharacters(in: .whitespaces).isEmpty {

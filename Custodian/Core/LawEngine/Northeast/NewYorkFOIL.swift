@@ -143,7 +143,7 @@ nonisolated struct NewYorkFOIL: PublicRecordsLaw {
     }
 
     func validate(_ draft: RequestDraft) -> [ValidationIssue] {
-        var issues = StateLawValidation.commonIssues(
+        var issues = NortheastLawChecks.commonIssues(
             draft, officialTitle: "Records Access Officer", describeStandard: "reasonably describe"
         )
         if draft.submissionMethod == .inPerson {

@@ -160,7 +160,7 @@ nonisolated struct MarylandPIA: PublicRecordsLaw {
     }
 
     func validate(_ draft: RequestDraft) -> [ValidationIssue] {
-        StateLawValidation.commonIssues(
+        NortheastLawChecks.commonIssues(
             draft,
             officialTitle: "custodian or PIA representative",
             describeStandard: "identify in writing"

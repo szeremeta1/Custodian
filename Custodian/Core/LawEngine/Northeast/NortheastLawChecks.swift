@@ -1,9 +1,9 @@
 //
-//  StateLawValidation.swift
+//  NortheastLawChecks.swift
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Request-linter checks that every state records law shares: a request
+//  Request-linter checks every Northeast provider shares: a request
 //  needs an agency and a description of records, and open-ended phrasing
 //  invites a denial. Each provider adds its own statute-specific checks
 //  on top and words the suggestions with its own terminology.
@@ -11,7 +11,7 @@
 
 import Foundation
 
-nonisolated enum StateLawValidation {
+nonisolated enum NortheastLawChecks {
     /// The checks every records law shares. `officialTitle` names who the
     /// request goes to ("Records Access Officer"); `describeStandard` is
     /// the law's own phrase for how records must be identified, e.g.

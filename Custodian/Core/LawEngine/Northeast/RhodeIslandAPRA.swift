@@ -141,7 +141,7 @@ nonisolated struct RhodeIslandAPRA: PublicRecordsLaw {
     }
 
     func validate(_ draft: RequestDraft) -> [ValidationIssue] {
-        StateLawValidation.commonIssues(
+        NortheastLawChecks.commonIssues(
             draft, officialTitle: "public records officer", describeStandard: "clearly identify"
         )
     }

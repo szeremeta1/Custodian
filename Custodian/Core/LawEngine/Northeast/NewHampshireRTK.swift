@@ -115,7 +115,7 @@ nonisolated struct NewHampshireRTK: PublicRecordsLaw {
     }
 
     func validate(_ draft: RequestDraft) -> [ValidationIssue] {
-        StateLawValidation.commonIssues(
+        NortheastLawChecks.commonIssues(
             draft, officialTitle: "records custodian", describeStandard: "reasonably describe"
         )
     }

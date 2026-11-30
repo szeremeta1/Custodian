@@ -129,7 +129,7 @@ nonisolated struct VermontPRA: PublicRecordsLaw {
     }
 
     func validate(_ draft: RequestDraft) -> [ValidationIssue] {
-        StateLawValidation.commonIssues(
+        NortheastLawChecks.commonIssues(
             draft, officialTitle: "custodian or records officer", describeStandard: "reasonably describe"
         )
     }

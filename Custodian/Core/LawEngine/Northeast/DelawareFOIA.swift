@@ -129,7 +129,7 @@ nonisolated struct DelawareFOIA: PublicRecordsLaw {
     }
 
     func validate(_ draft: RequestDraft) -> [ValidationIssue] {
-        var issues = StateLawValidation.commonIssues(
+        var issues = NortheastLawChecks.commonIssues(
             draft, officialTitle: "FOIA Coordinator", describeStandard: "describe in sufficient detail to locate with reasonable effort"
         )
         if draft.requesterName.trimmingCharacters(in: .whitespaces).isEmpty {

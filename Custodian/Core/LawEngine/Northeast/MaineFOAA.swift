@@ -116,7 +116,7 @@ nonisolated struct MaineFOAA: PublicRecordsLaw {
     }
 
     func validate(_ draft: RequestDraft) -> [ValidationIssue] {
-        StateLawValidation.commonIssues(
+        NortheastLawChecks.commonIssues(
             draft, officialTitle: "public access officer", describeStandard: "reasonably describe"
         )
     }
