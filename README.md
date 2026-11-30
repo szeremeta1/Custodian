@@ -130,13 +130,18 @@ letters, and appeal routes for each.
   appeal venues whose notes explain the unsettled 6-year analogy for
   district court rather than pretending precision. Research brief with
   sources: [Docs/FOIA.md](Docs/FOIA.md).
-- **Federal agency directory** — a curated, fully sourced starter set of
-  31 federal FOIA offices (all 15 departments, the most-requested DOJ/DHS
-  components, major independents) bundled as data and imported only
-  through an explicit "Add Federal Agencies…" browser. Each record cites
-  its source and retrieval date; portal-only intake policies (all of DHS
-  since January 2026) are reflected per record. Picking a federal agency
-  automatically makes the request a FOIA request.
+- **Federal agency directory** — all 409 federal FOIA offices from
+  FOIA.gov's agency list, bundled as data and imported only through an
+  explicit "Add Federal Agencies…" browser: intake email and address,
+  portal or FOIA.gov request form, public liaison, median processing days
+  and, for 319, the agency's own appeal window and office from its FOIA
+  regulations. Each record cites its source and retrieval date;
+  portal-only intake (all of DHS since January 2026) is flagged. An
+  opt-in **Refresh from FOIA.gov** in Settings updates it. Picking a
+  federal agency automatically makes the request a FOIA request.
+- **Filing Helper** — each answer FOIA.gov and agency portals ask for,
+  with its own Copy button, plus buttons that open the agency's FOIA.gov
+  form, its portal or a new email. Nothing is submitted for you.
 
 ### Documents & OCR
 
@@ -415,7 +420,7 @@ Custodian/
 │   ├── Features/               SwiftUI views by feature (Requests, Documents, Dashboard, Search,
 │   │                           Reports, ImportExport, Agencies, Contacts, Templates, Forms,
 │   │                           Generator, Workspaces, Settings, Security, Root, Shared)
-│   ├── Resources/              FederalAgencies.json (31 sourced federal FOIA offices)
+│   ├── Resources/              FederalAgencies.json (409 federal FOIA offices from FOIA.gov)
 │   └── Assets.xcassets/        App icon, accent color
 ├── CustodianTests/             Swift Testing suites
 ├── Custodian.xcodeproj/
