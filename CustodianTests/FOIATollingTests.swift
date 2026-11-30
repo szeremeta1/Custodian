@@ -81,10 +81,12 @@ struct DeadlineTollingTests {
         ) == 0)
     }
 
-    @Test("Each tolling reason cites its subclause")
-    func reasonCitations() {
-        #expect(DeadlineTolling.Reason.informationRequest.citation == "5 U.S.C. § 552(a)(6)(A)(ii)(I)")
-        #expect(DeadlineTolling.Reason.feeClarification.citation == "5 U.S.C. § 552(a)(6)(A)(ii)(II)")
+    @Test("FOIA publishes both tolling grounds with their subclauses; OPRA has none")
+    func tollingRules() {
+        let rules = FederalFOIA().tollingRules
+        #expect(rules.map(\.id) == ["foia-information-request", "foia-fee-clarification"])
+        #expect(rules.map(\.citation) == ["5 U.S.C. § 552(a)(6)(A)(ii)(I)", "5 U.S.C. § 552(a)(6)(A)(ii)(II)"])
+        #expect(NewJerseyOPRA().tollingRules.isEmpty)
     }
 }
 
@@ -109,7 +111,7 @@ struct TollingWorkflowTests {
         // Tolled Friday March 13 (six days left: 16–20, 23), answered
         // Wednesday March 18: the six days run March 19 – 26.
         let newDue = environment.workflow.recordTolling(
-            request, reason: .informationRequest,
+            request, rule: FederalFOIA().tollingRules[0],
             tolledOn: date(2026, 3, 13), resumedOn: date(2026, 3, 18),
             context: context
         )
@@ -130,7 +132,7 @@ struct TollingWorkflowTests {
             title: "Draft", in: nil, agency: nil, context: context
         )
         let result = environment.workflow.recordTolling(
-            request, reason: .feeClarification,
+            request, rule: FederalFOIA().tollingRules[1],
             tolledOn: date(2026, 3, 13), resumedOn: date(2026, 3, 18),
             context: context
         )

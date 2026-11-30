@@ -231,3 +231,16 @@ nonisolated struct AppealVenue: Sendable, Hashable, Identifiable {
     /// Short practice pointer shown in the appeal sheet.
     var practiceNote: String = ""
 }
+
+/// A ground on which the agency may stop the response clock until the
+/// requester answers — e.g. FOIA's one request for information. The days
+/// left when the clock stops run again once the answer is received (see
+/// `DeadlineTolling`).
+nonisolated struct TollingRule: Sendable, Hashable, Identifiable {
+    /// Stable identifier, e.g. "foia-information-request".
+    var id: String
+    var name: String
+    var citation: String
+    /// Practice pointer shown in the tolling sheet.
+    var note: String = ""
+}

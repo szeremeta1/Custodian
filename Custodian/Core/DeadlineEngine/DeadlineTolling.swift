@@ -3,41 +3,16 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Stopping and restarting a statutory clock. FOIA lets an agency toll
-//  its twenty working days once to ask the requester for information,
-//  and as often as needed to clarify fees; the clock restarts when the
-//  agency receives the requester's answer (5 U.S.C. § 552(a)(6)(A)(ii)).
-//  Pure date arithmetic over a BusinessDayCalculator, like FollowUpPolicy.
+//  Stopping and restarting a statutory clock. Laws that allow it publish
+//  `TollingRule`s (FOIA: one request for information, and fee
+//  clarification as needed, 5 U.S.C. § 552(a)(6)(A)(ii)); the clock
+//  restarts when the agency receives the requester's answer. Pure date
+//  arithmetic over a BusinessDayCalculator, like FollowUpPolicy.
 //
 
 import Foundation
 
 nonisolated enum DeadlineTolling {
-    /// Why the agency stopped the clock. Stable raw values: they appear in
-    /// timeline text and assistant output, never in the store.
-    enum Reason: String, CaseIterable, Sendable, Identifiable {
-        /// § 552(a)(6)(A)(ii)(I): one request for information.
-        case informationRequest = "information-request"
-        /// § 552(a)(6)(A)(ii)(II): clarifying fee assessment, as needed.
-        case feeClarification = "fee-clarification"
-
-        var id: String { rawValue }
-
-        var displayName: String {
-            switch self {
-            case .informationRequest: "Request for information"
-            case .feeClarification: "Fee clarification"
-            }
-        }
-
-        var citation: String {
-            switch self {
-            case .informationRequest: "5 U.S.C. § 552(a)(6)(A)(ii)(I)"
-            case .feeClarification: "5 U.S.C. § 552(a)(6)(A)(ii)(II)"
-            }
-        }
-    }
-
     /// The due date once a clock that was stopped on `tolledOn` restarts
     /// on `resumedOn`. The business days still left when the clock
     /// stopped (those strictly after `tolledOn`, through `dueDate`) run

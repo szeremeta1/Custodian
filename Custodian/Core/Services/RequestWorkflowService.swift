@@ -306,7 +306,7 @@ final class RequestWorkflowService {
     @discardableResult
     func recordTolling(
         _ request: RecordsRequest,
-        reason: DeadlineTolling.Reason,
+        rule: TollingRule,
         tolledOn: Date,
         resumedOn: Date,
         note: String = "",
@@ -322,7 +322,7 @@ final class RequestWorkflowService {
         request.overrideDueAt = newDue
         request.updatedAt = .now
 
-        var detail = "\(reason.displayName) (\(reason.citation)). Clock stopped \(Formatters.date.string(from: tolledOn)), restarted \(Formatters.date.string(from: resumedOn)): \(stopped) business day\(stopped == 1 ? "" : "s") tolled. New response date: \(Formatters.date.string(from: newDue))."
+        var detail = "\(rule.name) (\(rule.citation)). Clock stopped \(Formatters.date.string(from: tolledOn)), restarted \(Formatters.date.string(from: resumedOn)): \(stopped) business day\(stopped == 1 ? "" : "s") tolled. New response date: \(Formatters.date.string(from: newDue))."
         if !note.isEmpty { detail += " " + note }
         appendEvent(.custom, to: request, title: "Clock Tolled", detail: detail, occurredAt: resumedOn)
         save(context, undoName: "Record Tolling")
