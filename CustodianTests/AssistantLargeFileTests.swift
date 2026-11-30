@@ -6,8 +6,10 @@
 //  End to end over MCP (JSON-RPC through AssistantHub.handle, as the
 //  custodian-mcp helper sends it): a 200 MB file is uploaded in pieces,
 //  attached, sent again and recognised as already attached, removed, and
-//  brought back by undo_change, byte for byte. It also reports the
-//  process's memory, to show the file is never held whole.
+//  brought back by undo_change, byte for byte, and each upload is shown
+//  to land on disk as it arrives. It also reports the process's memory;
+//  the memory bound is asserted only in an isolated run (CUSTODIAN_PERF=1),
+//  since in the full suite other tests share the process.
 //
 
 import CryptoKit
@@ -54,6 +56,8 @@ struct AssistantLargeFileTests {
         return data
     }
 
+    static let measuresMemory = ProcessInfo.processInfo.environment["CUSTODIAN_PERF"] == "1"
+
     static var pieceCount: Int { (fileBytes + chunkBytes - 1) / chunkBytes }
 
     func call(_ name: String, _ arguments: JSONValue, id: Int) async throws -> JSONValue {
@@ -80,6 +84,11 @@ struct AssistantLargeFileTests {
         }
         let finish = try await call("finish_upload", ["upload_id": .string(uploadID), "sha256": .string(sha256)], id: startID + 1000)
         #expect(finish["sha256"]?.stringValue == sha256)
+        // The pieces went to a file on disk as they arrived, not memory.
+        // (Holds however many other tests run alongside.)
+        let staged = try #require(try fixture.environment.assistantToolbox?.uploads.finished(uploadID))
+        let onDisk = try FileManager.default.attributesOfItem(atPath: staged.url.path)[.size] as? Int
+        #expect(onDisk == Self.fileBytes)
         return (uploadID, highest)
     }
 
@@ -149,8 +158,15 @@ struct AssistantLargeFileTests {
             Double(afterAttach) / megabyte, Double(afterDedupe) / megabyte, Double(afterUndo) / megabyte,
             Double(end.now) / megabyte, Double(end.peak) / megabyte
         ))
-        // Never anywhere near the file's size held at once.
-        #expect(highest < start.now + 100 * 1_048_576)
-        #expect(end.now < start.now + 100 * 1_048_576)
+        // Never anywhere near the file's size held at once. The footprint
+        // is the whole process's, so other tests running in parallel
+        // inflate it; the bound is checked only when this test runs on its
+        // own (CUSTODIAN_PERF=1; from xcodebuild,
+        // TEST_RUNNER_CUSTODIAN_PERF=1 with
+        // -only-testing:CustodianTests/AssistantLargeFileTests).
+        if Self.measuresMemory {
+            #expect(highest < start.now + 100 * 1_048_576)
+            #expect(end.now < start.now + 100 * 1_048_576)
+        }
     }
 }
