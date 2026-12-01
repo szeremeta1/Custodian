@@ -349,8 +349,8 @@ struct DocumentGridView: View {
 
 /// Offers to unpack Acrobat PDF portfolios already in the library: like
 /// Mail's banner over a message, it sits above the documents until the
-/// job is done.
-private struct PortfolioBanner: View {
+/// job is done. Internal, not private, so a test can check its height.
+struct PortfolioBanner: View {
     let count: Int
     let isUnpacking: Bool
     let unpack: () -> Void
