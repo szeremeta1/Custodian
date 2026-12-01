@@ -338,7 +338,7 @@ request or workspace. See [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md), and
   before the library opens, and keeps the replaced data in a
   `PreRestore` folder.
 - **Local only.** The library stays on this Mac and never syncs through
-  iCloud (iCloud sync was removed in 1.3.1 after CloudKit's "account
+  iCloud (iCloud sync was removed in 1.3.2 after CloudKit's "account
   changed" reset emptied a real library at launch). Each launch keeps a
   safety copy of the database, the newest seven, in `Safety Copies`
   beside the store. A library that won't open is copied aside and offered

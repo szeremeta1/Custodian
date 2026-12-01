@@ -40,7 +40,7 @@ the software update check, which Sparkle's sandboxed downloader service
 makes (it fetches the signed update feed from GitHub, sends no system
 profile, and runs daily only if automatic checks are on in Settings →
 General). The library never syncs through iCloud: iCloud sync was removed
-in 1.3.1, the store always opens local-only, and the app carries no iCloud
+in 1.3.2, the store always opens local-only, and the app carries no iCloud
 or push entitlements. Opening an agency portal or composing an email hands off
 to the browser or mail app.
 
@@ -59,7 +59,7 @@ command are blocked. The lock is an interface gate, not encryption: anyone
 with access to the user account and the container's files can read the
 data without the app.
 
-**No iCloud sync.** Removed in 1.3.1: CloudKit mirroring deletes the local
+**No iCloud sync.** Removed in 1.3.2: CloudKit mirroring deletes the local
 library when it decides the iCloud account changed, which emptied a real
 library on 2026-11-30. The app carries no iCloud or push entitlements, and
 `Scripts/release.sh` refuses a build that does.

@@ -142,7 +142,7 @@ repository or in CI.
   but the archive must be signed for team `7WMQ9ZV6V8`.
 
 - **"The app carries iCloud or push entitlements."** Custodian is local
-  only since 1.3.1 (CloudKit's account-change reset emptied a library on
+  only since 1.3.2 (CloudKit's account-change reset emptied a library on
   2026-11-30), and the iCloud and push capabilities were removed from the
   target. Remove whichever came back into `Custodian.entitlements`; never
   re-add them. With neither, a Developer ID export needs no provisioning
