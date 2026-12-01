@@ -9,6 +9,10 @@ Assistants can do what you can do.
 
 ### Fixed
 
+- **Opening Documents pushed the whole window up** under the title bar
+  when the library held Acrobat PDF portfolios: the unpack banner asked
+  for more height than the screen had. With a filter that matched
+  nothing, the banner now stays at the top instead of floating mid-window.
 - **Your library could be emptied at launch.** With iCloud sync on, a
   library that last synced under the app's old name was treated by
   CloudKit as belonging to a different iCloud account, and CloudKit's
