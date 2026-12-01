@@ -3,7 +3,7 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
-## 1.3.1 (build 9) — Unreleased
+## 1.3.2 (build 10) — 2026-12-01
 
 Assistants can do what you can do.
 
