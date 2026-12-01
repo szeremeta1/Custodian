@@ -286,6 +286,10 @@ struct DocumentGridView: View {
                 }
             }
         }
+        // Fill the column so the portfolio banner's inset pins to its top.
+        // ContentUnavailableView alone only takes its own height, and the
+        // banner would float in the middle with it.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle("Documents")
         .navigationSubtitle("\(documents.count) document\(documents.count == 1 ? "" : "s")")
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "Filter by name or request")
