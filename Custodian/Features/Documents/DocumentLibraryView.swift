@@ -286,6 +286,10 @@ struct DocumentGridView: View {
                 }
             }
         }
+        // Fill the column so the portfolio banner's inset pins to its top.
+        // ContentUnavailableView alone only takes its own height, and the
+        // banner would float in the middle with it.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle("Documents")
         .navigationSubtitle("\(documents.count) document\(documents.count == 1 ? "" : "s")")
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "Filter by name or request")
@@ -349,8 +353,8 @@ struct DocumentGridView: View {
 
 /// Offers to unpack Acrobat PDF portfolios already in the library: like
 /// Mail's banner over a message, it sits above the documents until the
-/// job is done.
-private struct PortfolioBanner: View {
+/// job is done. Internal, not private, so a test can check its height.
+struct PortfolioBanner: View {
     let count: Int
     let isUnpacking: Bool
     let unpack: () -> Void
@@ -371,6 +375,11 @@ private struct PortfolioBanner: View {
                 Text("Outside Acrobat they show only a cover page. Custodian can turn each into a PDF of the documents inside and keep the original.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    // Wrap rather than truncate, but never past three lines:
+                    // the banner sits outside the scroll view, so an
+                    // unbounded height here becomes the window's minimum
+                    // height and pushes the whole window up.
+                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
