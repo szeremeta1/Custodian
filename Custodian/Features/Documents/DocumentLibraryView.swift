@@ -371,6 +371,11 @@ struct PortfolioBanner: View {
                 Text("Outside Acrobat they show only a cover page. Custodian can turn each into a PDF of the documents inside and keep the original.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    // Wrap rather than truncate, but never past three lines:
+                    // the banner sits outside the scroll view, so an
+                    // unbounded height here becomes the window's minimum
+                    // height and pushes the whole window up.
+                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
