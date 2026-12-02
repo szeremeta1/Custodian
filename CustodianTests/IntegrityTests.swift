@@ -18,7 +18,7 @@ import Testing
 struct IntegrityTests {
     private func attach(
         _ name: String, _ text: String, in environment: AppEnvironment, folder: ScratchFolder
-    ) async throws -> (request: RecordsRequest, attachment: Attachment) {
+    ) async throws -> (request: RecordsRequest, attachment: Custodian.Attachment) {
         let context = environment.modelContainer.mainContext
         let request = environment.workflow.createRequest(title: "Payroll records", in: nil, agency: nil, context: context)
         let file = try folder.write(name, Data(text.utf8))
