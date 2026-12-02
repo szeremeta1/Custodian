@@ -111,4 +111,44 @@ struct SettingsTests {
         #expect(throws: (any Error).self) { try field.validate(String(range.upperBound + 1)) }
         #expect(throws: (any Error).self) { try field.validate(String(range.lowerBound - 1)) }
     }
+
+    // MARK: Backup freshness
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York") ?? .current
+        return calendar
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour)) ?? .distantPast
+    }
+
+    @Test("No backup yet is said plainly")
+    func neverBackedUp() {
+        let freshness = BackupFreshness(lastBackup: nil, now: date(2026, 12, 2), calendar: calendar)
+        #expect(freshness == .never)
+        #expect(freshness.warning == "You haven’t backed up yet.")
+    }
+
+    @Test("A recent backup needs no warning, and days are calendar days, not 24-hour spans")
+    func recentBackup() {
+        // 11 PM yesterday to 1 AM today is one calendar day, two hours apart.
+        let freshness = BackupFreshness(lastBackup: date(2026, 12, 1, hour: 23), now: date(2026, 12, 2, hour: 1), calendar: calendar)
+        #expect(freshness == .recent(days: 1))
+        #expect(freshness.warning == nil)
+        #expect(BackupFreshness(lastBackup: date(2026, 11, 3), now: date(2026, 12, 2), calendar: calendar) == .recent(days: 29))
+    }
+
+    @Test("A backup thirty days old or older gets a warning with the day count")
+    func staleBackup() {
+        let freshness = BackupFreshness(lastBackup: date(2026, 11, 2, hour: 23), now: date(2026, 12, 2, hour: 1), calendar: calendar)
+        #expect(freshness == .stale(days: 30))
+        #expect(freshness.warning == "Your last backup was 30 days ago.")
+    }
+
+    @Test("A backup stamped in the future (clock changed) counts as today")
+    func futureBackup() {
+        #expect(BackupFreshness(lastBackup: date(2026, 12, 5), now: date(2026, 12, 2), calendar: calendar) == .recent(days: 0))
+    }
 }

@@ -135,6 +135,40 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     }
 }
 
+/// How long ago the last backup was made, in calendar days (start of day
+/// in the user's calendar, not 24-hour spans), and whether that's long
+/// enough to say something.
+nonisolated enum BackupFreshness: Equatable, Sendable {
+    case never
+    case recent(days: Int)
+    case stale(days: Int)
+
+    /// A backup this many days old, or older, is worth a nudge.
+    static let staleAfterDays = 30
+
+    init(lastBackup: Date?, now: Date = .now, calendar: Calendar = .current) {
+        guard let lastBackup else {
+            self = .never
+            return
+        }
+        let days = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: lastBackup),
+            to: calendar.startOfDay(for: now)
+        ).day ?? 0
+        self = days >= Self.staleAfterDays ? .stale(days: days) : .recent(days: max(days, 0))
+    }
+
+    /// What to tell the user, or nil when the last backup is recent.
+    var warning: String? {
+        switch self {
+        case .never: "You haven’t backed up yet."
+        case .recent: nil
+        case .stale(let days): "Your last backup was \(days) days ago."
+        }
+    }
+}
+
 /// What `inspect` found inside a backup zip — enough for the UI to show a
 /// meaningful confirmation before anything is replaced.
 nonisolated struct BackupContents: Sendable {
