@@ -479,9 +479,10 @@ CSV.
 
 1. **Columns.** Custodian recognises the usual headings, in many
    spellings ("Sent to", "Date sent", "Tracking #", "Case No.") and shows
-   the first rows as they'll be stored. Change any column, or let Apple
-   Intelligence suggest them (**Suggest Columns**). Your choices are remembered for the next
-   sheet with the same headings.
+   the first rows as they'll be stored. Change any column. When a heading
+   isn't recognised, Apple Intelligence can suggest where it goes
+   (**Suggest Columns**). Your choices are remembered for the next sheet
+   with the same headings.
 
    ![Columns](Screenshots/import-columns.png)
 

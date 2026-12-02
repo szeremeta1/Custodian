@@ -11,6 +11,9 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   has an assignee, the field is gone from the New Request sheet, the
   inspector and the Search filters. Any value you have stays, and still
   exports, imports and shows to assistants.
+- **Suggest Columns** in a spreadsheet import appears only when some
+  column wasn't recognized by its header. When every column already has a
+  field, there is nothing for it to suggest.
 - **Export has two formats, CSV and JSON.** "CSV for Excel" and Markdown
   are gone: the one CSV now opens correctly in Excel and Numbers alike,
   and still imports back. Assistants' `export_requests` takes `csv` or
