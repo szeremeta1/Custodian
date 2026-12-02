@@ -121,6 +121,21 @@ final class TimelineEvent {
     /// The import that added this entry (V6); reverting it removes the entry.
     var importBatchID: UUID?
 
+    // MARK: Seal (V8; written only by `TimelineSealer`)
+
+    /// This entry's number in its request's sealed history, counted from
+    /// 1. Zero until the entry is sealed.
+    var sealOrder: Int = 0
+    /// SHA-256 over this entry and the seal before it, in hex. Empty
+    /// until the entry is sealed.
+    var seal: String = ""
+    /// The request's newest seal at the moment this entry was sealed.
+    var previousSeal: String = ""
+    var sealedAt: Date?
+    /// Numbers this entry held before Custodian itself changed it and
+    /// sealed it again, comma-separated.
+    var supersededSealOrders: String = ""
+
     var request: RecordsRequest?
 
     init(

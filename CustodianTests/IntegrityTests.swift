@@ -106,6 +106,69 @@ struct IntegrityTests {
         #expect(second.count(.verified) == 1)
     }
 
+    @Test("A check that may not write reports a file with no fingerprint and leaves it without one")
+    func readOnlyCheck() async throws {
+        let environment = makeImportEnvironment()
+        let context = environment.modelContainer.mainContext
+        let folder = try ScratchFolder()
+        let (_, attachment) = try await attach("old.txt", "Older letter.", in: environment, folder: folder)
+        attachment.sha256 = ""
+        try context.save()
+
+        let report = await environment.integrity.verify(context: context, recordMissing: false)
+        #expect(report.count(.recorded) == 1)
+        #expect(attachment.sha256.isEmpty)
+    }
+
+    @Test("Assistants can verify a request's files, even read-only, without changing anything")
+    func assistantTool() async throws {
+        let fixture = AssistantFixture(mode: .readOnly)
+        await fixture.environment.workflow.attachData(
+            Data("Responsive records attached.".utf8), fileName: "response.txt", to: fixture.overdue, context: fixture.context
+        )
+        let attachment = try #require(fixture.overdue.attachments?.first)
+        let recorded = attachment.sha256
+        #expect(!recorded.isEmpty)
+
+        let clean = await fixture.call("verify_integrity", ["request": .string(fixture.overdue.uid.uuidString)])
+        #expect(clean.isError == false)
+        #expect(clean["verified"] == .int(1))
+        #expect(clean["changed"] == .int(0))
+
+        let stored = fixture.environment.attachmentStore.url(forRelativePath: attachment.relativePath)
+        try Data("Responsive records attached. (edited)".utf8).write(to: stored)
+        let changed = await fixture.call("verify_integrity", ["request": .string(fixture.overdue.uid.uuidString)])
+        #expect(changed["changed"] == .int(1))
+        #expect(changed["problems"]?.arrayValue?.first?["sha256_when_filed"]?.stringValue == recorded)
+        #expect(attachment.sha256 == recorded)
+    }
+
+    @Test("Exporting an evidence package writes the request's files and notes the package's fingerprint on the timeline")
+    func evidenceExport() async throws {
+        let environment = makeImportEnvironment()
+        let context = environment.modelContainer.mainContext
+        let folder = try ScratchFolder()
+        let (request, attachment) = try await attach("response.txt", "Responsive records attached.", in: environment, folder: folder)
+        let stored = environment.attachmentStore.url(forRelativePath: attachment.relativePath)
+        let before = try Data(contentsOf: stored)
+        let eventsBefore = request.eventList.count
+
+        let destination = folder.url.appending(path: "package.zip")
+        let result = try await environment.evidence.export(request, to: destination, passphrase: nil, context: context)
+        #expect(result.count(.verified) == 1)
+        #expect(result.manifest.title == "Payroll records")
+
+        let reader = try ZipReader(url: destination)
+        let entry = try #require(reader.entries.first { $0.path.hasSuffix("Documents/response.txt") })
+        #expect(try reader.contents(of: entry) == before)
+
+        #expect(request.eventList.count == eventsBefore + 1)
+        let event = try #require(request.eventList.first { $0.title == "Evidence Package Exported" })
+        #expect(event.detail.contains(result.fingerprint))
+        #expect(try Data(contentsOf: stored) == before)
+        #expect(attachment.sha256 == FileHasher.sha256(of: before))
+    }
+
     @Test("Checking one request leaves the others out")
     func oneRequest() async throws {
         let environment = makeImportEnvironment()

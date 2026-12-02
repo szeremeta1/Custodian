@@ -449,9 +449,17 @@ actor BackupService {
     nonisolated static let encryptedFileExtension = "custodianbackup"
 
     /// "Custodian-Backup-2026-12-02.zip", or ".custodianbackup" encrypted.
-    nonisolated static func suggestedFileName(encrypted: Bool, now: Date = .now) -> String {
-        let day = now.formatted(.iso8601.year().month().day().dateSeparator(.dash))
-        return "Custodian-Backup-\(day).\(encrypted ? encryptedFileExtension : "zip")"
+    nonisolated static func suggestedFileName(
+        encrypted: Bool, now: Date = .now, timeZone: TimeZone = .current
+    ) -> String {
+        "Custodian-Backup-\(dayStamp(now, timeZone: timeZone)).\(encrypted ? encryptedFileExtension : "zip")"
+    }
+
+    /// The calendar day where the user is, for file names: "2026-12-02".
+    /// (An ISO 8601 date without a time zone is in GMT, which is already
+    /// tomorrow on an East Coast evening.)
+    nonisolated static func dayStamp(_ date: Date, timeZone: TimeZone = .current) -> String {
+        date.formatted(Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day().dateSeparator(.dash))
     }
 
     /// Whether the file is a passphrase-encrypted backup.
@@ -830,7 +838,7 @@ actor BackupService {
 
     /// In-process zip via NSFileCoordinator's `.forUploading` — no child
     /// processes, works fully inside the sandbox.
-    private nonisolated static func zip(directory: URL, to destination: URL) throws {
+    nonisolated static func zip(directory: URL, to destination: URL) throws {
         var coordinatorError: NSError?
         var copyError: Error?
         let coordinator = NSFileCoordinator()

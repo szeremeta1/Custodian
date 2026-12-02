@@ -22,6 +22,8 @@
 //                                forms, or workspace:<name>
 //    -demoRequest <text>         select the first request whose title
 //                                contains <text>
+//    -demoRequestSheet verify|evidence with -demoRequest: open Verify
+//                                Integrity or Export Evidence Package
 //    -demoFilter <filter>        request list filter (open, overdue, …)
 //    -demoSearch <text>          type in the request list's search field
 //    -demoInspector on|off       show or hide the request inspector
@@ -553,7 +555,7 @@ private final class DemoLibraryBuilder {
         submit(kennel, on: day(-429), via: .email)
         workflow.archive([kennel], on: day(-6), context: context)
 
-        try? context.save()
+        context.saveWithoutUndo()
         environment.statusCatalog.load(from: context)
         try? context.save()
     }
@@ -699,6 +701,8 @@ private final class DemoLibraryBuilder {
         guard let latest = request.eventList.max(by: { $0.occurredAt < $1.occurredAt }),
               latest.occurredAt >= now else { return }
         latest.occurredAt = date
+        // The entry was sealed with today's date; seal it again.
+        TimelineSealer.markChanged(latest)
     }
 
     // MARK: Generated documents

@@ -61,6 +61,18 @@ struct AppCommands: Commands {
             }
             .keyboardShortcut("e", modifiers: [.command, .shift])
             .disabled(isLocked)
+
+            Divider()
+
+            Button("Verify Library Integrity…") {
+                appState.isVerifyingFiles = true
+            }
+            .disabled(isLocked)
+
+            Button("Open Encrypted Package…") {
+                EncryptedPackageOpener.run()
+            }
+            .disabled(isLocked)
         }
 
         CommandGroup(after: .textEditing) {
@@ -105,6 +117,11 @@ struct AppCommands: Commands {
             requestButton("Generate Letter", requestActions?.generateLetter)
                 .keyboardShortcut("g", modifiers: [.command, .option])
             requestButton("Filing Helper…", requestActions?.openFilingHelper)
+
+            Divider()
+
+            requestButton("Verify Integrity…", requestActions?.verifyFiles)
+            requestButton("Export Evidence Package…", requestActions?.exportEvidence)
 
             Divider()
 

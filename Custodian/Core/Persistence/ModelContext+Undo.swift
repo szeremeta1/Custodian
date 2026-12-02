@@ -18,12 +18,14 @@ extension ModelContext {
     func saveWithoutUndo(_ changes: () -> Void = {}) {
         guard let undoManager else {
             changes()
+            TimelineSealer.sealPending(in: self)
             try? save()
             return
         }
         undoManager.disableUndoRegistration()
         defer { undoManager.enableUndoRegistration() }
         changes()
+        TimelineSealer.sealPending(in: self)
         try? save()
     }
 
@@ -42,6 +44,9 @@ extension ModelContext {
     /// fetch, so the records this step touched are re-read when the undo
     /// manager announces an Undo or Redo.
     func saveForUndo() throws {
+        // New timeline entries are sealed inside the step that wrote them,
+        // so undoing the step takes the seal back with the entry.
+        TimelineSealer.sealPending(in: self)
         guard let undoManager, undoManager.isUndoRegistrationEnabled else {
             try save()
             return

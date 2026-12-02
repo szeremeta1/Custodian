@@ -69,6 +69,8 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Settings → Requests | Add, edit, delete statuses | `list_statuses`, `create_status`, `update_status`, `remove_status` |
 | Settings → Notifications | Reschedule notifications | `update_settings` (Maintenance with no data in it; every assistant change already reschedules reminders.) |
 | Settings → Notifications | Let macOS show notifications | Not offered. macOS asks the user, and only the user can answer. |
+| Request menu | Verify files against their fingerprints and the timeline against its seals | `verify_integrity` |
+| Request menu | Evidence packages | Not offered. The package is written where the user chooses, and its passphrase is the user's. |
 | Documents | Clean copies and fingerprints | Not offered. The clean copy is written where the user chooses, and the fingerprint goes to the user's clipboard. |
 | Settings → Backup | Back up and restore | Not offered. Backups are written where the user chooses, and restoring replaces the whole library. |
 | Settings → Agencies | Refresh the federal directory from FOIA.gov | Not offered. Going online and storing an API key in the Keychain are the user's decisions. |
@@ -108,6 +110,7 @@ Read tools work in any access mode. Write tools need write access, are logged in
 | `file_document` | write | File a document |
 | `rerun_text_recognition` | write | Re-run text recognition |
 | `check_redactions` | read | Check a PDF's redactions |
+| `verify_integrity` | read | Verify a request's files and timeline |
 | `unpack_portfolio` | write | Unpack a PDF portfolio |
 | `export_requests` | read | Export requests |
 | `remove_attachment` | write | Remove a document |

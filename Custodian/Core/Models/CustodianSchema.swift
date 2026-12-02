@@ -4,7 +4,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Versioned schema and migration plan. Each schema version is a frozen
-//  snapshot (see CustodianSchemaV1…V6.swift); the
+//  snapshot (see CustodianSchemaV1…V7.swift); the
 //  newest version lists the live model classes. The rest of the app only
 //  ever sees `CurrentSchema`.
 //
@@ -42,14 +42,21 @@
 //  model (with RecordsRequest.clockPauses) and the optional
 //  RecordsRequest.agencyReceivedAt. Existing requests arrive with no
 //  pauses and no received date, so every deadline stays where it was.
+//
+//  V7 → V8 (sealed timeline release): additive again. The seal on each
+//  timeline entry (TimelineEvent.sealOrder / .seal / .previousSeal /
+//  .sealedAt / .supersededSealOrders) and the running total and newest
+//  seal on its request (RecordsRequest.timelineSealCount /
+//  .timelineHeadSeal). Existing entries arrive unsealed and are sealed
+//  the first time the library opens.
 //  Every stage is lightweight.
 //
 
 import Foundation
 import SwiftData
 
-nonisolated enum CustodianSchemaV7: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(7, 0, 0) }
+nonisolated enum CustodianSchemaV8: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(8, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [
@@ -79,7 +86,7 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
         [
             CustodianSchemaV1.self, CustodianSchemaV2.self, CustodianSchemaV3.self,
             CustodianSchemaV4.self, CustodianSchemaV5.self, CustodianSchemaV6.self,
-            CustodianSchemaV7.self,
+            CustodianSchemaV7.self, CustodianSchemaV8.self,
         ]
     }
 
@@ -109,9 +116,13 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
                 fromVersion: CustodianSchemaV6.self,
                 toVersion: CustodianSchemaV7.self
             ),
+            .lightweight(
+                fromVersion: CustodianSchemaV7.self,
+                toVersion: CustodianSchemaV8.self
+            ),
         ]
     }
 }
 
 /// Convenience alias for the current schema version.
-typealias CurrentSchema = CustodianSchemaV7
+typealias CurrentSchema = CustodianSchemaV8

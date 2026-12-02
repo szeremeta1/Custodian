@@ -159,6 +159,11 @@ extension AssistantToolCatalog {
                       properties: [("attachment", string("The PDF's id from list_documents or get_request.")),
                                    ("again", ["type": "boolean", "description": "true: look again even if it was already checked."])],
                       required: ["attachment"]),
+        AssistantTool(name: "verify_integrity", title: "Verify a request's files and timeline",
+                      description: "Compares every document and saved message on a request with the SHA-256 fingerprint taken when it was filed, and every timeline entry with its seal, as Request → Verify Integrity does. Says which files changed or are missing, which timeline entries were altered or removed, and gives the timeline's newest seal. Never changes, repairs or removes anything.",
+                      kind: .read,
+                      properties: [("request", string("The request (id, reference number or confirmation number)."))],
+                      required: ["request"]),
         AssistantTool(name: "unpack_portfolio", title: "Unpack a PDF portfolio",
                       description: "Turns an Acrobat PDF portfolio into a PDF of the documents inside, as Documents → Unpack does. The original portfolio is kept beside it. This rewrites a file, so it can't be undone from the Activity log.",
                       kind: .write, properties: [("attachment", string("The portfolio's id."))], required: ["attachment"]),
@@ -804,6 +809,48 @@ extension CustodianAssistantToolbox {
                 ? "Checked redactions in “\(attachment.fileName)”: \(result.placeText)"
                 : "Checked redactions in “\(attachment.fileName)”",
             request: attachment.request
+        )
+    }
+
+    func verifyIntegrity(_ arguments: AssistantArguments, _ scope: AssistantScope) async throws -> AssistantReadOutcome {
+        let request = try resolveRequest(try arguments.requiredString("request"), scope)
+        // A read tool writes nothing, not even a missing fingerprint.
+        let report = await integrity.verify(request: request, context: context, recordMissing: false)
+        let seals = report.timelines.first?.report ?? TimelineSealReport()
+        let problems: [JSONValue] = report.problems.map { finding in
+            .object([
+                "name": .string(finding.name),
+                "kind": .string(finding.kind == .email ? "message" : "document"),
+                "status": .string(finding.status.rawValue),
+                "linked": .bool(finding.isLinked),
+                "sha256_when_filed": .string(finding.recordedSHA256),
+                "sha256_now": .string(finding.currentSHA256),
+            ])
+        }
+        return AssistantReadOutcome(
+            result: [
+                "request_id": .string(request.uid.uuidString),
+                "files": .int(report.findings.count),
+                "verified": .int(report.count(.verified)),
+                "changed": .int(report.count(.changed)),
+                "missing": .int(report.count(.missing)),
+                "no_fingerprint_on_record": .int(report.count(.recorded)),
+                "problems": .array(problems),
+                "timeline": .object([
+                    "intact": .bool(seals.isIntact),
+                    "entries_sealed": .int(seals.sealedCount),
+                    "entries_not_sealed_yet": .int(seals.pendingCount),
+                    "altered_entry_numbers": .array(Set(seals.altered + seals.brokenLinks).sorted().map { .int($0) }),
+                    "removed_entry_numbers": .array(seals.removed.map { .int($0) }),
+                    "sealed_after_the_fact": .int(seals.sealedLater),
+                    "newest_seal": .string(seals.headSeal),
+                ]),
+                "note": "A changed file differs from the one Custodian received. Linked files live outside Custodian, where other apps can edit them. An altered timeline entry was changed after Custodian wrote it; a removed one was deleted after it was sealed, which the app lets its user do. Entries sealed after the fact were written before sealing existed. Nothing was changed.",
+            ],
+            summary: report.isClean
+                ? "Verified the files and timeline on “\(request.displayTitle)”"
+                : "Verified “\(request.displayTitle)”: \(report.problems.count) file\(report.problems.count == 1 ? "" : "s") changed or missing, timeline \(seals.isIntact ? "intact" : "altered")",
+            request: request
         )
     }
 

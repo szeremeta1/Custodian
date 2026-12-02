@@ -20,6 +20,7 @@ invented.
 - [Generator, templates and forms](#generator-templates-and-forms)
 - [Importing requests and documents](#importing-requests-and-documents)
 - [Export](#export)
+- [Proving what you have](#proving-what-you-have)
 - [Settings](#settings)
 - [Apple Intelligence](#apple-intelligence)
 
@@ -662,6 +663,45 @@ reads the files you choose, and nothing leaves your Mac.
 **Export Requests…** (⇧⌘E) writes CSV or JSON for all workspaces or one, optionally open requests
 only. The CSV opens in Excel and Numbers, and imports back cleanly.
 
+## Proving what you have
+
+Custodian keeps the means to show that a record is what the agency sent
+and that your log of the request wasn't rewritten afterwards.
+
+- **Fingerprints.** Every document and saved email gets a SHA-256
+  fingerprint the moment it is filed. Right-click a document → **Copy
+  SHA-256 Fingerprint** to quote it.
+- **A sealed timeline.** Each timeline entry is sealed as it is written,
+  with a hash of the entry and of the seal before it. Change an entry
+  behind Custodian's back and its seal no longer matches; remove one and
+  its number is missing. Entries that were already in your library when
+  sealing arrived are sealed too, and marked as sealed after the fact.
+- **Verify Integrity.** Request → **Verify Integrity…** checks one
+  request; File → **Verify Library Integrity…** checks everything. It
+  hashes every file again, checks every seal, and lists what changed,
+  went missing or was removed. Removing a timeline entry yourself shows
+  up as a removal, not as a fault. Nothing is ever repaired or deleted.
+  For one request it also shows the **timeline seal**: one value that
+  stands for the whole timeline as of now. Keep a copy somewhere else
+  (an email to yourself or your editor will do) and you can show later
+  that nothing before that day was changed.
+- **Evidence packages.** Request → **Export Evidence Package…** writes a
+  zip for an editor, a lawyer or the GRC: the files byte for byte, the
+  request, the timeline with its seals, a manifest saying which files
+  still match their fingerprints, and a `SHA256SUMS` anyone can check in
+  Terminal with no Custodian. The package's own fingerprint is shown and
+  noted on the timeline; send it separately from the package. Add a
+  passphrase and the package is encrypted (`.custodianevidence`); File →
+  **Open Encrypted Package…** opens one.
+- **Copies without metadata.** Right-click a PDF or image → **Save a
+  Copy Without Metadata…** before you send a file on. The copy has no
+  author, software, GPS or device details. Your original is untouched.
+  It can't remove anything visible on the page.
+
+The seals show a change; they can't stop a determined person with
+access to your Mac from rewriting all of them. The copy of the timeline
+seal you keep elsewhere is what settles that.
+
 ## Settings
 
 Settings (⌘,) is laid out like System Settings: panes in a sidebar on the
@@ -677,15 +717,20 @@ have it.
 | Notifications | Deadline notifications (due soon, due today, overdue) and follow-up reminders, what the Dock icon's badge counts, a warning with a button when macOS isn't letting Custodian show notifications, and Reschedule All Notifications |
 | Agencies | Refresh the federal directory from FOIA.gov, go back to the bundled one, and an optional api.data.gov key |
 | Storage | How added files are kept: copied into Custodian, or (under Advanced) linked where they are; and the size and location of the attachment library and the database |
-| Backup | When you last backed up, Back Up Now…, Restore from Backup… |
+| Backup | When you last backed up, Back Up Now…, Restore from Backup…, and Encrypt backups with a passphrase |
 | Assistants | Let AI assistants such as Claude read Custodian, and optionally record changes; which workspaces they see; setup for each assistant (see [ASSISTANTS.md](ASSISTANTS.md)) |
-| Privacy & Security | Require Touch ID or your password to open Custodian; Lock Now |
+| Privacy & Security | Require Touch ID or your password to open Custodian; lock when the Mac sleeps or its screen locks, and after an idle period you choose; Lock Now |
 
 **Backups** are one zip with the database, attachments and settings
 (everything except assistant access, which a restore never turns on). The
 Backup pane says so when you've never backed up or the last one is a month
 old. A restore is staged, applied on the next launch before the library opens,
 and keeps the replaced data in a `PreRestore-<date>` folder.
+
+With **Encrypt backups with a passphrase** on, Custodian asks for a
+passphrase each time you back up and writes a `.custodianbackup` file
+nobody can open without it. Custodian never stores the passphrase, and
+there is no way to recover a backup whose passphrase is lost.
 
 Your library stays on this Mac; it doesn't sync through iCloud. Each time
 Custodian opens it keeps a copy of the database, the newest seven, in a
