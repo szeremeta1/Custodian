@@ -196,19 +196,42 @@ private struct SearchablePickerButton<Content: View>: View {
         }
     }
 
+    private static var maxValueWidth: CGFloat { 240 }
+
+    /// The up-down chevrons of a pop-up button; in a form they sit in the
+    /// same small badge the system's pop-ups use.
+    @ViewBuilder
+    private var chevrons: some View {
+        let image = Image(systemName: "chevron.up.chevron.down")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+        switch style {
+        case .form:
+            image
+                .frame(width: 18, height: 18)
+                .background(.quaternary, in: Circle())
+        case .bordered:
+            image
+        }
+    }
+
     private var button: some View {
         Button {
             isPresented = true
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
+                // Primary, like a pop-up button's value: a form would
+                // otherwise dim it as secondary detail text.
                 Text(value)
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Image(systemName: "chevron.up.chevron.down")
-                    .imageScale(.small)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+                chevrons
             }
+            // A long agency or request title truncates in place instead of
+            // pushing the row onto two lines.
+            .frame(maxWidth: Self.maxValueWidth, alignment: .trailing)
             .contentShape(Rectangle())
         }
         // The full value when the row is too narrow to show it.
@@ -296,7 +319,9 @@ struct SearchablePickerList<Value: Hashable>: View {
     private func list(_ rows: PickerRows<Value>) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 1) {
+                // Not lazy: a few hundred light rows, and the list has to
+                // open scrolled to the current value with every row drawn.
+                VStack(alignment: .leading, spacing: 1) {
                     ForEach(rows.pinned) { row($0) }
                     if !rows.suggested.isEmpty {
                         header(suggestedTitle)
