@@ -58,6 +58,31 @@ nonisolated enum EncryptedArchiveError: Error, LocalizedError, Equatable {
     }
 }
 
+/// What a new passphrase has to satisfy before a file is encrypted with
+/// it. One rule, used by every screen that asks for a new passphrase.
+nonisolated enum PassphraseRule {
+    static let minimumLength = 8
+
+    enum Problem: Equatable, Sendable {
+        case tooShort
+        case mismatch
+
+        var message: String {
+            switch self {
+            case .tooShort: "Use at least \(PassphraseRule.minimumLength) characters."
+            case .mismatch: "The two passphrases don’t match."
+            }
+        }
+    }
+
+    /// Nil when the passphrase can be used.
+    static func problem(passphrase: String, confirmation: String) -> Problem? {
+        if passphrase.count < minimumLength { return .tooShort }
+        if passphrase != confirmation { return .mismatch }
+        return nil
+    }
+}
+
 nonisolated enum EncryptedArchive {
     static let magic = Data("CUSTENC1".utf8)
     /// OWASP's 2023 floor for PBKDF2-HMAC-SHA256.

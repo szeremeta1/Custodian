@@ -65,6 +65,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     /// Nil in backups made before the app could lock itself.
     var autoLockOnSleep: Bool?
     var autoLockIdleMinutes: Int?
+    /// Nil in backups made before backups could be encrypted.
+    var encryptBackups: Bool?
     var preferredEmailClient: String?
     var feeContactThreshold: String?
     var requestSortKey: String?
@@ -97,6 +99,7 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             appLockEnabled: settings.appLockEnabled,
             autoLockOnSleep: settings.autoLockOnSleep,
             autoLockIdleMinutes: settings.autoLockIdleMinutes,
+            encryptBackups: settings.encryptBackups,
             preferredEmailClient: settings.preferredEmailClientRaw,
             feeContactThreshold: settings.feeContactThreshold,
             requestSortKey: settings.requestSortKeyRaw,
@@ -135,6 +138,7 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
            settings.autoLockIdleMinutes == 0 || autoLockIdleMinutes < settings.autoLockIdleMinutes {
             settings.autoLockIdleMinutes = autoLockIdleMinutes
         }
+        if encryptBackups == true { settings.encryptBackups = true }
         if let preferredEmailClient { settings.preferredEmailClientRaw = preferredEmailClient }
         if let feeContactThreshold { settings.feeContactThreshold = feeContactThreshold }
         if let requestSortKey { settings.requestSortKeyRaw = requestSortKey }
@@ -422,6 +426,16 @@ actor BackupService {
                 under: payloadRoot.appending(path: Self.linkedFilesDirectoryName, directoryHint: .isDirectory)
             )
         )
+    }
+
+    /// The extension of an encrypted backup: it is not a zip any more, and
+    /// must not look like one to Archive Utility.
+    nonisolated static let encryptedFileExtension = "custodianbackup"
+
+    /// "Custodian-Backup-2026-12-02.zip", or ".custodianbackup" encrypted.
+    nonisolated static func suggestedFileName(encrypted: Bool, now: Date = .now) -> String {
+        let day = now.formatted(.iso8601.year().month().day().dateSeparator(.dash))
+        return "Custodian-Backup-\(day).\(encrypted ? encryptedFileExtension : "zip")"
     }
 
     /// Whether the file is a passphrase-encrypted backup.

@@ -82,6 +82,8 @@ final class AppSettings {
     var autoLockOnSleep: Bool { didSet { store.set(autoLockOnSleep, forKey: "autoLockOnSleep") } }
     /// Lock after the Mac has been unused this many minutes; 0 is never.
     var autoLockIdleMinutes: Int { didSet { store.set(autoLockIdleMinutes, forKey: "autoLockIdleMinutes") } }
+    /// Ask for a passphrase and encrypt each backup with it.
+    var encryptBackups: Bool { didSet { store.set(encryptBackups, forKey: "encryptBackups") } }
 
     // MARK: Email
     var preferredEmailClientRaw: String { didSet { store.set(preferredEmailClientRaw, forKey: "preferredEmailClient") } }
@@ -152,6 +154,7 @@ final class AppSettings {
         appLockEnabled = store.bool(forKey: "appLockEnabled")
         autoLockOnSleep = store.object(forKey: "autoLockOnSleep") as? Bool ?? true
         autoLockIdleMinutes = store.object(forKey: "autoLockIdleMinutes") as? Int ?? AppLockPolicy.defaultIdleMinutes
+        encryptBackups = store.bool(forKey: "encryptBackups")
         preferredEmailClientRaw = store.string(forKey: "preferredEmailClient") ?? PreferredEmailClient.systemDefault.rawValue
         feeContactThreshold = store.string(forKey: "feeContactThreshold") ?? "25.00"
         requestSortKeyRaw = store.string(forKey: "requestSortKey") ?? RequestSorter.default.key.rawValue

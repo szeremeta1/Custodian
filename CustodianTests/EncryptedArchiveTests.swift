@@ -251,3 +251,16 @@ struct EncryptedBackupTests {
         await service.discard(contents)
     }
 }
+
+@Suite("New passphrases")
+struct PassphraseRuleTests {
+    @Test("A new passphrase needs eight characters and a matching confirmation")
+    func rule() {
+        #expect(PassphraseRule.problem(passphrase: "", confirmation: "") == .tooShort)
+        #expect(PassphraseRule.problem(passphrase: "seven77", confirmation: "seven77") == .tooShort)
+        #expect(PassphraseRule.problem(passphrase: "correct horse", confirmation: "correct horse") == .mismatch)
+        #expect(PassphraseRule.problem(passphrase: "correct horse", confirmation: "correct horse") == nil)
+        // Counted in characters as typed, not bytes.
+        #expect(PassphraseRule.problem(passphrase: "ééééééé", confirmation: "ééééééé") == .tooShort)
+    }
+}

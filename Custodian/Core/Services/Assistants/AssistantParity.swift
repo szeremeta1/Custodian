@@ -132,7 +132,7 @@ nonisolated enum AssistantParity {
               userOnly: "Maintenance with no data in it; every assistant change already reschedules reminders."),
         .init("Settings → Notifications", "Let macOS show notifications", labels: ["Allow Notifications…", "Open Notification Settings…"],
               userOnly: "macOS asks the user, and only the user can answer."),
-        .init("Settings → Backup", "Back up and restore", labels: ["Back Up Now…", "Restore from Backup…", "Restore and Quit"],
+        .init("Settings → Backup", "Back up and restore", labels: ["Back Up Now…", "Restore from Backup…", "Restore and Quit", "Encrypt backups with a passphrase", "Open Backup"],
               userOnly: "Backups are written where the user chooses, and restoring replaces the whole library."),
         .init("Settings → Agencies", "Refresh the federal directory from FOIA.gov", labels: ["Use Bundled Directory", "Save Key", "Remove Key"],
               userOnly: "Going online and storing an API key in the Keychain are the user's decisions."),
