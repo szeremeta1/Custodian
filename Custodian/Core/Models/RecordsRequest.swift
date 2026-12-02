@@ -161,6 +161,14 @@ final class RecordsRequest {
     @Relationship(deleteRule: .cascade, inverse: \ExemptionClaim.request)
     var exemptions: [ExemptionClaim]?
 
+    // MARK: Timeline seal (V8; written only by `TimelineSealer`)
+
+    /// How many timeline entries have ever been sealed on this request.
+    /// Numbers are never reused, so a missing one is a removed entry.
+    var timelineSealCount: Int = 0
+    /// The newest seal: one value that stands for the whole timeline.
+    var timelineHeadSeal: String = ""
+
     /// Times the statutory clock was stopped (V7).
     @Relationship(deleteRule: .cascade, inverse: \ClockPause.request)
     var clockPauses: [ClockPause]?

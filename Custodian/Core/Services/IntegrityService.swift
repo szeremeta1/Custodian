@@ -57,9 +57,18 @@ nonisolated struct IntegrityFinding: Sendable, Identifiable, Equatable {
     var currentSHA256: String
 }
 
+/// What checking one request's sealed timeline found.
+nonisolated struct TimelineFinding: Sendable, Identifiable, Equatable {
+    var id: PersistentIdentifier
+    var requestTitle: String
+    var report: TimelineSealReport
+}
+
 nonisolated struct IntegrityReport: Sendable, Equatable {
     var checkedAt: Date
     var findings: [IntegrityFinding]
+    /// One per request checked, including requests with empty timelines.
+    var timelines: [TimelineFinding] = []
 
     func count(_ status: IntegrityFinding.Status) -> Int {
         findings.reduce(0) { $0 + ($1.status == status ? 1 : 0) }
@@ -70,7 +79,21 @@ nonisolated struct IntegrityReport: Sendable, Equatable {
         findings.filter { $0.status == .changed || $0.status == .missing }
     }
 
-    var isClean: Bool { problems.isEmpty }
+    /// Timelines with an entry that was changed or is out of place.
+    var brokenTimelines: [TimelineFinding] {
+        timelines.filter { !$0.report.isIntact }
+    }
+
+    /// Timelines that are intact but have had entries removed.
+    var thinnedTimelines: [TimelineFinding] {
+        timelines.filter { $0.report.isIntact && !$0.report.removed.isEmpty }
+    }
+
+    var timelineEntryCount: Int {
+        timelines.reduce(0) { $0 + $1.report.sealedCount }
+    }
+
+    var isClean: Bool { problems.isEmpty && brokenTimelines.isEmpty }
 }
 
 nonisolated enum IntegrityChecker {
@@ -104,13 +127,15 @@ final class IntegrityService {
     }
 
     /// Verifies every document and saved email (or only `request`'s), and
-    /// records a fingerprint for any file that never had one. Nothing
-    /// else is changed: a file that fails is reported, never repaired,
-    /// replaced or removed.
+    /// records a fingerprint for any file that never had one. Checks each
+    /// timeline against its seals too. Nothing else is changed: a file or
+    /// an entry that fails is reported, never repaired, replaced or
+    /// removed.
     ///
     /// With `recordMissing` false nothing at all is written: files without
     /// a fingerprint are still reported as `.recorded`, but the one taken
-    /// is not kept (what a read-only assistant gets).
+    /// is not kept, and an entry not yet sealed stays that way (what a
+    /// read-only assistant gets).
     func verify(
         request: RecordsRequest? = nil,
         context: ModelContext,
@@ -119,12 +144,21 @@ final class IntegrityService {
     ) async -> IntegrityReport {
         let attachments: [Attachment]
         let emails: [EmailMessage]
+        let requests: [RecordsRequest]
         if let request {
             attachments = request.attachments ?? []
             emails = request.emails ?? []
+            requests = [request]
         } else {
             attachments = (try? context.fetch(FetchDescriptor<Attachment>())) ?? []
             emails = (try? context.fetch(FetchDescriptor<EmailMessage>())) ?? []
+            requests = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
+        }
+        if recordMissing {
+            context.saveWithoutUndo()
+        }
+        let timelines = requests.map {
+            TimelineFinding(id: $0.persistentModelID, requestTitle: $0.displayTitle, report: TimelineSealer.report(for: $0))
         }
         let items = attachments.map(item(for:)) + emails.compactMap(item(for:))
 
@@ -145,7 +179,7 @@ final class IntegrityService {
         if recordedAny {
             try? context.save()
         }
-        return IntegrityReport(checkedAt: now, findings: findings)
+        return IntegrityReport(checkedAt: now, findings: findings, timelines: timelines)
     }
 
     /// The file whose bytes the recorded fingerprint describes. For an

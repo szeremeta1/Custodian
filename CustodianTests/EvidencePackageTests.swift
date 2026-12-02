@@ -32,10 +32,28 @@ struct EvidencePackageTests {
         EvidencePackageInput(
             title: "Payroll records", record: record,
             timeline: [.init(
-                occurredAt: made, recordedAt: made, kind: "submitted", title: "Submitted", detail: "Sent by email"
+                occurredAt: made, recordedAt: made, kind: "submitted", title: "Submitted", detail: "Sent by email",
+                seal: .init(
+                    number: 1, seal: sealed.seal, previousSeal: "", earlierNumbers: [],
+                    occurredAtMilliseconds: TimelineSeal.milliseconds(made),
+                    recordedAtMilliseconds: TimelineSeal.milliseconds(made),
+                    sealedAtMilliseconds: TimelineSeal.milliseconds(made)
+                )
             )],
+            timelineSeal: .init(newestSeal: sealed.seal, sealedEntries: 1, intact: true, altered: [], removed: []),
             files: files, createdAt: made, appVersion: "9.9"
         )
+    }
+
+    /// The one timeline entry, sealed as Custodian would seal it.
+    private var sealed: TimelineSealEntry {
+        var entry = TimelineSealEntry(
+            order: 1, seal: "", previousSeal: "", supersededOrders: [],
+            kindRaw: "submitted", title: "Submitted", detail: "Sent by email",
+            occurredAt: made, createdAt: made, sealedAt: made
+        )
+        entry.seal = TimelineSeal.seal(requestID: UUID(uuidString: record.uid) ?? UUID(), entry: entry)
+        return entry
     }
 
     private func file(
@@ -96,6 +114,46 @@ struct EvidencePackageTests {
             [EvidencePackageInput.TimelineEntry].self, from: try #require(files["timeline.json"])
         )
         #expect(timeline.map(\.title) == ["Submitted"])
+    }
+
+    @Test("A seal can be worked out again from the package alone, following the README")
+    func sealFromPackageAlone() throws {
+        let folder = try ScratchFolder("Evidence")
+        let destination = folder.url.appending(path: "package.zip")
+        _ = try EvidencePackage.write(input(files: []), to: destination)
+        let files = try unpack(destination)
+
+        let request = try #require(try JSONSerialization.jsonObject(with: try #require(files["request.json"])) as? [String: Any])
+        let timeline = try #require(try JSONSerialization.jsonObject(with: try #require(files["timeline.json"])) as? [[String: Any]])
+        let entry = try #require(timeline.first)
+        let seal = try #require(entry["seal"] as? [String: Any])
+        let earlier = (seal["earlierNumbers"] as? [Int] ?? []).map(String.init).joined(separator: ",")
+        let fields: [String] = [
+            "custodian-timeline-seal-v1",
+            (request["uid"] as? String ?? "").lowercased(),
+            String(seal["number"] as? Int ?? 0),
+            seal["previousSeal"] as? String ?? "",
+            earlier,
+            entry["kind"] as? String ?? "",
+            entry["title"] as? String ?? "",
+            entry["detail"] as? String ?? "",
+            String(seal["occurredAtMilliseconds"] as? Int ?? 0),
+            String(seal["recordedAtMilliseconds"] as? Int ?? 0),
+            String(seal["sealedAtMilliseconds"] as? Int ?? 0),
+        ]
+        var bytes = Data()
+        for field in fields {
+            withUnsafeBytes(of: UInt64(field.utf8.count).bigEndian) { bytes.append(contentsOf: $0) }
+            bytes.append(Data(field.utf8))
+        }
+        #expect(FileHasher.sha256(of: bytes) == seal["seal"] as? String)
+
+        let manifest = try #require(try JSONSerialization.jsonObject(with: try #require(files["manifest.json"])) as? [String: Any])
+        let summary = try #require(manifest["timelineSeal"] as? [String: Any])
+        #expect(summary["newestSeal"] as? String == seal["seal"] as? String)
+        let readme = String(decoding: try #require(files["README.txt"]), as: UTF8.self)
+        #expect(readme.contains(seal["seal"] as? String ?? "missing"))
+        #expect(readme.contains("Every one matched its seal"))
     }
 
     @Test("SHA256SUMS lists every file with its real fingerprint, and the package fingerprint is that list's")

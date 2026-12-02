@@ -133,7 +133,7 @@ nonisolated enum AssistantParity {
               userOnly: "Maintenance with no data in it; every assistant change already reschedules reminders."),
         .init("Settings → Notifications", "Let macOS show notifications", labels: ["Allow Notifications…", "Open Notification Settings…"],
               userOnly: "macOS asks the user, and only the user can answer."),
-        .init("Request menu", "Verify files against the fingerprints taken at intake", labels: ["Verify Files…", "Verify All Files…"], tools: ["verify_files"]),
+        .init("Request menu", "Verify files against their fingerprints and the timeline against its seals", labels: ["Verify Integrity…", "Verify Library Integrity…", "Copy Timeline Seal"], tools: ["verify_integrity"]),
         .init("Request menu", "Evidence packages", labels: ["Export Evidence Package…", "Open Encrypted Package…", "Encrypt with a passphrase", "Export…"],
               userOnly: "The package is written where the user chooses, and its passphrase is the user's."),
         .init("Documents", "Clean copies and fingerprints", labels: ["Save a Copy Without Metadata…", "Copy SHA-256 Fingerprint"],

@@ -475,4 +475,153 @@ struct MigrationTests {
         #expect(request.clockStartDate == submitted)
         #expect(try context.fetch(FetchDescriptor<ClockPause>()).isEmpty)
     }
+
+    @Test("A populated V7 store migrates lightweight to V8 with every timeline entry intact and unsealed, and seals cleanly")
+    func migratesV7StoreToV8() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "CustodianMigration-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appending(path: "default.store")
+        let submitted = Date(timeIntervalSince1970: 1_760_000_000)
+        let received = Date(timeIntervalSince1970: 1_760_090_000)
+        let due = Date(timeIntervalSince1970: 1_760_600_000)
+        let written = Date(timeIntervalSince1970: 1_760_000_500)
+        let uid = UUID()
+
+        do {
+            let schemaV7 = Schema(versionedSchema: CustodianSchemaV7.self)
+            let configuration = ModelConfiguration(schema: schemaV7, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schemaV7, configurations: [configuration])
+            let context = container.mainContext
+
+            let agency = CustodianSchemaV7.Agency()
+            agency.name = "Township of Example"
+            context.insert(agency)
+
+            let request = CustodianSchemaV7.RecordsRequest()
+            request.uid = uid
+            request.title = "Road resurfacing contracts, 2025"
+            request.statusKey = "acknowledged"
+            request.submittedAt = submitted
+            request.agencyReceivedAt = received
+            request.statutoryDueAt = due
+            request.registerID = "R-007"
+            request.agency = agency
+            context.insert(request)
+
+            for (index, title) in ["Created", "Submitted", "Acknowledged"].enumerated() {
+                let event = CustodianSchemaV7.TimelineEvent()
+                event.kindRaw = ["created", "submitted", "acknowledged"][index]
+                event.title = title
+                event.detail = "Detail \(index)"
+                event.occurredAt = submitted.addingTimeInterval(Double(index) * 60)
+                event.createdAt = written.addingTimeInterval(Double(index))
+                event.request = request
+                context.insert(event)
+            }
+
+            let pause = CustodianSchemaV7.ClockPause()
+            pause.startedOn = received
+            pause.reason = "Waiting on a certification"
+            pause.businessDaysAdded = 2
+            pause.request = request
+            context.insert(pause)
+
+            let attachment = CustodianSchemaV7.Attachment()
+            attachment.fileName = "Response.pdf"
+            attachment.sha256 = String(repeating: "a", count: 64)
+            attachment.request = request
+            context.insert(attachment)
+
+            let note = CustodianSchemaV7.Note()
+            note.text = "Called the clerk."
+            note.request = request
+            context.insert(note)
+            try context.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let context = container.mainContext
+
+        // Everything written under V7 survives…
+        let request = try #require(try context.fetch(FetchDescriptor<RecordsRequest>()).first)
+        #expect(request.uid == uid)
+        #expect(request.title == "Road resurfacing contracts, 2025")
+        #expect(request.statusKey == "acknowledged")
+        #expect(request.submittedAt == submitted)
+        #expect(request.agencyReceivedAt == received)
+        #expect(request.statutoryDueAt == due)
+        #expect(request.registerID == "R-007")
+        #expect(request.agency?.name == "Township of Example")
+        #expect(request.clockPauseList.first?.reason == "Waiting on a certification")
+        #expect(request.clockPauseList.first?.businessDaysAdded == 2)
+        #expect(request.attachmentList.first?.sha256 == String(repeating: "a", count: 64))
+        #expect(request.noteList.first?.text == "Called the clerk.")
+        let events = request.eventList.sorted { $0.createdAt < $1.createdAt }
+        #expect(events.map(\.title) == ["Created", "Submitted", "Acknowledged"])
+        #expect(events.map(\.kindRaw) == ["created", "submitted", "acknowledged"])
+        #expect(events.map(\.detail) == ["Detail 0", "Detail 1", "Detail 2"])
+        #expect(events.map(\.occurredAt) == [0, 60, 120].map { submitted.addingTimeInterval($0) })
+        #expect(events.map(\.createdAt) == [0, 1, 2].map { written.addingTimeInterval($0) })
+
+        // …and the V8 additions arrive empty: nothing is sealed yet.
+        #expect(events.allSatisfy { $0.seal.isEmpty && $0.sealOrder == 0 && $0.previousSeal.isEmpty && $0.sealedAt == nil })
+        #expect(events.allSatisfy { $0.supersededSealOrders.isEmpty })
+        #expect(request.timelineSealCount == 0)
+        #expect(request.timelineHeadSeal.isEmpty)
+
+        // The first save seals the old history in the order it was written,
+        // changing none of it, and says it was sealed after the fact.
+        context.saveWithoutUndo()
+        #expect(events.map(\.sealOrder) == [1, 2, 3])
+        #expect(events.map(\.title) == ["Created", "Submitted", "Acknowledged"])
+        #expect(events.map(\.occurredAt) == [0, 60, 120].map { submitted.addingTimeInterval($0) })
+        let report = TimelineSealer.report(for: request)
+        #expect(report.isIntact)
+        #expect(report.sealedCount == 3)
+        #expect(report.sealedLater == 3)
+        #expect(report.removed.isEmpty)
+    }
+
+    @Test("The frozen V7 snapshot is the live schema minus exactly the V8 seal fields")
+    func frozenV7MatchesLiveMinusV8() {
+        /// entity → property name → its type, or its destination for a relationship
+        func shape(_ schema: Schema) -> [String: [String: String]] {
+            var shapes: [String: [String: String]] = [:]
+            for entity in schema.entities {
+                var properties: [String: String] = [:]
+                for attribute in entity.attributes {
+                    properties[attribute.name] = "\(String(describing: attribute.valueType)), optional \(attribute.isOptional)"
+                }
+                for relationship in entity.relationships {
+                    properties[relationship.name] = "to \(relationship.destination)"
+                }
+                shapes[entity.name] = properties
+            }
+            return shapes
+        }
+        let frozen = shape(Schema(versionedSchema: CustodianSchemaV7.self))
+        var live = shape(Schema(versionedSchema: CurrentSchema.self))
+        let added = [
+            "TimelineEvent": ["sealOrder", "seal", "previousSeal", "sealedAt", "supersededSealOrders"],
+            "RecordsRequest": ["timelineSealCount", "timelineHeadSeal"],
+        ]
+        for (entity, names) in added {
+            for name in names {
+                #expect(live[entity]?.removeValue(forKey: name) != nil, "\(entity).\(name) should be a live V8 field")
+                #expect(frozen[entity]?[name] == nil, "\(entity).\(name) must not be in the frozen V7 snapshot")
+            }
+        }
+        #expect(Set(frozen.keys) == Set(live.keys))
+        for (name, properties) in live {
+            #expect(frozen[name] == properties, "\(name) differs between the frozen V7 snapshot and the live models")
+        }
+    }
 }

@@ -159,8 +159,8 @@ extension AssistantToolCatalog {
                       properties: [("attachment", string("The PDF's id from list_documents or get_request.")),
                                    ("again", ["type": "boolean", "description": "true: look again even if it was already checked."])],
                       required: ["attachment"]),
-        AssistantTool(name: "verify_files", title: "Verify a request's files",
-                      description: "Compares every document and saved message on a request with the SHA-256 fingerprint taken when it was filed, as Request → Verify Files does. Says which files changed or are missing; a changed file is not the one Custodian received. Never changes, repairs or removes anything.",
+        AssistantTool(name: "verify_integrity", title: "Verify a request's files and timeline",
+                      description: "Compares every document and saved message on a request with the SHA-256 fingerprint taken when it was filed, and every timeline entry with its seal, as Request → Verify Integrity does. Says which files changed or are missing, which timeline entries were altered or removed, and gives the timeline's newest seal. Never changes, repairs or removes anything.",
                       kind: .read,
                       properties: [("request", string("The request (id, reference number or confirmation number)."))],
                       required: ["request"]),
@@ -812,10 +812,11 @@ extension CustodianAssistantToolbox {
         )
     }
 
-    func verifyFiles(_ arguments: AssistantArguments, _ scope: AssistantScope) async throws -> AssistantReadOutcome {
+    func verifyIntegrity(_ arguments: AssistantArguments, _ scope: AssistantScope) async throws -> AssistantReadOutcome {
         let request = try resolveRequest(try arguments.requiredString("request"), scope)
         // A read tool writes nothing, not even a missing fingerprint.
         let report = await integrity.verify(request: request, context: context, recordMissing: false)
+        let seals = report.timelines.first?.report ?? TimelineSealReport()
         let problems: [JSONValue] = report.problems.map { finding in
             .object([
                 "name": .string(finding.name),
@@ -835,11 +836,20 @@ extension CustodianAssistantToolbox {
                 "missing": .int(report.count(.missing)),
                 "no_fingerprint_on_record": .int(report.count(.recorded)),
                 "problems": .array(problems),
-                "note": "A changed file differs from the one Custodian received. Linked files live outside Custodian, where other apps can edit them. Nothing was changed.",
+                "timeline": .object([
+                    "intact": .bool(seals.isIntact),
+                    "entries_sealed": .int(seals.sealedCount),
+                    "entries_not_sealed_yet": .int(seals.pendingCount),
+                    "altered_entry_numbers": .array(Set(seals.altered + seals.brokenLinks).sorted().map { .int($0) }),
+                    "removed_entry_numbers": .array(seals.removed.map { .int($0) }),
+                    "sealed_after_the_fact": .int(seals.sealedLater),
+                    "newest_seal": .string(seals.headSeal),
+                ]),
+                "note": "A changed file differs from the one Custodian received. Linked files live outside Custodian, where other apps can edit them. An altered timeline entry was changed after Custodian wrote it; a removed one was deleted after it was sealed, which the app lets its user do. Entries sealed after the fact were written before sealing existed. Nothing was changed.",
             ],
             summary: report.isClean
-                ? "Verified the files on “\(request.displayTitle)”"
-                : "Verified the files on “\(request.displayTitle)”: \(report.problems.count) changed or missing",
+                ? "Verified the files and timeline on “\(request.displayTitle)”"
+                : "Verified “\(request.displayTitle)”: \(report.problems.count) file\(report.problems.count == 1 ? "" : "s") changed or missing, timeline \(seals.isIntact ? "intact" : "altered")",
             request: request
         )
     }

@@ -130,14 +130,14 @@ struct IntegrityTests {
         let recorded = attachment.sha256
         #expect(!recorded.isEmpty)
 
-        let clean = await fixture.call("verify_files", ["request": .string(fixture.overdue.uid.uuidString)])
+        let clean = await fixture.call("verify_integrity", ["request": .string(fixture.overdue.uid.uuidString)])
         #expect(clean.isError == false)
         #expect(clean["verified"] == .int(1))
         #expect(clean["changed"] == .int(0))
 
         let stored = fixture.environment.attachmentStore.url(forRelativePath: attachment.relativePath)
         try Data("Responsive records attached. (edited)".utf8).write(to: stored)
-        let changed = await fixture.call("verify_files", ["request": .string(fixture.overdue.uid.uuidString)])
+        let changed = await fixture.call("verify_integrity", ["request": .string(fixture.overdue.uid.uuidString)])
         #expect(changed["changed"] == .int(1))
         #expect(changed["problems"]?.arrayValue?.first?["sha256_when_filed"]?.stringValue == recorded)
         #expect(attachment.sha256 == recorded)

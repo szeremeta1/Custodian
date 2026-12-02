@@ -48,16 +48,30 @@ final class EvidenceService {
                     recordedSHA256: email.sha256, addedAt: email.addedAt, isLinked: false
                 )
             }
-        let timeline = request.eventsByDate.map {
+        // Anything written since the last save is sealed before it is read.
+        request.modelContext?.saveWithoutUndo()
+        let timeline = request.eventsByDate.map { event in
             EvidencePackageInput.TimelineEntry(
-                occurredAt: $0.occurredAt, recordedAt: $0.createdAt,
-                kind: $0.kindRaw, title: $0.title, detail: $0.detail
+                occurredAt: event.occurredAt, recordedAt: event.createdAt,
+                kind: event.kindRaw, title: event.title, detail: event.detail,
+                seal: event.seal.isEmpty ? nil : .init(
+                    number: event.sealOrder, seal: event.seal, previousSeal: event.previousSeal,
+                    earlierNumbers: TimelineSeal.orders(in: event.supersededSealOrders),
+                    occurredAtMilliseconds: TimelineSeal.milliseconds(event.occurredAt),
+                    recordedAtMilliseconds: TimelineSeal.milliseconds(event.createdAt),
+                    sealedAtMilliseconds: event.sealedAt.map(TimelineSeal.milliseconds) ?? 0
+                )
             )
         }
+        let seals = TimelineSealer.report(for: request)
         return EvidencePackageInput(
             title: request.displayTitle,
             record: ExportService.record(from: request, statusCatalog: statusCatalog),
             timeline: timeline,
+            timelineSeal: .init(
+                newestSeal: seals.headSeal, sealedEntries: seals.sealedCount, intact: seals.isIntact,
+                altered: Array(Set(seals.altered + seals.brokenLinks)).sorted(), removed: seals.removed
+            ),
             files: documents + messages,
             createdAt: now,
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -81,7 +95,8 @@ final class EvidenceService {
         workflow.appendEvent(
             .custom, to: request,
             title: "Evidence Package Exported",
-            detail: "\(included) file\(included == 1 ? "" : "s")\(result.isEncrypted ? ", encrypted" : ""). Package fingerprint (SHA-256): \(result.fingerprint)",
+            detail: "\(included) file\(included == 1 ? "" : "s")\(result.isEncrypted ? ", encrypted" : ""). Package fingerprint (SHA-256): \(result.fingerprint)"
+                + (input.timelineSeal.newestSeal.isEmpty ? "" : ". Timeline seal at export: \(input.timelineSeal.newestSeal)"),
             occurredAt: now
         )
         request.updatedAt = now

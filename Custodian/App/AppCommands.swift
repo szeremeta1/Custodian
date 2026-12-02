@@ -64,7 +64,7 @@ struct AppCommands: Commands {
 
             Divider()
 
-            Button("Verify All Files…") {
+            Button("Verify Library Integrity…") {
                 appState.isVerifyingFiles = true
             }
             .disabled(isLocked)
@@ -114,7 +114,7 @@ struct AppCommands: Commands {
 
             Divider()
 
-            requestButton("Verify Files…", requestActions?.verifyFiles)
+            requestButton("Verify Integrity…", requestActions?.verifyFiles)
             requestButton("Export Evidence Package…", requestActions?.exportEvidence)
 
             Divider()

@@ -124,6 +124,8 @@ enum SeedService {
             .min()
         if let earliestOther, created.occurredAt > earliestOther {
             created.occurredAt = earliestOther.addingTimeInterval(-60)
+            // Custodian's own change to a sealed entry: sealed again.
+            TimelineSealer.markChanged(created)
         }
     }
 

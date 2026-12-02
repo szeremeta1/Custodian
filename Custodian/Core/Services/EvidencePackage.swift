@@ -33,6 +33,33 @@ nonisolated struct EvidencePackageInput: Sendable {
         var kind: String
         var title: String
         var detail: String
+        /// Nil for an entry that was not sealed.
+        var seal: Seal?
+
+        /// The entry's seal with everything it was computed from, so it
+        /// can be worked out again without Custodian.
+        struct Seal: Codable, Sendable, Equatable {
+            var number: Int
+            var seal: String
+            var previousSeal: String
+            var earlierNumbers: [Int]
+            var occurredAtMilliseconds: Int64
+            var recordedAtMilliseconds: Int64
+            var sealedAtMilliseconds: Int64
+        }
+    }
+
+    /// How the timeline stood against its seals when the package was made.
+    struct TimelineSealSummary: Codable, Sendable, Equatable {
+        /// The newest seal: one value that stands for the whole timeline.
+        var newestSeal: String
+        var sealedEntries: Int
+        /// Every entry present matches its seal and follows the one before.
+        var intact: Bool
+        /// Numbers of entries that no longer match their seal or place.
+        var altered: [Int]
+        /// Numbers of entries removed after they were sealed.
+        var removed: [Int]
     }
 
     struct File: Sendable {
@@ -53,6 +80,7 @@ nonisolated struct EvidencePackageInput: Sendable {
     var title: String
     var record: RequestExportRecord
     var timeline: [TimelineEntry]
+    var timelineSeal: TimelineSealSummary
     var files: [File]
     var createdAt: Date
     var appVersion: String
@@ -92,6 +120,7 @@ nonisolated struct EvidenceManifest: Codable, Sendable, Equatable {
     var title: String
     var createdAt: Date
     var custodianVersion: String
+    var timelineSeal: EvidencePackageInput.TimelineSealSummary
     var files: [Entry]
 }
 
@@ -166,7 +195,7 @@ nonisolated enum EvidencePackage {
             let entries = try copyFiles(input.files, into: root)
             let manifest = EvidenceManifest(
                 format: EvidenceManifest.currentFormat, title: input.title, createdAt: input.createdAt,
-                custodianVersion: input.appVersion, files: entries
+                custodianVersion: input.appVersion, timelineSeal: input.timelineSeal, files: entries
             )
 
             let encoder = JSONEncoder()
@@ -294,6 +323,10 @@ nonisolated enum EvidencePackage {
         }.joined()
     }
 
+    private static func numbers(_ list: [Int]) -> String {
+        list.map(String.init).joined(separator: ", ")
+    }
+
     static func readme(for manifest: EvidenceManifest, fingerprint: String) -> String {
         let formatter = ISO8601DateFormatter()
         func count(_ status: EvidenceManifest.Entry.Status) -> Int {
@@ -308,7 +341,7 @@ nonisolated enum EvidencePackage {
             "WHAT IS IN IT",
             "",
             "request.json    The request as Custodian records it.",
-            "timeline.json   Every timeline entry, oldest first.",
+            "timeline.json   Every timeline entry, oldest first, with its seal.",
             "manifest.json   Each file with its size and SHA-256 fingerprint.",
             "SHA256SUMS      The same fingerprints, for checking.",
             "Documents/      The documents, byte for byte as Custodian holds them.",
@@ -326,6 +359,35 @@ nonisolated enum EvidencePackage {
         }
         if count(.missing) > 0 {
             lines.append("\(count(.missing)) could not be found and are NOT in the package (status \"missing\" in manifest.json).")
+        }
+        lines += ["", "THE TIMELINE", ""]
+        let timeline = manifest.timelineSeal
+        if timeline.sealedEntries == 0 {
+            lines.append("The timeline has no sealed entries.")
+        } else {
+            lines += [
+                "Custodian seals each timeline entry when it is written: a SHA-256 over",
+                "the entry and the seal of the entry before it. \(timeline.sealedEntries) entries are sealed.",
+                timeline.intact
+                    ? "Every one matched its seal when this package was made."
+                    : "Entries \(numbers(timeline.altered)) DID NOT MATCH their seals when this package was made.",
+            ]
+            if !timeline.removed.isEmpty {
+                lines.append("Entries \(numbers(timeline.removed)) were removed after they were sealed.")
+            }
+            lines += [
+                "",
+                "The newest seal stands for the whole timeline as it was that day:",
+                "",
+                "    \(timeline.newestSeal)",
+                "",
+                "To work a seal out yourself, take these eleven values as UTF-8 text,",
+                "put each one's length in front of it as an 8-byte big-endian number,",
+                "and SHA-256 the lot: \(TimelineSeal.recipe); the request's uid from",
+                "request.json, lowercase; number; previousSeal; earlierNumbers joined",
+                "by commas; kind; title; detail; occurredAtMilliseconds;",
+                "recordedAtMilliseconds; sealedAtMilliseconds.",
+            ]
         }
         lines += [
             "",

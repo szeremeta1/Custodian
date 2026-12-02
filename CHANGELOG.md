@@ -44,16 +44,27 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Added
 
-- **Verify Files.** Request → Verify Files… (one request) and File →
-  Verify All Files… compare every document and saved message with the
-  SHA-256 fingerprint taken when it was filed, and list any that changed
-  or went missing. Files from before fingerprints were kept get one on
-  the first check. Nothing is repaired or removed. Assistants have the
-  same check as `verify_files`.
+- **Tamper-evident timeline.** Every timeline entry is sealed when it is
+  written: a SHA-256 over the entry and the seal of the entry before it.
+  An entry changed outside Custodian no longer matches its seal, a
+  removed one leaves a gap in the numbering, and the newest seal stands
+  for the whole history, so a copy of it kept elsewhere (every evidence
+  package carries one) shows later that nothing before that day was
+  changed. Entries already in the library are sealed on first launch and
+  marked as sealed after the fact. The seals use no secret: they show a
+  change, they do not stop someone who rewrites all of them. **This
+  changes stored data (schema V8); back up first.**
+- **Verify Integrity.** Request → Verify Integrity… (one request) and
+  File → Verify Library Integrity… compare every document and saved
+  message with the SHA-256 fingerprint taken when it was filed and every
+  timeline entry with its seal, and list what changed, went missing or
+  was removed. Files from before fingerprints were kept get one on the
+  first check. Nothing is repaired or removed. Assistants have the same
+  check as `verify_integrity`.
 - **Evidence packages.** Request → Export Evidence Package… writes one
   request as a zip for an editor, a lawyer or the GRC: the files byte
-  for byte, the request and its timeline, a manifest saying which files
-  still match their intake fingerprint, and a `SHA256SUMS` anyone can
+  for byte, the request and its timeline with every seal, a manifest
+  saying which files still match their intake fingerprint, and a `SHA256SUMS` anyone can
   check with `shasum -a 256 -c` and no Custodian. The package's own
   fingerprint is shown, and noted on the request's timeline. It can be
   encrypted with a passphrase (`.custodianevidence`); File → Open

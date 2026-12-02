@@ -132,6 +132,9 @@ final class AppEnvironment {
 
         SeedService.seedIfNeeded(context: modelContainer.mainContext, defaults: defaults)
         statusCatalog.load(from: modelContainer.mainContext)
+        // Timeline entries written before sealing existed, or by a save
+        // that went around it, are sealed now.
+        modelContainer.mainContext.saveWithoutUndo()
 
         let toolbox = CustodianAssistantToolbox(environment: self)
         assistantToolbox = toolbox
