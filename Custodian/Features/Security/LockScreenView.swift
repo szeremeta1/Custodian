@@ -52,8 +52,13 @@ struct LockScreenView: View {
             .padding()
         }
         .task {
-            // Offer authentication immediately on appearance.
-            await environment.appLock.unlock()
+            // Offer authentication at once when the user is looking at
+            // Custodian (launch, Lock Now). When the app locked itself in
+            // the background, wait for the button: a Touch ID prompt must
+            // not appear over whatever else is on screen.
+            if NSApplication.shared.isActive {
+                await environment.appLock.unlock()
+            }
         }
     }
 }

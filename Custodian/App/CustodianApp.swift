@@ -32,6 +32,9 @@ struct CustodianApp: App {
             _appState = State(initialValue: appState)
             DemoLibrary.applyLaunchNavigation(to: appState, environment: environment)
             environment.assistants.approver = AssistantApprovalPresenter()
+            let curtain = LockCurtain(environment: environment)
+            curtain.start()
+            _lockCurtain = State(initialValue: curtain)
             return
         }
         #endif
