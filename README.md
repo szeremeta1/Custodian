@@ -341,7 +341,8 @@ request or workspace. See [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md), and
   saves the whole library (database, attachments, settings) as one zip;
   **Restore from Backup…** stages it, applies it on the next launch
   before the library opens, and keeps the replaced data in a
-  `PreRestore` folder.
+  `PreRestore` folder. Turn on **Encrypt backups with a passphrase** and
+  the file is AES-256-GCM encrypted before it leaves the app.
 - **Local only.** The library stays on this Mac and never syncs through
   iCloud (iCloud sync was removed in 1.3.2 after CloudKit's "account
   changed" reset emptied a real library at launch). Each launch keeps a
@@ -349,7 +350,22 @@ request or workspace. See [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md), and
   beside the store. A library that won't open is copied aside and offered
   for restore, never replaced with an empty one.
 - **App lock.** Touch ID or your account password, on top of the sandbox
-  and FileVault.
+  and FileVault. Locks at launch, when the Mac sleeps or its screen
+  locks, and after an idle period you choose.
+- **Fingerprints and Verify Integrity.** Every document and saved email
+  gets a SHA-256 fingerprint as it is filed. Request → **Verify
+  Integrity…** (or File → **Verify Library Integrity…**) hashes them
+  again and says which changed or went missing.
+- **Tamper-evident timeline.** Each timeline entry is sealed with a hash
+  of itself and the seal before it. Verify Integrity names an entry that
+  was changed outside Custodian and counts any that were removed.
+- **Evidence packages.** Request → **Export Evidence Package…** writes
+  one request's files, record and sealed timeline as a zip with a
+  manifest and a `SHA256SUMS` anyone can check without Custodian,
+  optionally encrypted.
+- **Copies without metadata.** Right-click a document → **Save a Copy
+  Without Metadata…** for a PDF or image with the author, software, GPS
+  and device details stripped, before you send it to anyone.
 
 ## Screenshots
 
@@ -561,7 +577,7 @@ Custodian/
 │   │   │                       Northeast/ · States/ (the South) · Midwest/ · West/
 │   │   ├── DeadlineEngine/     BusinessDayCalculator · DeadlineEngine · tolling · holiday
 │   │   │                       providers · Northeast/ · Midwest/ · West/ · FollowUpPolicy
-│   │   ├── Models/             SwiftData schema (V1–V7) and @Model types
+│   │   ├── Models/             SwiftData schema (V1–V8) and @Model types
 │   │   ├── Persistence/        PersistenceController · SeedService · DemoLibrary (DEBUG)
 │   │   ├── Services/           Workflow · DeadlineAgenda · Attachments · OCR · PDF portfolios ·
 │   │   │                       Notifications · Email · Export · Search · Backup · Generator ·

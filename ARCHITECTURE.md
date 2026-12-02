@@ -3,7 +3,7 @@
 This document explains how Custodian is put together and, more importantly,
 why: so that new jurisdictions, smarter providers behind the existing
 seams, and new export formats land as additions, not rewrites. It
-describes `main` (schema V7). For using the app, see
+describes `main` (schema V8). For using the app, see
 [Docs/USER-GUIDE.md](Docs/USER-GUIDE.md); for adding a law, see
 [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 
@@ -158,8 +158,8 @@ appeal filing windows, and delegates all day counting to the engine.
 ## Data model
 
 Seventeen `@Model` types under a versioned schema. `CustodianSchemaV1`
-through `CustodianSchemaV6` are frozen snapshots (nested model classes
-that exist only for the migration plan); `CustodianSchemaV7` lists the
+through `CustodianSchemaV7` are frozen snapshots (nested model classes
+that exist only for the migration plan); `CustodianSchemaV8` lists the
 live classes, and `CustodianMigrationPlan` carries lightweight V1 → V2
 (six additive FOIA fields), V2 → V3 (the `ExemptionClaim` model plus
 `RecordsRequest.extensionTierID` / `.extensionNoticeOn`), V3 → V4
@@ -167,10 +167,22 @@ live classes, and `CustodianMigrationPlan` carries lightweight V1 → V2
 (`RecordsRequest.archivedAt`), V5 → V6 (the `ImportBatch` model, and
 defaulted provenance, dedupe and threading attributes such as
 `importBatchID`, `Attachment.sha256` and `EmailMessage.messageID`) and
-V6 → V7 stages (the `ClockPause` model and
-`RecordsRequest.agencyReceivedAt`). Real
+V6 → V7 (the `ClockPause` model and
+`RecordsRequest.agencyReceivedAt`) and V7 → V8 stages (the timeline
+seal: five attributes on `TimelineEvent`, two on `RecordsRequest`). Real
 on-disk migration tests (`MigrationTests`) write data under the frozen
-snapshots and reopen them under the plan.
+snapshots and reopen them under the plan, and one test holds the newest
+frozen snapshot to the live models minus the newest stage's fields.
+
+**Sealed timeline.** `TimelineSeal` (Core/Persistence, pure) is the
+arithmetic: a seal is SHA-256 over an entry's content, its number on its
+request and the seal before it. `TimelineSealer.sealPending` runs inside
+both save paths (`saveForUndo`, `saveWithoutUndo`), so an entry is sealed
+in the save, and the Undo step, that writes it; launch seals anything
+older. Only the sealer writes the seal fields. Code that changes a sealed
+entry on purpose calls `TimelineSealer.markChanged`, which gives the
+entry a new number and remembers the old one. `IntegrityService.verify`
+reports altered and removed entries next to changed files.
 Design rules:
 
 - **Local only, no CloudKit.** `PersistenceController` always opens the

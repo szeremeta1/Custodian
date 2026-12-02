@@ -50,8 +50,31 @@ sandbox container, protected by FileVault when FileVault is on. Each
 launch keeps a copy of a non-empty database (the newest seven, in
 `Safety Copies` beside the store); these copies are as sensitive as the
 library. Custodian does not encrypt the live library itself; if that is ever
-required, `PersistenceController` is the seam. Every document and saved
-email is fingerprinted (SHA-256) when it is filed.
+required, `PersistenceController` is the seam.
+
+**Authenticity.** Every document and saved email is fingerprinted
+(SHA-256) when it is filed, and **Verify Integrity** hashes them again
+and reports any that changed or went missing; it never repairs or
+removes anything. Every timeline entry is sealed when it is saved: a
+SHA-256 over the entry's kind, title, detail and dates, its number on
+the request, and the seal of the entry sealed before it (the recipe is
+in `Custodian/Core/Persistence/TimelineSeal.swift` and in each evidence
+package's README). An entry edited outside Custodian fails its seal, a
+removed entry leaves a gap in the numbering, and the request keeps a
+running total and its newest seal, so removing the last entries shows
+too. Entries that existed before sealing are sealed on first launch and
+reported as sealed after the fact. **The seals use no secret key.** They
+detect a change made around the app or damage on disk; they do not stop
+someone with write access to the database who recomputes every seal.
+What does is a copy of the newest seal kept somewhere else: Verify
+Integrity shows it, and every **evidence package** carries it, along
+with the files byte for byte, a manifest of fingerprints and a
+`SHA256SUMS` checkable with `shasum` alone. A package can be encrypted
+with a passphrase, in the same format as an encrypted backup. **Save a
+Copy Without Metadata** writes a PDF or image with document properties,
+EXIF, GPS and device details removed and checks the result before
+handing it over; it does not remove what is visible on the page, and
+hidden content inside a PDF's page streams is beyond it.
 
 **App lock.** Settings → Privacy & Security can require Touch ID or the
 account password (LocalAuthentication, `.deviceOwnerAuthentication`) to
