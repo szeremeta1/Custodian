@@ -17,7 +17,6 @@ struct RequestInspectorView: View {
 
     @Bindable var request: RecordsRequest
 
-    @Query(sort: \Agency.name) private var agencies: [Agency]
     @Query(sort: \Workspace.sortOrder) private var workspaces: [Workspace]
     @State private var newTagName = ""
     @State private var recordSheet: RecordSheet?
@@ -38,15 +37,10 @@ struct RequestInspectorView: View {
             }
 
             Section("Agency & Venue") {
-                Picker("Agency", selection: Binding(
+                AgencyPicker(title: "Agency", selection: Binding(
                     get: { request.agency },
                     set: { environment.workflow.changeAgency(of: request, to: $0, context: modelContext) }
-                )) {
-                    Text("None").tag(Agency?.none)
-                    ForEach(agencies) { agency in
-                        Text(agency.displayName).tag(Agency?.some(agency))
-                    }
-                }
+                ))
                 TextField("Custodian", text: tracked(\.custodianName))
                 TextField("Municipality", text: tracked(\.municipality))
                 TextField("County", text: tracked(\.county))
@@ -170,7 +164,7 @@ struct RequestInspectorView: View {
                         // Changeable while the request is a draft; after
                         // submission the law that computed the deadline is
                         // part of the historical record.
-                        Picker("Statute", selection: Binding(
+                        LawPicker(title: "Statute", selection: Binding(
                             get: { request.lawID },
                             set: { newLawID in
                                 request.lawID = newLawID
@@ -183,11 +177,7 @@ struct RequestInspectorView: View {
                                 request.updatedAt = .now
                                 try? modelContext.saveForUndo()
                             }
-                        )) {
-                            ForEach(environment.lawRegistry.all, id: \.id) { law in
-                                Text(law.displayName).tag(law.id)
-                            }
-                        }
+                        ))
                     } else {
                         LabeledRow(label: "Statute", value: law.displayName)
                     }

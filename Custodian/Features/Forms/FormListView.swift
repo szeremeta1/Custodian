@@ -153,7 +153,6 @@ struct FormListView: View {
 struct FormDetailView: View {
     @Environment(AppEnvironment.self) private var environment
     @Bindable var form: FormTemplate
-    @Query(sort: \Agency.name) private var agencies: [Agency]
 
     @State private var quickLookURL: URL?
 
@@ -171,12 +170,7 @@ struct FormDetailView: View {
                     .lineLimit(2...4)
                 TextField("Municipality", text: $form.municipality)
                 TextField("County", text: $form.county)
-                Picker("Agency", selection: $form.agency) {
-                    Text("None").tag(Agency?.none)
-                    ForEach(agencies) { agency in
-                        Text(agency.displayName).tag(Agency?.some(agency))
-                    }
-                }
+                AgencyPicker(title: "Agency", selection: $form.agency)
             }
 
             Section("File") {

@@ -146,12 +146,7 @@ struct AgencyDetailView: View {
                           prompt: Text("e.g. U.S. Department of Justice"))
                 TextField("Municipality", text: $agency.municipality)
                 TextField("County", text: $agency.county)
-                Picker("Requests governed by", selection: $agency.defaultLawID) {
-                    Text("Workspace Default").tag("")
-                    ForEach(environment.lawRegistry.all, id: \.id) { law in
-                        Text(law.displayName).tag(law.id)
-                    }
-                }
+                LawPicker(title: "Requests governed by", selection: $agency.defaultLawID, inheritTitle: "Workspace Default")
             }
 
             Section("Records Custodian") {

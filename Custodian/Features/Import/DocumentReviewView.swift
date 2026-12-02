@@ -20,7 +20,6 @@ struct DocumentReviewView: View {
         let progress = model.documents
         let plan = progress.plan
         let items = plan?.items ?? []
-        let titles = Dictionary(requests.map { ($0.uid, $0.displayTitle) }) { a, _ in a }
         List {
             Section {
                 DocumentCountsSummary(counts: plan?.counts(decisions: progress.decisions) ?? DocumentImportCounts())
@@ -35,7 +34,6 @@ struct DocumentReviewView: View {
             group("Couldn’t be read", items) { $0.problem != nil }
             group("Skipped", items) { $0.isImportable && placement($0) == .skip }
         }
-        .environment(\.requestTitles, titles)
     }
 
     private func placement(_ item: DocumentImportItem) -> DocumentPlacement {
@@ -52,17 +50,6 @@ struct DocumentReviewView: View {
                 }
             }
         }
-    }
-}
-
-private struct RequestTitlesKey: EnvironmentKey {
-    static let defaultValue: [UUID: String] = [:]
-}
-
-extension EnvironmentValues {
-    var requestTitles: [UUID: String] {
-        get { self[RequestTitlesKey.self] }
-        set { self[RequestTitlesKey.self] = newValue }
     }
 }
 
@@ -113,7 +100,6 @@ private struct DocumentOptionsRow: View {
 }
 
 private struct DocumentReviewRow: View {
-    @Environment(\.requestTitles) private var titles
     let item: DocumentImportItem
     @Bindable var progress: DocumentImportProgress
     let requests: [RecordsRequest]
@@ -150,30 +136,37 @@ private struct DocumentReviewRow: View {
         progress.plan?.placement(of: item, decisions: progress.decisions) ?? .skip
     }
 
-    private var placementTitle: String {
-        switch placement {
-        case .request(let uid): titles[uid] ?? "Request"
-        case .inbox: "Inbox"
-        case .skip: "Don’t Import"
-        }
+    /// Where the document goes: the Inbox, nowhere, or a request found by
+    /// typing. Long titles are cut short rather than pushing past the sheet.
+    private var placementMenu: some View {
+        SearchablePicker(
+            title: "File on",
+            selection: Binding(
+                get: { placement },
+                set: { progress.decisions.placements[item.id] = $0 }
+            ),
+            pinned: [
+                PickerChoice(value: .inbox, title: "Inbox"),
+                PickerChoice(value: .skip, title: "Don’t Import"),
+            ],
+            suggested: ChoiceSuggestions.recentRequests(in: requests).map(choice),
+            // An archived request the plan matched stays listed, so the row
+            // never shows an empty value.
+            choices: requests.filter { !$0.isArchived || placement == .request($0.uid) }.map(choice),
+            prompt: "Title, agency or number",
+            style: .bordered
+        )
+        .labelsHidden()
+        .frame(maxWidth: 220, alignment: .trailing)
     }
 
-    private var placementMenu: some View {
-        Menu {
-            Button("Inbox") { progress.decisions.placements[item.id] = .inbox }
-            Button("Don’t Import") { progress.decisions.placements[item.id] = .skip }
-            Divider()
-            ForEach(requests.filter { !$0.isArchived }) { request in
-                Button(request.displayTitle) { progress.decisions.placements[item.id] = .request(request.uid) }
-            }
-        } label: {
-            // Long titles are cut short rather than pushing past the sheet.
-            Text(placementTitle).lineLimit(1).truncationMode(.tail)
-        }
-        .frame(maxWidth: 220, alignment: .trailing)
-        .help(placementTitle)
-        .accessibilityLabel("File on")
-        .accessibilityValue(placementTitle)
+    private func choice(_ request: RecordsRequest) -> PickerChoice<DocumentPlacement> {
+        PickerChoice(
+            value: .request(request.uid),
+            title: request.displayTitle,
+            subtitle: RequestChoiceText.subtitle(for: request),
+            keywords: [request.confirmationNumber, request.municipality]
+        )
     }
 
     private func accepted(_ suggestion: DocumentSuggestion) -> Binding<Bool> {
