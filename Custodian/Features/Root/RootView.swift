@@ -133,6 +133,8 @@ struct RootView: View {
             environment.workflow.rescheduleNotifications(context: modelContext)
             // Finish any text recognition interrupted by the last quit.
             environment.ocr.resumePendingWork(context: modelContext)
+            // PDFs that arrived before the redaction check existed.
+            environment.redactions.checkLibrary(context: modelContext)
         }
     }
 
