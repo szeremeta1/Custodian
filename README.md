@@ -268,9 +268,8 @@ names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
   and saved mail, each filed on the request it belongs to with the reason
   shown. Importing the same thing twice makes no duplicates, and **File →
   Import History** reverts any import.
-- **Export.** File → Export Requests… (⇧⌘E) writes CSV, Excel-flavored
-  CSV, JSON or Markdown, for everything or one workspace, and reads back
-  in.
+- **Export.** File → Export Requests… (⇧⌘E) writes CSV or JSON, for
+  everything or one workspace, and reads back in.
 
 ### Dashboard, reports and workspaces
 
@@ -336,7 +335,7 @@ request or workspace. See [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md), and
 
 ### Backup and security
 
-- **Backup and restore.** Settings → Storage & Sync → **Back Up Now…**
+- **Backup and restore.** Settings → Backup → **Back Up Now…**
   saves the whole library (database, attachments, settings) as one zip;
   **Restore from Backup…** stages it, applies it on the next launch
   before the library opens, and keeps the replaced data in a

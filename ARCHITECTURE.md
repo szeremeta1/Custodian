@@ -416,20 +416,15 @@ app updates add new built-ins without touching a user's edits. PDF output goes t
 
 ## Intelligence
 
-`Core/Services/AI` has two layers:
-
-- **`RequestIntelligenceProviding`** — the product-facing contract:
-  extract request fields from prose, draft follow-ups, refine letters,
-  suggest import mappings. The shipping implementation is
-  `AppleRequestIntelligence`, built on the FoundationModels framework
-  (macOS 26+): on-device, free, private, with guided generation
-  (`@Generable`) for structured outputs.
-  `RequestIntelligenceFactory.make()` returns nil on Macs without Apple
-  Intelligence, and every ✨ affordance hides itself.
-- **`AIProvider` / `AIServiceRegistry`** — a generic completion transport.
-  Only the on-device model (`AppleFoundationModelProvider`) registers
-  today, so capability checks reflect what the Mac can actually do; no
-  cloud provider is implemented.
+`Core/Services/AI` holds **`RequestIntelligenceProviding`**, the
+product-facing contract: extract request fields from prose, draft
+follow-ups, refine letters, suggest import mappings. The shipping
+implementation is `AppleRequestIntelligence`, built on the
+FoundationModels framework (macOS 26+): on-device, free, private, with
+guided generation (`@Generable`) for structured outputs.
+`RequestIntelligenceFactory.make()` returns nil on Macs without Apple
+Intelligence, and every ✨ affordance hides itself. There is no generic
+provider layer and no cloud provider.
 
 Feature seams that accept a smarter implementation without UI changes:
 `DocumentComposing` (generation), `OCRProviding` (text extraction), and
@@ -439,7 +434,7 @@ Feature seams that accept a smarter implementation without UI changes:
 
 `ExportService` projects requests into a flat, Codable
 `RequestExportRecord` (the stable export/import vocabulary) and encodes
-CSV, Excel-flavored CSV (UTF-8 BOM), JSON, and Markdown.
+CSV (with a UTF-8 byte-order mark, so Excel reads it) and JSON.
 
 Reports live in `Core/Services/Reporting`. `ReportingService` (built in
 `AppEnvironment`) turns each request into a `ReportFact`: a plain,
@@ -564,6 +559,16 @@ The Setup Assistant (`Features/Setup`) is a sheet on the main window. It
 opens by itself when the library is empty and `AppSettings.setupCompleted`
 is false, keeps its step in `AppSettings.setupStep` so a quit resumes it,
 and writes straight to the same settings the Settings window shows.
+
+The Settings window (`Features/Settings`) is a sidebar of panes beside the
+selected pane, like System Settings. `SettingsPane` (`App/SettingsPane.swift`)
+is the list: each case carries its title, symbol, sidebar group and the
+words its search matches, and `AppState.settingsPane` is the pane on
+screen, so any screen can open Settings on a particular pane. Adding a
+pane is one case there and one view file. Preferences live in
+`AppSettings`; each one is either carried in backups by `SettingsSnapshot`
+or named in `SettingsTests.notBackedUp` with the reason, and a test fails
+when a new one is neither.
 
 ## Choosing from long lists
 

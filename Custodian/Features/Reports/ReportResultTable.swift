@@ -8,6 +8,7 @@
 //  so the table, the export and the printout stay in the same order.
 //
 
+import AppKit
 import SwiftUI
 
 /// Sorting by one report column. The engine does the real sorting; this
@@ -86,14 +87,25 @@ struct ReportResultTable: View {
         result.rows.filter { ids.contains($0.id) }
     }
 
-    private static func idealWidth(_ column: ReportResultColumn) -> CGFloat {
-        switch column.kind {
+    /// Wide enough for the column's kind of value and for its whole
+    /// title, so headers like "Median Days to First Response" are not
+    /// cut short until the user narrows them.
+    static func idealWidth(_ column: ReportResultColumn) -> CGFloat {
+        let content: CGFloat = switch column.kind {
         case .text: column.id == "group" || column.id == ReportField.title.rawValue || column.id == "detail" ? 260 : 150
         case .date: 110
         case .money: 100
         case .flag: 60
         default: 90
         }
+        return max(content, headerWidth(column.title))
+    }
+
+    /// A header's title in the table header font, plus its padding and
+    /// the sort arrow.
+    static func headerWidth(_ title: String) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
+        return ((title as NSString).size(withAttributes: [.font: font]).width + 30).rounded(.up)
     }
 }
 
@@ -141,29 +153,53 @@ struct ReportFooterView: View {
         }
     }
 
+    private var totalsRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            if let first = totals.first {
+                // The first total is the row label ("All 12 requests").
+                Text(first.1)
+                    .fontWeight(.semibold)
+                ForEach(Array(totals.dropFirst().enumerated()), id: \.offset) { _, pair in
+                    HStack(spacing: 4) {
+                        Text(pair.0)
+                            .foregroundStyle(.secondary)
+                        Text(pair.1)
+                            .monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            } else {
+                Text("\(result.rows.count) row\(result.rows.count == 1 ? "" : "s")")
+                    .foregroundStyle(.secondary)
+            }
+            if result.unlimitedRowCount > result.rows.count {
+                Text("Showing \(result.rows.count) of \(result.unlimitedRowCount)")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
-                if let first = totals.first {
-                    // The first total is the row label ("All 12 requests").
-                    Text(first.1)
-                        .fontWeight(.semibold)
-                    ForEach(Array(totals.dropFirst().enumerated()), id: \.offset) { _, pair in
-                        HStack(spacing: 4) {
-                            Text(pair.0)
-                                .foregroundStyle(.secondary)
-                            Text(pair.1)
-                                .monospacedDigit()
-                        }
-                        .lineLimit(1)
+            HStack(alignment: .center, spacing: 16) {
+                // Totals keep their full titles. When the window is too
+                // narrow for all of them they scroll sideways and fade
+                // at the edge, so a figure is never cut off mid-number.
+                ViewThatFits(in: .horizontal) {
+                    totalsRow
+                    ScrollView(.horizontal) {
+                        totalsRow
+                            .padding(.trailing, 24)
                     }
-                } else {
-                    Text("\(result.rows.count) row\(result.rows.count == 1 ? "" : "s")")
-                        .foregroundStyle(.secondary)
-                }
-                if result.unlimitedRowCount > result.rows.count {
-                    Text("Showing \(result.rows.count) of \(result.unlimitedRowCount)")
-                        .foregroundStyle(.secondary)
+                    .scrollIndicators(.never)
+                    .mask {
+                        LinearGradient(
+                            stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                            startPoint: .leading, endPoint: .trailing
+                        )
+                    }
                 }
                 Spacer(minLength: 0)
                 if !result.footnotes.isEmpty {
@@ -171,6 +207,7 @@ struct ReportFooterView: View {
                         withAnimation(.snappy) { showsNotes.toggle() }
                     }
                     .buttonStyle(.borderless)
+                    .fixedSize()
                     .help("How these figures are counted")
                 }
             }

@@ -3,9 +3,8 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Structured export of requests: CSV (plain and Excel-flavored), JSON,
-//  and Markdown. New formats implement `RequestExporting` and register in
-//  `ExportFormat.allCases` — nothing else changes.
+//  Structured export of requests: CSV and JSON. The CSV starts with a
+//  UTF-8 byte-order mark, so Excel and Numbers both read it correctly.
 //
 
 import AppKit
@@ -15,34 +14,28 @@ import UniformTypeIdentifiers
 
 nonisolated enum ExportFormat: String, CaseIterable, Identifiable, Sendable {
     case csv
-    case excelCSV = "excel-csv"
     case json
-    case markdown
 
     var id: String { rawValue }
 
     var displayName: String {
         switch self {
         case .csv: "CSV"
-        case .excelCSV: "CSV for Excel"
         case .json: "JSON"
-        case .markdown: "Markdown"
         }
     }
 
     var fileExtension: String {
         switch self {
-        case .csv, .excelCSV: "csv"
+        case .csv: "csv"
         case .json: "json"
-        case .markdown: "md"
         }
     }
 
     var contentType: UTType {
         switch self {
-        case .csv, .excelCSV: .commaSeparatedText
+        case .csv: .commaSeparatedText
         case .json: .json
-        case .markdown: UTType(filenameExtension: "md") ?? .plainText
         }
     }
 }
@@ -134,7 +127,11 @@ enum ExportService {
         "Archived",
     ]
 
-    static func csvData(_ requests: [RecordsRequest], statusCatalog: StatusCatalog, excelFlavored: Bool) -> Data {
+    /// The byte-order mark every CSV export starts with. Excel needs it to
+    /// read accented names as UTF-8; Numbers and ImportService ignore it.
+    nonisolated static let byteOrderMark = "\u{FEFF}"
+
+    static func csvData(_ requests: [RecordsRequest], statusCatalog: StatusCatalog) -> Data {
         var rows: [[String]] = [csvHeaders]
         for request in requests {
             let record = record(from: request, statusCatalog: statusCatalog)
@@ -151,12 +148,7 @@ enum ExportService {
                 record.archivedAt,
             ].map(spreadsheetSafe))
         }
-        var text = CSV.encode(rows)
-        if excelFlavored {
-            // UTF-8 BOM so Excel detects the encoding correctly.
-            text = "\u{FEFF}" + text
-        }
-        return Data(text.utf8)
+        return Data((byteOrderMark + CSV.encode(rows)).utf8)
     }
 
     /// Characters that make Excel and Numbers read a cell as a formula.
@@ -179,58 +171,10 @@ enum ExportService {
         return try encoder.encode(records)
     }
 
-    static func markdownData(_ requests: [RecordsRequest], statusCatalog: StatusCatalog) -> Data {
-        var lines: [String] = ["# Custodian Request Export", ""]
-        lines.append("Exported \(Date.now.formatted(date: .long, time: .shortened)) — \(requests.count) request\(requests.count == 1 ? "" : "s")")
-        lines.append("")
-        for request in requests {
-            let record = record(from: request, statusCatalog: statusCatalog)
-            lines.append("## \(markdownCell(record.title.isEmpty ? "Untitled Request" : record.title))")
-            lines.append("")
-            lines.append("| Field | Value |")
-            lines.append("| --- | --- |")
-            lines.append("| Status | \(markdownCell(record.status)) |")
-            if !record.workspace.isEmpty { lines.append("| Workspace | \(markdownCell(record.workspace)) |") }
-            if !record.agency.isEmpty { lines.append("| Agency | \(markdownCell(record.agency)) |") }
-            if !record.municipality.isEmpty { lines.append("| Municipality | \(markdownCell(record.municipality)) |") }
-            if !record.county.isEmpty { lines.append("| County | \(markdownCell(record.county)) |") }
-            if !record.submittedAt.isEmpty { lines.append("| Submitted | \(markdownCell(record.submittedAt)) |") }
-            if !record.dueAt.isEmpty { lines.append("| Due | \(markdownCell(record.dueAt)) |") }
-            if !record.completedAt.isEmpty { lines.append("| Completed | \(markdownCell(record.completedAt)) |") }
-            if !record.confirmationNumber.isEmpty { lines.append("| Confirmation | \(markdownCell(record.confirmationNumber)) |") }
-            if !record.tags.isEmpty { lines.append("| Tags | \(markdownCell(record.tags)) |") }
-            if record.feesPaid != "0" { lines.append("| Fees Paid | $\(record.feesPaid) |") }
-            if !record.feeCategory.isEmpty { lines.append("| Fee Category | \(markdownCell(record.feeCategory)) |") }
-            if record.expeditedRequested == "Yes" { lines.append("| Expedited | Yes |") }
-            if record.isCommercialUse == "Yes" { lines.append("| Commercial Use | Yes |") }
-            if !record.archivedAt.isEmpty { lines.append("| Archived | \(markdownCell(record.archivedAt)) |") }
-            lines.append("")
-            if !record.requestText.isEmpty {
-                lines.append(record.requestText)
-                lines.append("")
-            }
-        }
-        return Data(lines.joined(separator: "\n").utf8)
-    }
-
-    /// A value made safe for one Markdown table cell (or heading): pipes
-    /// are escaped and line breaks folded into spaces, so a title or
-    /// agency name can never split or end the row it sits in.
-    static func markdownCell(_ value: String) -> String {
-        value
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
-            .replacingOccurrences(of: "|", with: "\\|")
-    }
-
     static func data(for format: ExportFormat, requests: [RecordsRequest], statusCatalog: StatusCatalog) throws -> Data {
         switch format {
-        case .csv: csvData(requests, statusCatalog: statusCatalog, excelFlavored: false)
-        case .excelCSV: csvData(requests, statusCatalog: statusCatalog, excelFlavored: true)
+        case .csv: csvData(requests, statusCatalog: statusCatalog)
         case .json: try jsonData(requests, statusCatalog: statusCatalog)
-        case .markdown: markdownData(requests, statusCatalog: statusCatalog)
         }
     }
 

@@ -6,7 +6,7 @@
 //  The library beyond single requests: agencies, contacts, workspaces,
 //  statuses, letter templates, blank forms, the Documents inbox and
 //  exports. These are what the Agencies, Contacts, Templates, Forms and
-//  Documents sections and the Settings → Statuses pane let a person do.
+//  Documents sections and the status editor in Settings let a person do.
 //  Changes here touch the whole library, so they need access to every
 //  workspace, and each is undoable from the Activity log.
 //
@@ -82,7 +82,7 @@ extension AssistantToolCatalog {
                       description: "Every status a request can have (built in and the user's own), with key, name, whether it counts as open and whether a response deadline runs in it.",
                       kind: .read, properties: [], required: []),
         AssistantTool(name: "create_status", title: "Add a status",
-                      description: "Adds a status of the user's own, as Settings → Statuses → Add does.",
+                      description: "Adds a status of the user's own, as Settings → Requests → Edit Statuses… → Add does.",
                       kind: .write,
                       properties: [("name", string("Its name.")),
                                    ("open", ["type": "boolean", "description": "Whether requests in it count as open (default true)."]),
@@ -157,9 +157,9 @@ extension AssistantToolCatalog {
                       description: "Turns an Acrobat PDF portfolio into a PDF of the documents inside, as Documents → Unpack does. The original portfolio is kept beside it. This rewrites a file, so it can't be undone from the Activity log.",
                       kind: .write, properties: [("attachment", string("The portfolio's id."))], required: ["attachment"]),
         AssistantTool(name: "export_requests", title: "Export requests",
-                      description: "The requests as File → Export Requests… writes them: CSV, Excel CSV, JSON or Markdown text, returned here rather than saved." + untrustedNote,
+                      description: "The requests as File → Export Requests… writes them: CSV or JSON text, returned here rather than saved." + untrustedNote,
                       kind: .read,
-                      properties: [("format", enumeration(ExportFormat.allCases.map(\.rawValue), "csv, excel-csv, json or markdown (default csv).")),
+                      properties: [("format", enumeration(ExportFormat.allCases.map(\.rawValue), "csv or json (default csv).")),
                                    ("workspace", string("Only this workspace (id or name).")),
                                    ("open_only", ["type": "boolean", "description": "Only open requests."]),
                                    ("include_archived", ["type": "boolean", "description": "Include archived requests."])],
@@ -808,8 +808,11 @@ extension CustodianAssistantToolbox {
         if try arguments.bool("open_only") ?? false { requests = requests.filter { statusCatalog.isOpen($0.statusKey) } }
         requests.sort { ($0.submittedAt ?? $0.createdAt) < ($1.submittedAt ?? $1.createdAt) }
         let data = try ExportService.data(for: format, requests: requests, statusCatalog: statusCatalog)
+        // The byte-order mark is for spreadsheet apps opening a file.
+        var content = String(decoding: data, as: UTF8.self)
+        if content.hasPrefix(ExportService.byteOrderMark) { content.removeFirst() }
         return AssistantReadOutcome(
-            result: ["format": .string(format.rawValue), "count": .int(requests.count), "content": untrusted(String(decoding: data, as: UTF8.self))],
+            result: ["format": .string(format.rawValue), "count": .int(requests.count), "content": untrusted(content)],
             summary: "Exported \(requests.count) requests as \(format.displayName)",
             request: nil
         )

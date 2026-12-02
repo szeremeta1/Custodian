@@ -75,7 +75,7 @@ struct SetupAboutYouStep: View {
                 LawPicker(title: "Usual law", selection: $settings.defaultLawID)
             }
             .formStyle(.grouped)
-            SetupSettingsNote(text: "Change these later in Settings → General.")
+            SetupSettingsNote(text: "Change these later in Settings → Requester and Settings → Requests.")
         }
     }
 }
@@ -87,27 +87,22 @@ struct SetupStorageStep: View {
         @Bindable var settings = environment.settings
         VStack(alignment: .leading, spacing: 18) {
             SetupHeading(
-                symbol: "externaldrive.badge.icloud",
-                title: "Storage and Sync",
-                detail: "Decide where documents live before bringing any in."
+                symbol: "externaldrive",
+                title: "Storage",
+                detail: "Where your documents live, and how to keep them safe."
             )
             Form {
                 Section {
-                    Picker("Documents you add", selection: $settings.attachmentStorageMode) {
-                        Text("Copy into Custodian").tag(AttachmentStorageMode.copied)
-                        Text("Link where they are").tag(AttachmentStorageMode.referenced)
-                    }
-                    .pickerStyle(.radioGroup)
-                } footer: {
-                    Text("Copies are safe if the originals move or are deleted. Links save space but break if the files move.")
+                    Label("Documents you add are copied into Custodian, so they stay safe if the originals move or are deleted.",
+                          systemImage: "doc.on.doc")
                 }
                 Section {
-                    Label("Back up from Settings → Storage & Sync → Backup. A backup is one file you can keep anywhere.",
+                    Label("Back up from Settings → Backup. A backup is one file you can keep anywhere.",
                           systemImage: "clock.arrow.circlepath")
                 }
             }
             .formStyle(.grouped)
-            SetupSettingsNote(text: "Change these later in Settings → Storage & Sync.")
+            SetupSettingsNote(text: "See where they’re kept in Settings → Storage.")
         }
     }
 }
@@ -126,7 +121,7 @@ struct SetupDeadlinesStep: View {
             Form {
                 Section {
                     Toggle("Remind me about deadlines", isOn: $settings.notificationsEnabled)
-                    Stepper(value: $settings.dueSoonLeadDays, in: 1...10) {
+                    Stepper(value: $settings.dueSoonLeadDays, in: AppSettings.dueSoonLeadDayRange) {
                         Text("Warn \(settings.dueSoonLeadDays) business \(settings.dueSoonLeadDays == 1 ? "day" : "days") ahead")
                     }
                     .disabled(!settings.notificationsEnabled)
@@ -144,7 +139,7 @@ struct SetupDeadlinesStep: View {
                 }
             }
             .formStyle(.grouped)
-            SetupSettingsNote(text: "Change these later in Settings → Deadlines.")
+            SetupSettingsNote(text: "Change these later in Settings → Notifications.")
         }
         .task { await environment.notifications.refreshAuthorizationStatus() }
     }
@@ -152,7 +147,7 @@ struct SetupDeadlinesStep: View {
 
 /// "Filed today, a response is due Tuesday, March 10: 7 business days,
 /// which is 9 calendar days with the weekend."
-private struct DeadlinePreviewRow: View {
+struct DeadlinePreviewRow: View {
     @Environment(AppEnvironment.self) private var environment
     let lawID: String
 

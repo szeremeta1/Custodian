@@ -18,12 +18,13 @@ struct RequestFilterBar: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppState.self) private var appState
 
-    /// Every request, for the choices worth offering (the laws in use,
-    /// whether anything has an assignee).
+    /// Every request, for the choices worth offering (the laws in use).
     let requests: [RecordsRequest]
 
     @Query(sort: \Agency.name) private var agencies: [Agency]
     @Query(sort: \Tag.name) private var tags: [Tag]
+    /// One request with an assignee, if the library has any.
+    @Query(RecordsRequest.assignedDescriptor) private var assigned: [RecordsRequest]
 
     /// The criterion whose editor is open. It shows as a chip while it is
     /// being edited, even before it has a value.
@@ -134,7 +135,7 @@ struct RequestFilterBar: View {
     /// The criteria the menu can still add. "Assigned To" is offered only
     /// in a library that uses it.
     private var addableCriteria: [RequestFilterCriterion] {
-        let usesAssignee = requests.contains { !$0.assignedTo.isEmpty }
+        let usesAssignee = !assigned.isEmpty
         return RequestFilterCriterion.allCases.filter { criterion in
             if filter.isSet(criterion) { return false }
             if criterion == .assignedTo { return usesAssignee }

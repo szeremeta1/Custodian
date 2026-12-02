@@ -3,8 +3,8 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Export requests to CSV, Excel-friendly CSV, JSON, or Markdown, scoped
-//  to a workspace or the whole library.
+//  Export requests to CSV or JSON, scoped to a workspace or the whole
+//  library.
 //
 
 import SwiftData

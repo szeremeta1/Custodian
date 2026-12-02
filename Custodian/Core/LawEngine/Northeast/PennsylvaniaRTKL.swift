@@ -154,7 +154,7 @@ nonisolated struct PennsylvaniaRTKL: PublicRecordsLaw {
             issues.append(ValidationIssue(
                 severity: .warning,
                 message: "This request would go out without your name and address.",
-                suggestion: "An anonymous request can be fulfilled, but only a written request with the name and address for the response can be appealed (65 P.S. § 67.703). Add your name in Settings → General."
+                suggestion: "An anonymous request can be fulfilled, but only a written request with the name and address for the response can be appealed (65 P.S. § 67.703). Add your name in Settings → Requester."
             ))
         }
         if draft.submissionMethod == .inPerson {

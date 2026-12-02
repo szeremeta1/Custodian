@@ -158,7 +158,7 @@ nonisolated struct MichiganFOIA: PublicRecordsLaw {
             issues.append(ValidationIssue(
                 severity: .error,
                 message: "Michigan FOIA requests must include your name.",
-                suggestion: "MCL 15.233 requires your complete name, address and a phone number or email address. Add your name in Settings → General."
+                suggestion: "MCL 15.233 requires your complete name, address and a phone number or email address. Add your name in Settings → Requester."
             ))
         }
 

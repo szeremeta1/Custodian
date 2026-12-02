@@ -28,7 +28,7 @@ struct RequestColumnsView: View {
                     Text("Columns left on Skip aren’t imported. Only the title is required.")
                 }
                 Section("Columns") {
-                    if environment.intelligence != nil { suggestButton(preview) }
+                    if offersSuggestions(preview) { suggestButton(preview) }
                     ForEach(mappedFieldsFirst(preview), id: \.self) { field in
                         ColumnPicker(field: field, headers: preview.headers, mapping: $model.options.mapping)
                     }
@@ -47,6 +47,14 @@ struct RequestColumnsView: View {
         return mapped + ImportField.allCases.filter { model.options.mapping.columns[$0] == nil }
     }
 
+    /// Suggest Columns is for what the header rules missed: it's offered
+    /// while some named column still has no field (and stays up while a
+    /// suggestion is running).
+    private func offersSuggestions(_ preview: ImportPreview) -> Bool {
+        guard environment.intelligence != nil else { return false }
+        return isSuggesting || !model.options.mapping.unmappedColumns(headers: preview.headers).isEmpty
+    }
+
     private func suggestButton(_ preview: ImportPreview) -> some View {
         HStack {
             Button {
@@ -55,7 +63,7 @@ struct RequestColumnsView: View {
                 Label("Suggest Columns", systemImage: "sparkles")
             }
             .disabled(isSuggesting)
-            .help("Apple Intelligence reads the headers and a few rows on this Mac and proposes columns.")
+            .help("Some columns weren’t recognized. Apple Intelligence reads the headers and a few rows on this Mac and proposes where they go.")
             if isSuggesting { ProgressView().controlSize(.small) }
         }
     }

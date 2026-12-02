@@ -32,7 +32,7 @@ struct RootView: View {
         if let copy = PersistenceController.unopenedCopy {
             lines.append("A copy of the library as it was is kept in “\(copy.lastPathComponent)” beside it.")
         }
-        lines.append("Restore a backup from Settings → Storage & Sync, or quit and install the latest Custodian.")
+        lines.append("Restore a backup from Settings → Backup, or quit and install the latest Custodian.")
         if let failure = PersistenceController.openFailure { lines.append(failure) }
         return lines.joined(separator: "\n\n")
     }
@@ -68,7 +68,10 @@ struct RootView: View {
             SetupAssistantView()
         }
         .alert("Custodian Couldn’t Open Your Library", isPresented: $isShowingOpenFailure) {
-            Button("Restore from Backup…") { openSettings() }
+            Button("Restore from Backup…") {
+                appState.settingsPane = .backup
+                openSettings()
+            }
             Button("Quit Custodian") { NSApplication.shared.terminate(nil) }
             Button("Continue Anyway", role: .cancel) {}
         } message: {

@@ -126,6 +126,11 @@ final class AppSettings {
         store.set(false, forKey: Self.retiredICloudSyncKey)
     }
 
+    /// How far ahead a "due soon" reminder can be set, in business days.
+    /// The one range the Settings window, the Setup Assistant and
+    /// assistants all use.
+    static let dueSoonLeadDayRange = 1...14
+
     /// Pass a scratch `UserDefaults` suite in tests to avoid touching the
     /// user's real preferences.
     init(store: UserDefaults = .standard) {

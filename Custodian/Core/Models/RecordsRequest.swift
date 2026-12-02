@@ -324,6 +324,18 @@ extension RecordsRequest {
     }
 }
 
+// MARK: - Assignee
+
+extension RecordsRequest {
+    /// Finds one request with someone in "Assigned to", if the library has
+    /// any. The field is only offered in a library that uses it.
+    static var assignedDescriptor: FetchDescriptor<RecordsRequest> {
+        var descriptor = FetchDescriptor<RecordsRequest>(predicate: #Predicate { $0.assignedTo != "" })
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
+}
+
 // MARK: - Archive
 
 extension RecordsRequest {

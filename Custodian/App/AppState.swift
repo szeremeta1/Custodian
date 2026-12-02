@@ -84,6 +84,9 @@ final class AppState {
     var workspaceBeingEdited: Workspace?
     var isCreatingWorkspace = false
     var isInspectorPresented = true
+    /// The pane the Settings window shows. Set it before opening Settings
+    /// to land on a particular pane.
+    var settingsPane = SettingsPane.launchDefault
 
     /// The workspace scoping the current request list, if any.
     var selectedWorkspace: Workspace? {
