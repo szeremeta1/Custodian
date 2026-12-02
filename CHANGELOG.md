@@ -16,7 +16,9 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   with the ones your library files under first. This covers the request
   editor and inspector, the Generator, Templates, Contacts, Forms, the
   agency and workspace editors, the Setup Assistant, and the import
-  review (where a document goes, and which agency a spelling means).
+  review (where a document goes, and which agency a spelling means). The
+  report builder's Workspaces, Laws, Agencies, Statuses and Tags filters
+  tick their choices from the same searchable list.
 - **The Generator can write for any request**, not only the 40 most
   recently changed.
 - **Tags:** the inspector lists the tags you already have, searchable, so
