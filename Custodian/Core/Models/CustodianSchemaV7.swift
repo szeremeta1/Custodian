@@ -344,8 +344,6 @@ nonisolated enum CustodianSchemaV7: VersionedSchema {
         var request: RecordsRequest?
         @Relationship(deleteRule: .nullify, inverse: \ExemptionClaim.appeal)
         var exemptions: [ExemptionClaim]?
-        @Relationship(deleteRule: .cascade, inverse: \ClockPause.request)
-        var clockPauses: [ClockPause]?
 
         init() {}
     }
