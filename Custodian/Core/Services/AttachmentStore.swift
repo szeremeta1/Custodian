@@ -22,6 +22,10 @@ nonisolated struct StoredFile: Sendable {
     var byteCount: Int64
     /// Present only for referenced (non-copied) files.
     var bookmarkData: Data?
+    /// SHA-256 of the file's bytes as they arrived, lowercase hex: the
+    /// fingerprint later integrity checks compare against. Empty only
+    /// when the file couldn't be read to hash it.
+    var sha256: String = ""
 }
 
 nonisolated enum AttachmentStoreError: Error, LocalizedError {
@@ -178,6 +182,9 @@ actor AttachmentStore {
         let contentType = values?.contentType?.identifier ?? ""
         let byteCount = Int64(values?.fileSize ?? 0)
         let fileName = sourceURL.lastPathComponent
+        // Fingerprint the file as it arrived, before anything else can
+        // touch it. A folder or unreadable file has none.
+        let sha256 = (try? FileHasher.sha256(ofFileAt: sourceURL)) ?? ""
 
         switch mode {
         case .referenced:
@@ -192,7 +199,8 @@ actor AttachmentStore {
                 relativePath: "",
                 contentTypeIdentifier: contentType,
                 byteCount: byteCount,
-                bookmarkData: bookmark
+                bookmarkData: bookmark,
+                sha256: sha256
             )
 
         case .copied:
@@ -210,7 +218,8 @@ actor AttachmentStore {
                 relativePath: "\(relativeDirectory)/\(fileName)",
                 contentTypeIdentifier: contentType,
                 byteCount: byteCount,
-                bookmarkData: nil
+                bookmarkData: nil,
+                sha256: sha256
             )
         }
     }
@@ -232,7 +241,8 @@ actor AttachmentStore {
             relativePath: "\(relativeDirectory)/\(fileName)",
             contentTypeIdentifier: contentType?.identifier ?? "",
             byteCount: Int64(data.count),
-            bookmarkData: nil
+            bookmarkData: nil,
+            sha256: FileHasher.sha256(of: data)
         )
     }
 
