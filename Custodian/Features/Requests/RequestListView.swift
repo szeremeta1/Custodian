@@ -4,8 +4,8 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  The content-column list of requests, scoped to the selected workspace,
-//  all requests, or the archive, with quick filters, search, multi-select,
-//  and context menus that act on the whole selection.
+//  smart list, all requests, or the archive, with the filter bar, search,
+//  multi-select, and context menus that act on the whole selection.
 //
 
 import SwiftData
@@ -19,44 +19,25 @@ struct RequestListView: View {
     @Query private var allRequests: [RecordsRequest]
     @Query(sort: \Workspace.sortOrder) private var workspaces: [Workspace]
 
-    @State private var searchText = ""
     @State private var requestsPendingDelete: [RecordsRequest] = []
 
     /// Filtered, then sorted by the remembered sort order (default: date
     /// submitted, newest first).
     private var filtered: [RecordsRequest] {
         let catalog = environment.statusCatalog
-        let engine = environment.deadlineEngine
         let statusOrder = Dictionary(
             catalog.definitions.enumerated().map { ($0.element.key, $0.offset) },
             uniquingKeysWith: { first, _ in first }
         )
 
+        // The scope (workspace, archive, …) first, then the filter bar's
+        // criteria, the quick filter and the search field: one rule, in
+        // RequestFilterService.
         let scope = appState.sidebarSelection ?? .allRequests
-        let matches = allRequests.filter { request in
-            guard scope.listIncludes(request) else { return false }
-            switch appState.requestListFilter {
-            case .all:
-                break
-            case .open:
-                guard catalog.isOpen(request.statusKey) else { return false }
-            case .drafts:
-                guard request.statusKey == BuiltInStatus.draft.rawValue
-                    || request.statusKey == BuiltInStatus.readyToSubmit.rawValue else { return false }
-            case .closed:
-                guard !catalog.isOpen(request.statusKey) else { return false }
-            case .dueSoon:
-                guard environment.agenda.isDueThisWeek(request) else { return false }
-            case .overdue:
-                guard environment.agenda.assessment(for: request).isOverdue else { return false }
-            case .followUpDue:
-                guard engine.isFollowUpDue(for: request, statusCatalog: catalog) else { return false }
-            }
-            if !searchText.isEmpty {
-                return request.searchableText.localizedCaseInsensitiveContains(searchText)
-            }
-            return true
-        }
+        let matches = environment.requestFilters.requests(
+            allRequests.filter { scope.listIncludes($0) },
+            matching: appState.requestFilter
+        )
         return environment.settings.requestSorter.sorted(matches) { request in
             let assessment = environment.agenda.assessment(for: request)
             var daysOverdue: Int?
@@ -98,31 +79,15 @@ struct RequestListView: View {
             requestsPendingDelete = ordered(appState.selectedRequests)
         }
         .requestDeleteConfirmation($requestsPendingDelete)
-        .searchable(text: $searchText, placement: .sidebar, prompt: "Filter requests")
+        .searchable(text: $appState.requestFilter.text, placement: .sidebar, prompt: "Search requests")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            RequestFilterBar(requests: allRequests)
+        }
         .navigationTitle(listTitle)
         .navigationSubtitle("\(filtered.count) request\(filtered.count == 1 ? "" : "s")")
         .overlay {
             if filtered.isEmpty {
-                if isShowingArchive, searchText.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Archived Requests", systemImage: "archivebox")
-                    } description: {
-                        Text("Requests you archive appear here. They stay out of the dashboard, reports and reminders until you unarchive them.")
-                    }
-                } else {
-                    ContentUnavailableView {
-                        Label("No Requests", systemImage: "tray")
-                    } description: {
-                        Text(searchText.isEmpty
-                             ? "Press ⌘N to start a new \(lawNoun), or bring in the requests you already track."
-                             : "No requests match “\(searchText)”.")
-                    } actions: {
-                        if searchText.isEmpty, appState.requestListFilter == .all {
-                            Button("Import…") { appState.startImport() }
-                            Button("Setup Assistant…") { appState.isSetupAssistantPresented = true }
-                        }
-                    }
-                }
+                emptyState
             }
         }
         .toolbar {
@@ -140,21 +105,40 @@ struct RequestListView: View {
             ToolbarItem {
                 sortMenu
             }
-            ToolbarItem {
-                Menu {
-                    Picker("Filter", selection: $appState.requestListFilter) {
-                        ForEach(RequestListFilter.allCases) { filter in
-                            Label(filter.displayName, systemImage: filter.systemImage)
-                                .tag(filter)
-                        }
-                    }
-                    .pickerStyle(.inline)
-                } label: {
-                    Label("Filter", systemImage: appState.requestListFilter == .all
-                          ? "line.3.horizontal.decrease.circle"
-                          : "line.3.horizontal.decrease.circle.fill")
+        }
+    }
+
+    /// Why the list is empty, and the way out: nothing matches the
+    /// filters, nothing is archived, or the library is new.
+    @ViewBuilder
+    private var emptyState: some View {
+        let filter = appState.requestFilter
+        if !filter.isEmpty {
+            ContentUnavailableView {
+                Label("No Matching Requests", systemImage: "line.3.horizontal.decrease.circle")
+            } description: {
+                Text(filter.searchText.isEmpty
+                     ? "No requests match these filters."
+                     : "No requests match “\(filter.searchText)” with these filters.")
+            } actions: {
+                if appState.selectedSmartListID == nil {
+                    Button("Clear Filters") { appState.requestFilter = RequestFilter() }
                 }
-                .help("Filter requests")
+            }
+        } else if isShowingArchive {
+            ContentUnavailableView {
+                Label("No Archived Requests", systemImage: "archivebox")
+            } description: {
+                Text("Requests you archive appear here. They stay out of the dashboard, reports and reminders until you unarchive them.")
+            }
+        } else {
+            ContentUnavailableView {
+                Label("No Requests", systemImage: "tray")
+            } description: {
+                Text("Press ⌘N to start a new \(lawNoun), or bring in the requests you already track.")
+            } actions: {
+                Button("Import…") { appState.startImport() }
+                Button("Setup Assistant…") { appState.isSetupAssistantPresented = true }
             }
         }
     }
@@ -163,6 +147,11 @@ struct RequestListView: View {
 
     private var listTitle: String {
         if isShowingArchive { return SidebarItem.archive.title }
+        if let id = appState.selectedSmartListID {
+            // Read so a rename shows here at once.
+            _ = environment.settings.smartListsJSON
+            return environment.requestFilters.smartList(id: id)?.displayName ?? SidebarItem.smartList(id).title
+        }
         return appState.selectedWorkspace?.displayName ?? "All Requests"
     }
 

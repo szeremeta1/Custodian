@@ -232,7 +232,7 @@ struct ArchiveTests {
         let request = workflow.createRequest(title: "Dredging permits", in: nil, agency: nil, context: context)
         workflow.archive([request], context: context)
 
-        let hits = SearchService.search(query: "dredging", kinds: [.request], filters: SearchFilters(), context: context)
+        let hits = SearchService.search(query: "dredging", kinds: [.request], context: context)
 
         #expect(hits.count == 1)
         #expect(hits.first?.subtitle.contains("Archived") == true)

@@ -20,7 +20,6 @@ nonisolated enum SidebarItem: Hashable {
     /// only while something is archived, as Notes does Recently Deleted.
     case archive
     case documents
-    case search
     case reports
     case agencies
     case contacts
@@ -28,43 +27,8 @@ nonisolated enum SidebarItem: Hashable {
     case templates
     case forms
     case workspace(Workspace)
-}
-
-/// Quick filters for request lists.
-nonisolated enum RequestListFilter: String, CaseIterable, Identifiable, Sendable {
-    case all
-    case open
-    case dueSoon = "due-soon"
-    case overdue
-    case followUpDue = "follow-up-due"
-    case drafts
-    case closed
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .all: "All"
-        case .open: "Open"
-        case .dueSoon: "Due This Week"
-        case .overdue: "Overdue"
-        case .followUpDue: "Follow-Up Due"
-        case .drafts: "Drafts"
-        case .closed: "Closed"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .all: "tray.full"
-        case .open: "tray"
-        case .dueSoon: "clock"
-        case .overdue: "exclamationmark.circle"
-        case .followUpDue: "arrowshape.turn.up.right"
-        case .drafts: "pencil"
-        case .closed: "archivebox"
-        }
-    }
+    /// A saved filter over every unarchived request (`SmartList.id`).
+    case smartList(UUID)
 }
 
 @MainActor
@@ -93,10 +57,12 @@ final class AppState {
     var selectedRequestForGeneration: RecordsRequest?
 
     // List state
-    var requestListFilter: RequestListFilter = .all
+    /// What the request list is narrowed to: the filter bar's criteria,
+    /// the quick filter and the search field. A smart list loads its own
+    /// when selected.
+    var requestFilter = RequestFilter()
 
     // Section models
-    let search = SearchModel()
     let documentLibrary = DocumentLibraryModel()
     var selectedReport: ReportSelection? = .statistics
     /// The report builder inspector beside a report.
@@ -130,6 +96,32 @@ final class AppState {
             return workspace
         }
         return nil
+    }
+
+    /// The smart list scoping the current request list, if any.
+    var selectedSmartListID: UUID? {
+        if case .smartList(let id) = sidebarSelection {
+            return id
+        }
+        return nil
+    }
+
+    /// Keeps the list filter in step with the sidebar: a smart list brings
+    /// its saved filter, and leaving one clears it, so All Requests and
+    /// workspaces don't open narrowed to the list just left. Moving among
+    /// All Requests, workspaces and the archive keeps the filter in use.
+    func sidebarSelectionChanged(from old: SidebarItem?, to new: SidebarItem?, smartList: (UUID) -> SmartList?) {
+        if case .smartList(let id) = new {
+            if let list = smartList(id) {
+                requestFilter = list.filter
+            } else {
+                // The list was deleted (or never restored): show everything.
+                requestFilter = RequestFilter()
+                sidebarSelection = .allRequests
+            }
+        } else if case .smartList = old {
+            requestFilter = RequestFilter()
+        }
     }
 
     /// Opens the Import sheet, optionally with files to bring in.

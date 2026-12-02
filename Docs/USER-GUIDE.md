@@ -28,9 +28,9 @@ invented.
 
 Custodian has one main window in three columns, like Mail:
 
-1. **Sidebar.** The library (Dashboard, All Requests, Documents, Search,
-   Reports), your workspaces, the directory (Agencies, Contacts) and
-   authoring tools (Generator, Templates, Forms).
+1. **Sidebar.** The library (Dashboard, All Requests, Documents,
+   Reports), your smart lists and workspaces, the directory (Agencies,
+   Contacts) and authoring tools (Generator, Templates, Forms).
 2. **Content column.** What the sidebar item lists: requests, document
    filters, agencies, templates, report kinds, and so on.
 3. **Detail column.** The selected item. Requests also have an inspector
@@ -114,13 +114,12 @@ and the standard SwiftUI command groups it installs).
 | ⌘1 | Dashboard | Go |
 | ⌘2 | All Requests | Go |
 | ⌘3 | Documents | Go |
-| ⌘4 | Search | Go |
-| ⌘5 | Reports | Go |
-| ⌘6 | Agencies | Go |
-| ⌘7 | Contacts | Go |
-| ⌘8 | Generator | Go |
-| ⌘9 | Templates | Go |
-| — | Forms (no shortcut; only the first nine destinations get one) | Go |
+| ⌘4 | Reports | Go |
+| ⌘5 | Agencies | Go |
+| ⌘6 | Contacts | Go |
+| ⌘7 | Generator | Go |
+| ⌘8 | Templates | Go |
+| ⌘9 | Forms | Go |
 | — | Archive | Go |
 | ⌃⌘A | Archive (or Unarchive) the selected requests | Request |
 | ⌃⌘S | Show/Hide Sidebar | View |
@@ -187,9 +186,33 @@ Toolbar controls on the list:
 - **Workspace** — switch between all requests and one workspace.
 - **Sort** — Date Submitted, Due Date, Days Overdue, Agency, Status,
   Reference No., ascending or descending (remembered).
-- **Filter** — All, Open, Due This Week, Overdue, Follow-Up Due, Drafts,
+- **Search requests** field — matches titles, request text, agencies,
+  reference and confirmation numbers, and tags.
+
+### Filters and smart lists
+
+The filter bar sits above the list. Click **Filter** to:
+
+- **Show** All, Open, Due This Week, Overdue, Follow-Up Due, Drafts or
   Closed.
-- **Filter requests** field — matches titles and agencies.
+- **Add a filter**: Status, Agency, Law, Tag, County, Municipality, Date
+  Filed, Has Fees, or Records Received. (Assigned To is offered when your
+  library uses it.)
+
+Each filter in use is a chip in the bar. Click a chip to change it, or
+its ✕ to remove it. Status, Agency, Law and Tag take any number of
+choices and match any of them; a request must pass every filter that is
+set. Date Filed is a running range (Last 30 Days, This Year, …, which
+moves with today) or two fixed days, both included. County and
+Municipality match part of the name.
+
+**Save** keeps the filters, with whatever is in the search field, as a
+**smart list** in the sidebar. A smart list always shows the unarchived
+requests that match now, across every workspace, with a count. Change
+its filters and click **Save** again to update it (or Filter → Revert to
+Saved). Right-click a smart list to rename or delete it; deleting one
+removes only the saved filter, never a request. Smart lists are kept in
+your settings and are included in backups.
 
 Right-click a request to duplicate it, move it to another workspace (or to
 No Workspace), archive it, or delete it. Deleting also removes its
@@ -209,8 +232,8 @@ Nothing else about it changes; its status, deadlines, files and history
 stay as they were, and its timeline notes when it was archived.
 
 **Archive** appears at the end of the sidebar's first section while
-anything is archived. Search and the command palette still find archived
-requests (marked "Archived"). Open one and click **Unarchive** in the
+anything is archived. The command palette still finds archived requests
+(marked "Archived"), and the filter bar works inside Archive too. Open one and click **Unarchive** in the
 banner, or press ⌃⌘A, to put it back exactly as it was. Exports include
 archived requests unless you turn off **Include archived requests**, with
 the archive date in an Archived column that Import reads back.
@@ -374,12 +397,15 @@ kept the same way.
 
 ## Search and the command palette
 
-⌘K opens the palette from anywhere: type, use ↑/↓, press Return. The
-**Search** section is the full version, covering requests, agencies,
-contacts, attachments (including recognized text), emails, notes and
-templates. Choose which kinds of item to include, then narrow requests by
-status, municipality, county, assignee, tag, a submission date range, "has
-fees" and "records received".
+⌘K opens the palette from anywhere: type, use ↑/↓, press Return. It
+covers requests, agencies, contacts, attachments (including recognized
+text), emails, notes and templates, and lists a few of each kind so
+documents and emails aren't crowded out by requests.
+
+To narrow requests by status, agency, law, tag, place, date filed, fees
+or records received, use the filter bar above the request list (see
+[Filters and smart lists](#filters-and-smart-lists)). There is no longer
+a separate Search section.
 
 ## Reports
 

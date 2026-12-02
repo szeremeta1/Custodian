@@ -3,8 +3,9 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Destinations and workspaces. Workspace rows show a live open-request
-//  count and support rename/archive/delete via context menu. Archived
+//  Destinations, smart lists and workspaces. Workspace rows show a live
+//  open-request count and support rename/archive/delete via context menu.
+//  Smart lists (saved filters) show how many requests match now. Archived
 //  requests get their own row while there are any, like Notes' Recently
 //  Deleted.
 //
@@ -18,9 +19,18 @@ struct SidebarView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Workspace.sortOrder) private var workspaces: [Workspace]
     @Query(filter: #Predicate<RecordsRequest> { $0.archivedAt != nil }) private var archivedRequests: [RecordsRequest]
+    /// What smart lists count over: everything that isn't archived.
+    @Query(filter: #Predicate<RecordsRequest> { $0.archivedAt == nil }) private var unarchivedRequests: [RecordsRequest]
+
+    private var smartLists: [SmartList] {
+        // Read so the sidebar follows saves, renames and deletions.
+        _ = environment.settings.smartListsJSON
+        return environment.requestFilters.smartLists
+    }
 
     var body: some View {
         @Bindable var appState = appState
+        let smartLists = smartLists
 
         List(selection: $appState.sidebarSelection) {
             Section {
@@ -30,6 +40,19 @@ struct SidebarView: View {
                 if !archivedRequests.isEmpty || appState.sidebarSelection == .archive {
                     ArchiveRow(count: archivedRequests.count)
                         .tag(SidebarItem.archive)
+                }
+            }
+
+            // Only once there is one, as Mail shows Smart Mailboxes.
+            if !smartLists.isEmpty {
+                Section("Smart Lists") {
+                    ForEach(smartLists) { list in
+                        SmartListRow(
+                            list: list,
+                            count: environment.requestFilters.requests(unarchivedRequests, matching: list.filter).count
+                        )
+                        .tag(SidebarItem.smartList(list.id))
+                    }
                 }
             }
 
@@ -208,6 +231,54 @@ private struct WorkspaceRow: View {
             environment.workflow.move(request, to: workspace, context: modelContext)
         }
         return true
+    }
+}
+
+/// A smart list: a saved filter, with how many requests match it now.
+/// Renaming and deleting change only the saved filter, never a request.
+private struct SmartListRow: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppState.self) private var appState
+
+    let list: SmartList
+    let count: Int
+
+    @State private var isRenaming = false
+    @State private var newName = ""
+    @State private var isConfirmingDelete = false
+
+    var body: some View {
+        Label(list.displayName, systemImage: SidebarItem.smartListSystemImage)
+            .badge(count)
+            .contextMenu {
+                Button("Rename Smart List…") {
+                    newName = list.displayName
+                    isRenaming = true
+                }
+                Divider()
+                Button("Delete Smart List…", role: .destructive) {
+                    isConfirmingDelete = true
+                }
+            }
+            .alert("Rename Smart List", isPresented: $isRenaming) {
+                TextField("Name", text: $newName)
+                Button("Rename") {
+                    var renamed = list
+                    renamed.name = newName
+                    environment.requestFilters.save(renamed)
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            .confirmationDialog("Delete the smart list “\(list.displayName)”?", isPresented: $isConfirmingDelete) {
+                Button("Delete Smart List", role: .destructive) {
+                    if appState.selectedSmartListID == list.id {
+                        appState.sidebarSelection = .allRequests
+                    }
+                    environment.requestFilters.deleteSmartList(id: list.id)
+                }
+            } message: {
+                Text("Only the saved filter is deleted. Your requests are not changed.")
+            }
     }
 }
 
