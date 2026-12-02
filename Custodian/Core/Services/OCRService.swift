@@ -130,12 +130,19 @@ final class OCRCoordinator {
     /// correspondence tripwire hangs off (wired in `AppEnvironment`).
     var onTextExtracted: ((Attachment) -> Void)?
 
+    /// Invoked for every document handed to `enqueue`, readable or not:
+    /// the one place every new or replaced file passes through, so other
+    /// per-file checks (failed redactions) hang off it too (wired in
+    /// `AppEnvironment`).
+    var onEnqueued: ((Attachment) -> Void)?
+
     init(provider: any OCRProviding, store: AttachmentStore) {
         self.provider = provider
         self.store = store
     }
 
     func enqueue(_ attachment: Attachment) {
+        onEnqueued?(attachment)
         guard attachment.category.supportsTextExtraction else {
             setState(of: attachment) { $0.ocrState = .unsupported }
             return

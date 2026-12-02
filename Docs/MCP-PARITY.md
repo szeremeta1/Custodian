@@ -36,6 +36,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Request detail | Attach files and emails | `attach_file`, `file_correspondence`, `begin_upload`, `upload_chunk`, `finish_upload` |
 | Attachments | Remove an attachment | `remove_attachment` |
 | Attachments | Re-run text recognition | `rerun_text_recognition` |
+| Attachments | Check a PDF's redactions for hidden text | `check_redactions` |
 | Attachments | Open, Quick Look, Show in Finder | Not offered. Shows a file on the user's screen; assistants read documents with get_attachment. |
 | Documents | File, confirm or move to the Inbox | `file_document`, `move_attachment`, `list_documents` |
 | Documents | New request from a document | `create_request`, `file_document` |
@@ -101,6 +102,7 @@ Read tools work in any access mode. Write tools need write access, are logged in
 | `list_documents` | read | List documents to review |
 | `file_document` | write | File a document |
 | `rerun_text_recognition` | write | Re-run text recognition |
+| `check_redactions` | read | Check a PDF's redactions |
 | `unpack_portfolio` | write | Unpack a PDF portfolio |
 | `export_requests` | read | Export requests |
 | `remove_attachment` | write | Remove a document |

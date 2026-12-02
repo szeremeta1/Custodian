@@ -44,12 +44,18 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Added
 
+- **Redactions that didn't redact are flagged.** Every PDF is checked
+  when you attach or import it (and once for the PDFs already in your
+  library) for boxes, white-out, black highlights and unapplied redaction
+  marks that cover text still in the file. A flagged PDF shows **Hidden
+  text** on its row and in Documents, with the pages and the number of
+  covered areas; Documents has a **Hidden Text** filter. Custodian never
+  shows the covered text and never changes the file, and the results are
+  kept outside the library and its backups. Assistants get the same
+  answer from `check_redactions`.
 - **Every file is fingerprinted when it arrives** (SHA-256), documents
   and saved mail alike, so Custodian can later show that a file is the
   one the agency sent. The check itself and its screens come next.
-- **Groundwork for the bad-redaction check**: Custodian can tell when a
-  PDF's black boxes still have the text underneath. Not yet shown in the
-  app.
 
 ### Changed
 
