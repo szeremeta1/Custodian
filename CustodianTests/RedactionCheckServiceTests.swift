@@ -46,7 +46,7 @@ enum TestRedactionPDF {
 }
 
 /// Counts scans, and answers with a canned report.
-private final class ScanCounter: @unchecked Sendable {
+private nonisolated final class ScanCounter: @unchecked Sendable {
     // Guarded by `lock`: the scan runs off the main actor.
     private let lock = NSLock()
     private var urls: [URL] = []
@@ -115,7 +115,7 @@ struct RedactionCheckResultTests {
 @Suite("Redaction check: on intake")
 @MainActor
 struct RedactionCheckServiceTests {
-    private func flaggedReport(_ url: URL) -> RedactionReport? {
+    private nonisolated static func flaggedReport(_ url: URL) -> RedactionReport? {
         RedactionReport(pageCount: 3, findings: [
             RedactionFinding(pageIndex: 1, kind: .coveredText, bounds: .init(x: 0, y: 0, width: 40, height: 10), characterCount: 12),
         ])
@@ -211,7 +211,7 @@ struct RedactionCheckServiceTests {
     @Test("A checked file isn't scanned again, unless asked to")
     func scansOnce() async throws {
         let counter = ScanCounter()
-        let (container, store, service) = library(scan: { [self] in counter.record($0); return flaggedReport($0) })
+        let (container, store, service) = library(scan: { counter.record($0); return Self.flaggedReport($0) })
         let attachment = try await addPDF(TestRedactionPDF.make(), store: store, context: container.mainContext)
         service.check(attachment)
         service.check(attachment)
@@ -230,7 +230,7 @@ struct RedactionCheckServiceTests {
         let folder = try ScratchFolder("Caches")
         let cacheURL = folder.url.appending(path: "Custodian/RedactionChecks.json")
         let counter = ScanCounter()
-        let (container, store, service) = library(cacheURL: cacheURL, scan: { [self] in counter.record($0); return flaggedReport($0) })
+        let (container, store, service) = library(cacheURL: cacheURL, scan: { counter.record($0); return Self.flaggedReport($0) })
         let attachment = try await addPDF(TestRedactionPDF.make(), store: store, context: container.mainContext)
         service.check(attachment)
         await service.waitUntilIdle()
@@ -268,7 +268,7 @@ struct RedactionCheckServiceTests {
     @Test("When the file behind an attachment changes size (a portfolio unpacked in place), the old result no longer applies")
     func changedFileRescans() async throws {
         let counter = ScanCounter()
-        let (container, store, service) = library(scan: { [self] in counter.record($0); return flaggedReport($0) })
+        let (container, store, service) = library(scan: { counter.record($0); return Self.flaggedReport($0) })
         let attachment = try await addPDF(TestRedactionPDF.make(), store: store, context: container.mainContext)
         service.check(attachment)
         await service.waitUntilIdle()
@@ -303,7 +303,7 @@ struct RedactionCheckServiceTests {
     @Test("Checking the library scans every PDF that has no result yet, and only those")
     func checkLibrary() async throws {
         let counter = ScanCounter()
-        let (container, store, service) = library(scan: { [self] in counter.record($0); return flaggedReport($0) })
+        let (container, store, service) = library(scan: { counter.record($0); return Self.flaggedReport($0) })
         let context = container.mainContext
         let first = try await addPDF(TestRedactionPDF.make(pages: 1), named: "A.pdf", store: store, context: context)
         let second = try await addPDF(TestRedactionPDF.make(pages: 2), named: "B.pdf", store: store, context: context)
@@ -367,6 +367,38 @@ struct RedactionCheckIntakeTests {
         await environment.redactions.waitUntilIdle()
         let attachment = try #require(request.attachmentList.first)
         #expect(environment.redactions.result(for: attachment)?.isFlagged == true)
+    }
+
+    @Test("Assistants can ask for the same check: pages and counts, never the covered text")
+    func assistantTool() async throws {
+        let fixture = AssistantFixture()
+        let attach = await fixture.call("attach_file", [
+            "request": .string(fixture.overdue.uid.uuidString),
+            "content_base64": .string(TestRedactionPDF.make(pages: 2, covered: [1]).base64EncodedString()),
+            "file_name": "Released.pdf",
+        ])
+        let id = try #require(attach["attachment_id"]?.stringValue)
+
+        let result = await fixture.call("check_redactions", ["attachment": .string(id)])
+        #expect(result.isError == false)
+        #expect(result["status"]?.stringValue == "hidden-text")
+        #expect(result["pages_with_hidden_text"]?.arrayValue?.count == 1)
+        #expect(result["covered_areas"] == .int(1))
+        #expect(!result.structured.text().contains("Jordan"))
+
+        let again = await fixture.call("check_redactions", ["attachment": .string(id), "again": true])
+        #expect(again["status"]?.stringValue == "hidden-text")
+    }
+
+    @Test("On-demand checking answers for one PDF without waiting for the queue")
+    func checkNow() async throws {
+        let environment = makeImportEnvironment()
+        let context = environment.modelContainer.mainContext
+        let request = environment.workflow.createRequest(title: "Minutes", in: nil, agency: nil, context: context)
+        await environment.workflow.attachData(TestRedactionPDF.make(), fileName: "Minutes.pdf", to: request, context: context)
+        let attachment = try #require(request.attachmentList.first)
+        #expect(await environment.redactions.checkNow(attachment)?.outcome == .clean)
+        #expect(await environment.redactions.checkNow(attachment, again: true)?.outcome == .clean)
     }
 
     @Test("The Documents filter shows only flagged documents")
