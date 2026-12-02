@@ -43,7 +43,7 @@ struct RedactionFlagView: View {
         }
     }
 
-    static let systemImage = "eye.trianglebadge.exclamationmark"
+    nonisolated static let systemImage = "eye.trianglebadge.exclamationmark"
 }
 
 /// What the check found in one PDF, in plain words.
