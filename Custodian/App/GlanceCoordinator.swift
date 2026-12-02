@@ -11,6 +11,7 @@
 //
 
 import AppKit
+import SwiftData
 
 final class GlanceCoordinator {
     private let environment: AppEnvironment

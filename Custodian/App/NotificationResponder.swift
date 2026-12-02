@@ -10,6 +10,7 @@
 //
 
 import AppKit
+import SwiftData
 import UserNotifications
 
 final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate {
