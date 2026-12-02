@@ -85,6 +85,7 @@ nonisolated enum AssistantParity {
         .init("Request detail", "Attach files and emails", tools: ["attach_file", "file_correspondence", "begin_upload", "upload_chunk", "finish_upload"]),
         .init("Attachments", "Remove an attachment", labels: ["Remove Attachment", "Remove Attachment…", "Remove from Custodian", "Remove from Custodian…"], tools: ["remove_attachment"]),
         .init("Attachments", "Re-run text recognition", labels: ["Re-run Text Recognition"], tools: ["rerun_text_recognition"]),
+        .init("Attachments", "Check a PDF's redactions for hidden text", labels: ["Check Redactions Again", "Check Again"], tools: ["check_redactions"]),
         .init("Attachments", "Open, Quick Look, Show in Finder", labels: ["Open", "Quick Look", "Show in Finder", "Show Original Portfolio in Finder", "Show Attachment Library in Finder"],
               userOnly: "Shows a file on the user's screen; assistants read documents with get_attachment."),
         .init("Documents", "File, confirm or move to the Inbox", labels: ["Confirm Request", "File", "Move to Inbox", "Inbox", "Don’t Import"], tools: ["file_document", "move_attachment", "list_documents"]),

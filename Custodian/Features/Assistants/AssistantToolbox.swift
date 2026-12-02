@@ -27,6 +27,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
     let importEngine: ImportEngine
     let generator: RequestGeneratorService
     let reporting: ReportingService
+    let redactions: RedactionCheckService
     /// The moment "now" is; fixed in tests.
     var now: () -> Date = { .now }
 
@@ -48,6 +49,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         importEngine = environment.importEngine
         generator = environment.generator
         reporting = environment.reporting
+        redactions = environment.redactions
         uploads = AssistantUploadStore()
     }
 
@@ -82,6 +84,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "generate_letter": return try generateLetter(arguments, scope)
         case "list_forms": return listForms()
         case "list_documents": return try listDocuments(arguments, scope)
+        case "check_redactions": return try await checkRedactions(arguments, scope)
         case "export_requests": return try exportRequests(arguments, scope)
         case "list_reports": return listReports()
         case "run_report": return try runReport(arguments, scope)

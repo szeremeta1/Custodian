@@ -153,6 +153,12 @@ extension AssistantToolCatalog {
         AssistantTool(name: "rerun_text_recognition", title: "Re-run text recognition",
                       description: "Reads a document's text again (OCR or its text layer), as Re-run Text Recognition does. The text appears in get_attachment when it's done.",
                       kind: .write, properties: [("attachment", string("The document's id."))], required: ["attachment"]),
+        AssistantTool(name: "check_redactions", title: "Check a PDF's redactions",
+                      description: "Whether a PDF's redactions left the text in the file (a box or highlight drawn over words that can still be selected and copied), as the Hidden Text flag in Documents shows. Returns pages and counts, never the covered text, and never changes the file. Text hidden under pasted images or irregular shapes isn't detected, so \"clean\" means nothing was found, not that the PDF is proven safe.",
+                      kind: .read,
+                      properties: [("attachment", string("The PDF's id from list_documents or get_request.")),
+                                   ("again", ["type": "boolean", "description": "true: look again even if it was already checked."])],
+                      required: ["attachment"]),
         AssistantTool(name: "unpack_portfolio", title: "Unpack a PDF portfolio",
                       description: "Turns an Acrobat PDF portfolio into a PDF of the documents inside, as Documents → Unpack does. The original portfolio is kept beside it. This rewrites a file, so it can't be undone from the Activity log.",
                       kind: .write, properties: [("attachment", string("The portfolio's id."))], required: ["attachment"]),
@@ -769,6 +775,36 @@ extension CustodianAssistantToolbox {
         }
         change.recorder = recorder
         return change
+    }
+
+    func checkRedactions(_ arguments: AssistantArguments, _ scope: AssistantScope) async throws -> AssistantReadOutcome {
+        let attachment = try document(try arguments.requiredString("attachment"), scope)
+        guard attachment.category == .pdf else { throw AssistantToolError.invalid("Only a PDF can be checked for redactions.") }
+        let again = try arguments.bool("again") ?? false
+        guard let result = await redactions.checkNow(attachment, again: again) else {
+            throw AssistantToolError.invalid("“\(attachment.fileName)” couldn't be read.")
+        }
+        let status = switch result.outcome {
+        case .clean: "clean"
+        case .flagged: "hidden-text"
+        case .unreadable: "unreadable"
+        }
+        return AssistantReadOutcome(
+            result: [
+                "attachment_id": .string(attachment.assistantID),
+                "status": .string(status),
+                "pages": .int(result.pageCount),
+                "pages_with_hidden_text": .array(result.affectedPages.map { .int($0) }),
+                "covered_areas": .int(result.findingCount),
+                "hidden_characters": .int(result.hiddenCharacterCount),
+                "found": .array(result.kindLines.map { .string($0) }),
+                "note": "Text hidden under pasted images or irregular shapes isn't detected. The file is unchanged.",
+            ],
+            summary: result.isFlagged
+                ? "Checked redactions in “\(attachment.fileName)”: \(result.placeText)"
+                : "Checked redactions in “\(attachment.fileName)”",
+            request: attachment.request
+        )
     }
 
     func prepareRerunTextRecognition(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
