@@ -5,6 +5,18 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ## Unreleased
 
+### Added
+
+- **Redactions that didn't redact are flagged.** Every PDF is checked
+  when you attach or import it (and once for the PDFs already in your
+  library) for boxes, white-out, black highlights and unapplied redaction
+  marks that cover text still in the file. A flagged PDF shows **Hidden
+  text** on its row and in Documents, with the pages and the number of
+  covered areas; Documents has a **Hidden Text** filter. Custodian never
+  shows the covered text and never changes the file, and the results are
+  kept outside the library and its backups. Assistants get the same
+  answer from `check_redactions`.
+
 ### Changed
 
 - **Choosing an agency, a request or a law no longer opens a menu the

@@ -59,8 +59,9 @@ can trail it; [CHANGELOG.md](CHANGELOG.md) marks what isn't released yet.
 - **Getting your history in:** a first-run Setup Assistant, and bulk
   import of spreadsheets, folders, zips and saved mail, with a dry run,
   Import History and Revert.
-- **Documents:** text recognition, a review tray for imported files, and
-  Acrobat PDF portfolios unpacked into ordinary PDFs.
+- **Documents:** text recognition, a review tray for imported files,
+  Acrobat PDF portfolios unpacked into ordinary PDFs, and a flag on PDFs
+  whose redactions left the text in the file.
 - **Your own numbering:** a reference number ("R-042") on every request,
   separate from the agency's confirmation number.
 - **Archive** requests without deleting them.
@@ -254,6 +255,11 @@ names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 - **Acrobat PDF portfolios.** A PDF that only says "open this portfolio in
   Acrobat" is unpacked into one ordinary PDF of the documents inside, with
   a bookmark for each; the original is kept beside it.
+
+- **Failed redactions flagged.** Every PDF is checked as it arrives for
+  boxes, white-out, highlights and unapplied redaction marks that cover
+  text still in the file. Custodian says which pages; it never shows the
+  covered text and never changes the file.
 
 ### Getting started and importing
 
