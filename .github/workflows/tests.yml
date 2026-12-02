@@ -29,14 +29,16 @@ jobs:
           sw_vers
 
       # Ad-hoc signing: no development team, provisioning profile or
-      # iCloud entitlement is needed to build and test.
+      # iCloud entitlement is needed to build and test. The step's own
+      # output keeps compiler errors and warnings (once each), failed
+      # tests and the totals; the whole log is uploaded on failure.
       - name: Build and test
         run: |
           mkdir -p build
           xcodebuild -project Custodian.xcodeproj -scheme Custodian \
             -destination 'platform=macOS' -derivedDataPath build/dd \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= \
-            test 2>&1 | tee build/test.log | grep -E '(✘|: error:|Fatal error|crashed|Restarting after|Test run with|\*\* TEST)' || true
+            test 2>&1 | tee build/test.log | grep -E '(✘|: (error|warning): |Fatal error|crashed|Restarting after|Test run with|\*\* TEST)' || true
           grep -q '\*\* TEST SUCCEEDED \*\*' build/test.log
 
       # The artifact needs a download; the tail is readable in the job log.

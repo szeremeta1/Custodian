@@ -7,8 +7,9 @@
 //  after they fall due (or after a later date the agency itself gave);
 //  enquiries with no statutory clock are chased twenty weekdays after the
 //  last contact. A manual follow-up date always wins, and resolved
-//  requests owe nothing. Pure date arithmetic — the deadline engine wraps
-//  it for models.
+//  requests owe nothing. Snoozing a follow-up sets that manual date a
+//  few days out. Pure date arithmetic — the deadline engine wraps it for
+//  models.
 //
 
 import Foundation
@@ -19,6 +20,34 @@ nonisolated struct WeekendsOnlyHolidayProvider: HolidayProvider {
     var regionName: String { "Weekdays only" }
 
     func holidays(observedIn year: Int, calendar: Calendar) -> [Holiday] { [] }
+}
+
+/// How long to put a follow-up off.
+nonisolated enum FollowUpSnooze: String, CaseIterable, Identifiable, Sendable {
+    case oneDay = "one-day"
+    case threeDays = "three-days"
+    case oneWeek = "one-week"
+    case twoWeeks = "two-weeks"
+
+    var id: String { rawValue }
+
+    var calendarDays: Int {
+        switch self {
+        case .oneDay: 1
+        case .threeDays: 3
+        case .oneWeek: 7
+        case .twoWeeks: 14
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .oneDay: "1 Day"
+        case .threeDays: "3 Days"
+        case .oneWeek: "1 Week"
+        case .twoWeeks: "2 Weeks"
+        }
+    }
 }
 
 nonisolated enum FollowUpPolicy {
@@ -53,6 +82,15 @@ nonisolated enum FollowUpPolicy {
         guard let lastContact = contacts.max() else { return nil }
         return calculator.addingBusinessDays(enquiryWindowBusinessDays, to: lastContact)
     }
+
+    /// The day a snoozed follow-up comes back: that many calendar days
+    /// from today, moved on to the next business day when it would land
+    /// on a weekend or holiday (nobody is there to chase).
+    static func snoozedDate(_ snooze: FollowUpSnooze, from now: Date, calculator: BusinessDayCalculator) -> Date {
+        let today = calculator.calendar.startOfDay(for: now)
+        let target = calculator.calendar.date(byAdding: .day, value: snooze.calendarDays, to: today) ?? today
+        return calculator.nextBusinessDay(onOrAfter: target)
+    }
 }
 
 extension DeadlineEngine {
@@ -72,6 +110,18 @@ extension DeadlineEngine {
     func isFollowUpDue(for request: RecordsRequest, statusCatalog: StatusCatalog, asOf now: Date = .now) -> Bool {
         guard let date = followUpDate(for: request, statusCatalog: statusCatalog) else { return false }
         return calendar.startOfDay(for: date) <= calendar.startOfDay(for: now)
+    }
+
+    /// The day a follow-up snoozed today comes back, on the holiday
+    /// calendar of the request's law.
+    func snoozedFollowUpDate(_ snooze: FollowUpSnooze, lawID: String, asOf now: Date = .now) -> Date {
+        let provider: any HolidayProvider = lawRegistry.law(id: lawID)?.holidayProvider
+            ?? WeekendsOnlyHolidayProvider()
+        return FollowUpPolicy.snoozedDate(
+            snooze,
+            from: now,
+            calculator: BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
+        )
     }
 
     /// The date to follow up on a request, or nil when nothing is owed.

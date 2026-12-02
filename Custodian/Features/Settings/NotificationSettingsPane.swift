@@ -3,8 +3,9 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Settings → Notifications: which deadline reminders macOS delivers, and
-//  whether macOS lets Custodian deliver them at all.
+//  Settings → Notifications: which deadline and follow-up reminders macOS
+//  delivers, whether macOS lets Custodian deliver them at all, and what
+//  the Dock icon's badge counts.
 //
 
 import SwiftData
@@ -31,8 +32,8 @@ struct NotificationSettingsPane: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section("Notify me when a response is…") {
-                Toggle("Due soon", isOn: $settings.notifyDueSoon)
+            Section("Notify me when…") {
+                Toggle("A response is due soon", isOn: $settings.notifyDueSoon)
                 if settings.notifyDueSoon {
                     Stepper(
                         "\(settings.dueSoonLeadDays) business day\(settings.dueSoonLeadDays == 1 ? "" : "s") before",
@@ -41,10 +42,26 @@ struct NotificationSettingsPane: View {
                     )
                     .help("Counted in business days, like the deadline badges. Appeal filing windows count calendar days.")
                 }
-                Toggle("Due today", isOn: $settings.notifyDueToday)
-                Toggle("Overdue", isOn: $settings.notifyOverdue)
+                Toggle("A response is due today", isOn: $settings.notifyDueToday)
+                Toggle("A response is overdue", isOn: $settings.notifyOverdue)
+                Toggle("A follow-up is due", isOn: $settings.notifyFollowUp)
+                    .help("On the morning of a request's follow-up date. Snooze it from the notification to be reminded again later.")
             }
             .disabled(!settings.notificationsEnabled)
+
+            Section {
+                Picker("Badge shows", selection: $settings.dockBadgeMode) {
+                    ForEach(DockBadgeMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                }
+            } header: {
+                Text("Dock Icon")
+            } footer: {
+                Text("The number on Custodian’s Dock icon while it is open. Snoozing a follow-up takes it off the follow-up count until it is due again.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             Section {
                 LabeledContent("Reminders out of date?") {
@@ -78,6 +95,7 @@ struct NotificationSettingsPane: View {
             settings.dueSoonLeadDays,
             settings.notifyDueToday ? 1 : 0,
             settings.notifyOverdue ? 1 : 0,
+            settings.notifyFollowUp ? 1 : 0,
             environment.notifications.isAuthorized ? 1 : 0,
         ]
     }

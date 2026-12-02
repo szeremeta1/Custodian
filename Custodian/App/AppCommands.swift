@@ -95,6 +95,12 @@ struct AppCommands: Commands {
 
             requestButton("Draft Follow-Up…", requestActions?.draftFollowUp)
                 .keyboardShortcut("u", modifiers: [.command, .shift])
+            Menu("Snooze Follow-Up") {
+                ForEach(FollowUpSnooze.allCases) { snooze in
+                    Button(snooze.displayName) { requestActions?.snoozeFollowUp?(snooze) }
+                }
+            }
+            .disabled(requestActions?.snoozeFollowUp == nil)
             requestButton("Email Custodian", requestActions?.emailCustodian)
             requestButton("Generate Letter", requestActions?.generateLetter)
                 .keyboardShortcut("g", modifiers: [.command, .option])

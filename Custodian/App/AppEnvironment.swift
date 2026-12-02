@@ -23,6 +23,9 @@ final class AppEnvironment {
     let statusCatalog: StatusCatalog
     /// Every overdue / due-soon figure in the app comes from here.
     let agenda: DeadlineAgendaService
+    /// What the Dock badge and the menu bar item show: a copy of the
+    /// agenda, refreshed after every change.
+    let glance: DeadlineGlanceService
     /// Filters request lists and keeps the smart lists.
     let requestFilters: RequestFilterService
     let reporting: ReportingService
@@ -80,6 +83,8 @@ final class AppEnvironment {
         self.statusCatalog = statusCatalog
         let agenda = DeadlineAgendaService(deadlineEngine: deadlineEngine, statusCatalog: statusCatalog)
         self.agenda = agenda
+        let glance = DeadlineGlanceService(agenda: agenda)
+        self.glance = glance
         self.requestFilters = RequestFilterService(
             agenda: agenda, deadlineEngine: deadlineEngine, statusCatalog: statusCatalog, settings: settings
         )
@@ -111,7 +116,8 @@ final class AppEnvironment {
             settings: settings,
             attachmentStore: attachmentStore,
             ocr: ocr,
-            portfolios: portfolios
+            portfolios: portfolios,
+            glance: glance
         )
         self.workflow = workflow
         self.importEngine = ImportEngine(
@@ -133,6 +139,7 @@ final class AppEnvironment {
 
         SeedService.seedIfNeeded(context: modelContainer.mainContext, defaults: defaults)
         statusCatalog.load(from: modelContainer.mainContext)
+        glance.refresh(context: modelContainer.mainContext)
 
         let toolbox = CustodianAssistantToolbox(environment: self)
         assistantToolbox = toolbox

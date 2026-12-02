@@ -77,12 +77,13 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     var keywords: [String] {
         switch self {
         case .general:
-            ["appearance", "light", "dark", "theme", "email", "mail", "outlook", "compose",
+            ["appearance", "light", "dark", "theme", "email", "mail", "outlook", "compose", "menu bar",
              "software update", "updates", "version", "check for updates"]
         case .requester:
             ["name", "address", "email", "phone", "identity", "about you", "letters", "fees", "fee limit", "signature", "contact"]
         case .notifications:
-            ["deadlines", "reminders", "alerts", "due soon", "due today", "overdue", "business days", "reschedule"]
+            ["deadlines", "reminders", "alerts", "due soon", "due today", "overdue", "business days", "reschedule",
+             "follow-up", "snooze", "dock", "badge"]
         case .requests:
             ["usual law", "default law", "jurisdiction", "deadline", "statuses", "status", "color", "rename",
              "custom status", "counts as open"]

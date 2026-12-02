@@ -119,6 +119,13 @@ struct AssistantSettingField {
         ),
         flag("notify_due_today", "Remind on the day a response is due.", \.notifyDueToday),
         flag("notify_overdue", "Remind the day after a deadline passes.", \.notifyOverdue),
+        flag("notify_follow_up", "Remind on the day a request's follow-up date arrives.", \.notifyFollowUp),
+        AssistantSettingField(
+            name: "dock_badge", description: "What the number on the Dock icon counts: overdue requests, follow-ups due, or nothing.",
+            kind: .choice(DockBadgeMode.allCases.map(\.rawValue)),
+            read: { $0.dockBadgeModeRaw }, assign: { $0.dockBadgeModeRaw = $1 }
+        ),
+        flag("menu_bar_item", "Whether Custodian shows in the menu bar while it runs.", \.showMenuBarItem),
         AssistantSettingField(
             name: "email_client", description: "The app Custodian opens to write emails.",
             kind: .choice(PreferredEmailClient.allCases.map(\.rawValue)),

@@ -128,6 +128,8 @@ extension RequestWorkflowService {
         request.lastReplyAt = date
         request.updatedAt = .now
         save(context, undoName: "Change Last Reply")
+        // The follow-up date counts from the last reply.
+        rescheduleNotifications(context: context)
     }
 
     // MARK: Reference number

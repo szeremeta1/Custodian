@@ -74,6 +74,14 @@ final class AppSettings {
     var dueSoonLeadDays: Int { didSet { store.set(dueSoonLeadDays, forKey: "dueSoonLeadDays") } }
     var notifyDueToday: Bool { didSet { store.set(notifyDueToday, forKey: "notifyDueToday") } }
     var notifyOverdue: Bool { didSet { store.set(notifyOverdue, forKey: "notifyOverdue") } }
+    /// Remind on the morning a request's follow-up date arrives.
+    var notifyFollowUp: Bool { didSet { store.set(notifyFollowUp, forKey: "notifyFollowUp") } }
+
+    // MARK: Dock and menu bar
+    /// What the Dock icon's badge counts (a `DockBadgeMode`).
+    var dockBadgeModeRaw: String { didSet { store.set(dockBadgeModeRaw, forKey: "dockBadgeMode") } }
+    /// Whether Custodian keeps an item in the menu bar while it runs.
+    var showMenuBarItem: Bool { didSet { store.set(showMenuBarItem, forKey: "showMenuBarItem") } }
 
     // MARK: Security
     var appLockEnabled: Bool { didSet { store.set(appLockEnabled, forKey: "appLockEnabled") } }
@@ -154,6 +162,9 @@ final class AppSettings {
         dueSoonLeadDays = store.object(forKey: "dueSoonLeadDays") as? Int ?? 2
         notifyDueToday = store.object(forKey: "notifyDueToday") as? Bool ?? true
         notifyOverdue = store.object(forKey: "notifyOverdue") as? Bool ?? true
+        notifyFollowUp = store.object(forKey: "notifyFollowUp") as? Bool ?? true
+        dockBadgeModeRaw = store.string(forKey: "dockBadgeMode") ?? DockBadgeMode.overdue.rawValue
+        showMenuBarItem = store.object(forKey: "showMenuBarItem") as? Bool ?? true
         appLockEnabled = store.bool(forKey: "appLockEnabled")
         autoLockOnSleep = store.object(forKey: "autoLockOnSleep") as? Bool ?? true
         autoLockIdleMinutes = store.object(forKey: "autoLockIdleMinutes") as? Int ?? AppLockPolicy.defaultIdleMinutes
@@ -181,6 +192,11 @@ final class AppSettings {
     var appearance: AppearanceOption {
         get { AppearanceOption(rawValue: appearanceRaw) ?? .system }
         set { appearanceRaw = newValue.rawValue }
+    }
+
+    var dockBadgeMode: DockBadgeMode {
+        get { DockBadgeMode(rawValue: dockBadgeModeRaw) ?? .overdue }
+        set { dockBadgeModeRaw = newValue.rawValue }
     }
 
     var attachmentStorageMode: AttachmentStorageMode {

@@ -78,6 +78,7 @@ nonisolated enum AssistantParity {
               tools: ["remove_note", "remove_fee", "remove_email", "remove_exemption", "remove_timeline_event"]),
         .init("Request detail", "Add a note, milestone or exemption", tools: ["add_note", "add_milestone", "add_exemption", "update_exemption"]),
         .init("Request detail", "Follow-up date", labels: ["Set Follow-Up Date…", "Use Computed Date"], tools: ["set_follow_up"]),
+        .init("Request menu, request list, menu bar item", "Snooze a follow-up", labels: ["Snooze Follow-Up"], tools: ["set_follow_up"]),
         .init("Request detail", "Appeals: withdraw, delete, record a decision", labels: ["Withdraw Appeal", "Delete Appeal", "Delete Appeal…"], tools: ["update_appeal", "remove_appeal"]),
         .init("Request detail", "Open an email's original", labels: ["Open Original"], userOnly: "Opens a file in another app on the user's screen; assistants read its text with get_attachment."),
 
@@ -111,6 +112,8 @@ nonisolated enum AssistantParity {
               tools: ["save_report"]),
         .init("Reports", "Delete a saved report", labels: ["Delete Report", "Delete Report…"], tools: ["remove_report"]),
         .init("Dashboard", "Overdue and due requests", labels: ["Show All", "Show All Overdue Requests"], tools: ["get_dashboard", "list_deadlines", "search_requests"]),
+        .init("Menu bar item", "Overdue, due this week and follow-ups due at a glance", labels: ["Open Custodian", "Open Request"],
+              tools: ["get_dashboard", "list_deadlines", "search_requests"]),
         .init("Search", "Search everything", labels: ["Search Everything…"], tools: ["search_requests"]),
         .init("Request list", "Filter by status, agency, law, tag, place, date filed, fees and records received", labels: ["Clear Filters"],
               tools: ["search_requests", "run_report"]),
@@ -130,7 +133,8 @@ nonisolated enum AssistantParity {
 
         // Settings
         .init("Settings → General, Requester, Requests, Notifications, Storage", "Everyday settings",
-              labels: ["Enable deadline notifications", "Due soon", "Due today", "Overdue", "Link to files where they are instead of copying"],
+              labels: ["Enable deadline notifications", "A response is due soon", "A response is due today", "A response is overdue",
+                       "A follow-up is due", "Show Custodian in the menu bar", "Link to files where they are instead of copying"],
               tools: ["get_settings", "update_settings"]),
         .init("Settings → Requests", "Add, edit, delete statuses", labels: ["Edit Statuses…", "Counts as open", "Delete Status"], tools: ["list_statuses", "create_status", "update_status", "remove_status"]),
         .init("Settings → Notifications", "Reschedule notifications", labels: ["Reschedule All Notifications"], tools: ["update_settings"],
@@ -165,7 +169,7 @@ nonisolated enum AssistantParity {
         "overrideDeadline": "update_request", "recordExemption": "add_exemption", "setExemptionOutcome": "update_exemption",
         "removeExemption": "remove_exemption", "recordResponse": "record_response", "removeAttachment": "remove_attachment",
         "removeEmail": "remove_email", "rescheduleNotifications": "(internal: every change reschedules)",
-        "setFollowUpOverride": "set_follow_up", "editDetails": "update_request",
+        "setFollowUpOverride": "set_follow_up", "snoozeFollowUp": "set_follow_up", "editDetails": "update_request",
         "setReferenceNumber": "update_request", "nextReferenceNumber": "create_request", "requestUsing": "(internal: reference numbers are unique)", "setAgencyReceivedDate": "update_request", "correctFiledDate": "update_request",
         "setLastReplyDate": "update_request", "changeAgency": "update_request", "changeLaw": "update_request",
         "recordReply": "record_reply", "recordTolling": "record_tolling", "pauseClock": "pause_clock", "resumeClock": "resume_clock",

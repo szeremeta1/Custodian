@@ -368,3 +368,12 @@ extension RecordsRequest {
         set { importedDueDateSourceRaw = newValue?.rawValue ?? "" }
     }
 }
+
+extension ModelContext {
+    /// The request with this identifier, or nil once it's gone.
+    func request(withUID uid: UUID) -> RecordsRequest? {
+        var descriptor = FetchDescriptor<RecordsRequest>(predicate: #Predicate { $0.uid == uid })
+        descriptor.fetchLimit = 1
+        return try? fetch(descriptor).first
+    }
+}

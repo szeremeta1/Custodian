@@ -126,12 +126,14 @@ struct RequestTrackingSection: View {
                         setFollowUpOverride(nil)
                     }
                 }
+                Divider()
+                SnoozeFollowUpMenu(requests: [request])
             } label: {
                 Image(systemName: "calendar.badge.plus")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("Set or clear a follow-up date by hand")
+            .help("Snooze the follow-up, or set its date by hand")
             .popover(isPresented: $isPickingFollowUp, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 10) {
                     DatePicker("Follow up on", selection: $followUpDraft, displayedComponents: .date)

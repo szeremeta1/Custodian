@@ -385,7 +385,7 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "set_follow_up",
             title: "Set a follow-up date",
-            description: "Sets the day to follow up on a request, or null to go back to Custodian's computed follow-up date.",
+            description: "Sets the day to follow up on a request, or null to go back to Custodian's computed follow-up date. To snooze a follow-up that is due, set a later day: the request leaves the follow-ups due until then.",
             kind: .write,
             properties: [
                 requestArgument,

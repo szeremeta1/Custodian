@@ -41,6 +41,16 @@ struct GeneralSettingsPane: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section {
+                Toggle("Show Custodian in the menu bar", isOn: $settings.showMenuBarItem)
+            } header: {
+                Text("Menu Bar")
+            } footer: {
+                Text("What is overdue, due this week and ready for a follow-up, from the menu bar while Custodian is open.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             SoftwareUpdateSection()
         }
         .formStyle(.grouped)
