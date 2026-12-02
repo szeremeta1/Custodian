@@ -28,10 +28,14 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 - **Settings is reorganized** like System Settings: a sidebar of panes
   with a search field, in place of a row of tabs that had run out of
   room. Requester details have their own pane, Backup has its own pane
-  (out of "Storage & Sync", which no longer syncs anything), the mail app
-  choice moved into General, and the law new requests usually use can be
-  changed in General, with a worked example of its deadline. Before, it
-  could only be set in the Setup Assistant.
+  (out of "Storage & Sync", which no longer syncs anything), and the mail
+  app choice moved into General. A new Requests pane holds the law new
+  requests usually use, with a worked example of its deadline (before, it
+  could only be set in the Setup Assistant), and the status editor, which
+  is no longer a pane of its own.
+- **Documents you add are copied into Custodian**, and linking to files
+  where they are is under Advanced in Settings → Storage, with what can
+  go wrong spelled out. The Setup Assistant no longer asks.
 - The Backup pane says when you've never backed up, or the last backup is
   a month old.
 

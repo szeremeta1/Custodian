@@ -53,10 +53,9 @@ empty request list.
    requests instead (see below).
 2. **About You.** Your name and email for the letters Custodian drafts,
    and the law you usually file under. (Settings → Requester and
-   Settings → General.)
-3. **Storage.** Whether documents you add are copied into
-   Custodian or linked where they are. Decide this before
-   bringing anything in. (Settings → Storage.)
+   Settings → Requests.)
+3. **Storage.** Documents you add are copied into Custodian, and a
+   backup is one file. (Settings → Storage and Settings → Backup.)
 4. **Workspaces.** Rename the ones you have, or tick Personal, Work or
    Research to add them.
 5. **Bring In What You Have.** The same choices as File → Import… (see
@@ -584,12 +583,12 @@ have it.
 
 | Pane | What it holds |
 | --- | --- |
-| General | Appearance, the law new requests usually use (with a worked example of its deadline), which mail app composes messages, Software Update (check automatically or only when you choose Custodian → Check for Updates…, install automatically, Check Now) |
+| General | Appearance, which mail app composes messages, Software Update (check automatically or only when you choose Custodian → Check for Updates…, install automatically, Check Now) |
 | Requester | Your name, address, email and phone for letters and forms, and the fee threshold letters quote ("contact me if fees exceed") |
+| Requests | The law new requests usually use, with a worked example of its deadline, and **Edit Statuses…**: rename and recolor statuses, add your own, mark which count as open |
 | Notifications | Deadline notifications (due soon, due today, overdue), a warning with a button when macOS isn't letting Custodian show them, and Reschedule All Notifications |
-| Statuses | Rename and recolor statuses, add your own, mark which count as open |
 | Agencies | Refresh the federal directory from FOIA.gov, go back to the bundled one, and an optional api.data.gov key |
-| Storage | Whether added files are copied in or linked in place, and the size and location of the attachment library and the database |
+| Storage | How added files are kept: copied into Custodian, or (under Advanced) linked where they are; and the size and location of the attachment library and the database |
 | Backup | When you last backed up, Back Up Now…, Restore from Backup… |
 | Assistants | Let AI assistants such as Claude read Custodian, and optionally record changes; which workspaces they see; setup for each assistant (see [ASSISTANTS.md](ASSISTANTS.md)) |
 | Privacy & Security | Require Touch ID or your password to open Custodian; Lock Now |

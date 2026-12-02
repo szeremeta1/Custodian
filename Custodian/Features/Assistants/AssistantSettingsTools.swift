@@ -144,7 +144,7 @@ extension AssistantToolCatalog {
         AssistantTool(
             name: "get_settings",
             title: "Get settings",
-            description: "Custodian's settings an assistant may read and change (the Settings window's General, Requester, Notifications and Storage choices), with what each means. Assistant access, the app lock and updates are the user's alone.",
+            description: "Custodian's settings an assistant may read and change (the Settings window's General, Requester, Requests, Notifications and Storage choices), with what each means. Assistant access, the app lock and updates are the user's alone.",
             kind: .read, properties: [], required: []
         ),
         AssistantTool(

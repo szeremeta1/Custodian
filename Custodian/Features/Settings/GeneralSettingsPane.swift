@@ -3,8 +3,8 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Settings → General: appearance, the usual law, the mail app drafts
-//  open in, and software update.
+//  Settings → General: appearance, the mail app drafts open in, and
+//  software update.
 //
 
 import SwiftUI
@@ -25,17 +25,6 @@ struct GeneralSettingsPane: View {
                     }
                 }
                 .pickerStyle(.segmented)
-            }
-
-            Section {
-                LawPicker(title: "Usual law", selection: $settings.defaultLawID)
-                DeadlinePreviewRow(lawID: settings.defaultLawID)
-            } header: {
-                Text("New Requests")
-            } footer: {
-                Text("Used when neither the request’s agency nor its workspace names a law.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             Section {

@@ -75,7 +75,7 @@ struct SetupAboutYouStep: View {
                 LawPicker(title: "Usual law", selection: $settings.defaultLawID)
             }
             .formStyle(.grouped)
-            SetupSettingsNote(text: "Change these later in Settings → Requester and Settings → General.")
+            SetupSettingsNote(text: "Change these later in Settings → Requester and Settings → Requests.")
         }
     }
 }
@@ -89,17 +89,12 @@ struct SetupStorageStep: View {
             SetupHeading(
                 symbol: "externaldrive",
                 title: "Storage",
-                detail: "Decide where documents live before bringing any in."
+                detail: "Where your documents live, and how to keep them safe."
             )
             Form {
                 Section {
-                    Picker("Documents you add", selection: $settings.attachmentStorageMode) {
-                        Text("Copy into Custodian").tag(AttachmentStorageMode.copied)
-                        Text("Link where they are").tag(AttachmentStorageMode.referenced)
-                    }
-                    .pickerStyle(.radioGroup)
-                } footer: {
-                    Text("Copies are safe if the originals move or are deleted. Links save space but break if the files move.")
+                    Label("Documents you add are copied into Custodian, so they stay safe if the originals move or are deleted.",
+                          systemImage: "doc.on.doc")
                 }
                 Section {
                     Label("Back up from Settings → Backup. A backup is one file you can keep anywhere.",
@@ -107,7 +102,7 @@ struct SetupStorageStep: View {
                 }
             }
             .formStyle(.grouped)
-            SetupSettingsNote(text: "Change these later in Settings → Storage.")
+            SetupSettingsNote(text: "See where they’re kept in Settings → Storage.")
         }
     }
 }

@@ -92,8 +92,8 @@ private struct SettingsPaneContent: View {
         switch pane {
         case .general: GeneralSettingsPane()
         case .requester: RequesterSettingsPane()
+        case .requests: RequestsSettingsPane()
         case .notifications: NotificationSettingsPane()
-        case .statuses: StatusSettingsPane()
         case .agencies: AgencyDirectorySettingsPane()
         case .storage: StorageSettingsPane()
         case .backup: BackupSettingsPane()

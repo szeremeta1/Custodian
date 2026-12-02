@@ -33,6 +33,7 @@ struct SettingsTests {
     func olderIdentifiers() {
         #expect(SettingsPane(identifier: "deadlines") == .notifications)
         #expect(SettingsPane(identifier: "email") == .general)
+        #expect(SettingsPane(identifier: "statuses") == .requests)
         #expect(SettingsPane(identifier: "storage") == .storage)
         #expect(SettingsPane(identifier: "assistants") == .assistants)
         #expect(SettingsPane(identifier: "security") == .security)
@@ -45,11 +46,12 @@ struct SettingsTests {
         ("Back Up", .backup),
         ("dark", .general),
         ("updates", .general),
-        ("usual law", .general),
+        ("usual law", .requests),
+        ("status", .requests),
         ("phone", .requester),
         ("fees", .requester),
         ("overdue", .notifications),
-        ("color", .statuses),
+        ("color", .requests),
         ("foia.gov", .agencies),
         ("attachments", .storage),
         ("claude", .assistants),
@@ -65,7 +67,7 @@ struct SettingsTests {
         #expect(SettingsPane.groups(matching: "   ") == SettingsPane.groups)
         #expect(SettingsPane.groups(matching: "zzzz").isEmpty)
         // Every word has to match, in any order.
-        #expect(SettingsPane.groups(matching: "law usual").flatMap { $0 } == [.general])
+        #expect(SettingsPane.groups(matching: "law usual").flatMap { $0 } == [.requests])
         #expect(SettingsPane.groups(matching: "usual zzzz").isEmpty)
     }
 

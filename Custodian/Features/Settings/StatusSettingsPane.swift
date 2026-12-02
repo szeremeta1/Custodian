@@ -3,7 +3,8 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Settings → Statuses: rename, recolor, add and delete request statuses.
+//  The status editor (Settings → Requests → Edit Statuses…): rename,
+//  recolor, add and delete request statuses.
 //
 
 import SwiftData

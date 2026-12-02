@@ -13,8 +13,8 @@ import SwiftUI
 nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case general
     case requester
+    case requests
     case notifications
-    case statuses
     case agencies
     case storage
     case backup
@@ -27,7 +27,7 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     /// where the library lives, and who else may get in.
     static let groups: [[SettingsPane]] = [
         [.general, .requester],
-        [.notifications, .statuses, .agencies],
+        [.requests, .notifications, .agencies],
         [.storage, .backup],
         [.assistants, .security],
     ]
@@ -37,7 +37,7 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .general: "General"
         case .requester: "Requester"
         case .notifications: "Notifications"
-        case .statuses: "Statuses"
+        case .requests: "Requests"
         case .agencies: "Agencies"
         case .storage: "Storage"
         case .backup: "Backup"
@@ -51,7 +51,7 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .general: "gearshape"
         case .requester: "person.crop.circle"
         case .notifications: "bell.badge"
-        case .statuses: "flag.2.crossed"
+        case .requests: "tray.full"
         case .agencies: "building.columns"
         case .storage: "externaldrive"
         case .backup: "clock.arrow.circlepath"
@@ -66,7 +66,7 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .general, .storage: .gray
         case .requester, .security: .blue
         case .notifications: .red
-        case .statuses: .orange
+        case .requests: .orange
         case .agencies: .indigo
         case .backup: .green
         case .assistants: .purple
@@ -77,14 +77,15 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     var keywords: [String] {
         switch self {
         case .general:
-            ["appearance", "light", "dark", "theme", "usual law", "default law", "jurisdiction", "email", "mail", "outlook",
-             "compose", "software update", "updates", "version", "check for updates"]
+            ["appearance", "light", "dark", "theme", "email", "mail", "outlook", "compose",
+             "software update", "updates", "version", "check for updates"]
         case .requester:
             ["name", "address", "email", "phone", "identity", "about you", "letters", "fees", "fee limit", "signature", "contact"]
         case .notifications:
             ["deadlines", "reminders", "alerts", "due soon", "due today", "overdue", "business days", "reschedule"]
-        case .statuses:
-            ["status", "color", "rename", "custom status", "counts as open", "flags"]
+        case .requests:
+            ["usual law", "default law", "jurisdiction", "deadline", "statuses", "status", "color", "rename",
+             "custom status", "counts as open"]
         case .agencies:
             ["federal", "FOIA.gov", "directory", "refresh", "api key", "api.data.gov", "components"]
         case .storage:
@@ -99,10 +100,12 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// The pane for an identifier, including the ones the tabbed window
-    /// used ("deadlines", "email") before the panes were regrouped.
+    /// used ("deadlines", "statuses", "email") before the panes were
+    /// regrouped.
     init?(identifier: String) {
         switch identifier {
         case "deadlines": self = .notifications
+        case "statuses": self = .requests
         case "email": self = .general
         default: self.init(rawValue: identifier)
         }

@@ -3,8 +3,9 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Settings → Storage: how added files are kept, and where the attachment
-//  library and the database live on this Mac.
+//  Settings → Storage: how added files are kept (copied, with linking
+//  under Advanced), and where the attachment library and the database
+//  live on this Mac.
 //
 
 import SwiftUI
@@ -14,21 +15,36 @@ import SwiftUI
 struct StorageSettingsPane: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var storeBytes: Int64?
+    @State private var showsAdvanced = false
+
+    private var isLinking: Bool {
+        environment.settings.attachmentStorageMode == .referenced
+    }
+
+    private var linking: Binding<Bool> {
+        Binding(
+            get: { isLinking },
+            set: { environment.settings.attachmentStorageMode = $0 ? .referenced : .copied }
+        )
+    }
 
     var body: some View {
-        @Bindable var settings = environment.settings
-
         Form {
             Section {
-                Picker("When adding files", selection: $settings.attachmentStorageMode) {
-                    ForEach(AttachmentStorageMode.allCases) { mode in
-                        Text(mode.displayName).tag(mode)
-                    }
+                LabeledContent("Files you add") {
+                    Text(isLinking ? "Linked where they are" : "Copied into Custodian")
+                }
+                DisclosureGroup("Advanced", isExpanded: $showsAdvanced) {
+                    Toggle("Link to files where they are instead of copying", isOn: linking)
+                    Text("Links save space, but a linked document is lost to Custodian if its file is moved, renamed or deleted, and a backup can only include it while the file is still there. This applies to files you add from now on.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } header: {
                 Text("Documents")
             } footer: {
-                Text("Copies stay safe if the originals move or are deleted. Links save space but break if the files move. This applies to files you add from now on.")
+                Text("A copy stays safe in Custodian whatever happens to the original.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -53,6 +69,8 @@ struct StorageSettingsPane: View {
             }
         }
         .formStyle(.grouped)
+        // Someone already linking sees the switch that says so.
+        .onAppear { showsAdvanced = isLinking }
         .task {
             storeBytes = await environment.attachmentStore.totalBytesUsed()
         }

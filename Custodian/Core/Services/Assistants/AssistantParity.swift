@@ -124,9 +124,10 @@ nonisolated enum AssistantParity {
         .init("Forms", "Blank forms: add, delete", labels: ["Delete Form", "Delete Form…"], tools: ["add_form", "remove_form", "list_forms"]),
 
         // Settings
-        .init("Settings → General, Requester, Notifications, Storage", "Everyday settings",
-              labels: ["Enable deadline notifications", "Due soon", "Due today", "Overdue"], tools: ["get_settings", "update_settings"]),
-        .init("Settings → Statuses", "Add, edit, delete statuses", labels: ["Counts as open", "Delete Status"], tools: ["list_statuses", "create_status", "update_status", "remove_status"]),
+        .init("Settings → General, Requester, Requests, Notifications, Storage", "Everyday settings",
+              labels: ["Enable deadline notifications", "Due soon", "Due today", "Overdue", "Link to files where they are instead of copying"],
+              tools: ["get_settings", "update_settings"]),
+        .init("Settings → Requests", "Add, edit, delete statuses", labels: ["Edit Statuses…", "Counts as open", "Delete Status"], tools: ["list_statuses", "create_status", "update_status", "remove_status"]),
         .init("Settings → Notifications", "Reschedule notifications", labels: ["Reschedule All Notifications"], tools: ["update_settings"],
               userOnly: "Maintenance with no data in it; every assistant change already reschedules reminders."),
         .init("Settings → Notifications", "Let macOS show notifications", labels: ["Allow Notifications…", "Open Notification Settings…"],
