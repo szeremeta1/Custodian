@@ -394,6 +394,7 @@ struct SearchablePickerList<Value: Hashable>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .id(row.id)
         .onHover { isInside in
             if isInside { highlightedID = row.id }
         }
