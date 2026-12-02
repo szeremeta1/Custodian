@@ -157,17 +157,7 @@ struct StatisticsView: View {
 
         if !stats.complianceByLaw.isEmpty {
             StatisticsCard(title: "Deadlines by Law", subtitle: "Share answered on time", reportID: "compliance-by-law", open: open) {
-                Chart {
-                    ForEach(stats.complianceByLaw) { row in
-                        BarMark(x: .value("Requests", row.onTime), y: .value("Law", row.label))
-                            .foregroundStyle(by: .value("Deadline", "On Time"))
-                        BarMark(x: .value("Requests", row.late), y: .value("Law", row.label))
-                            .foregroundStyle(by: .value("Deadline", "Late"))
-                        BarMark(x: .value("Requests", row.overdue), y: .value("Law", row.label))
-                            .foregroundStyle(by: .value("Deadline", "Overdue"))
-                    }
-                }
-                .chartForegroundStyleScale(["On Time": Color.green, "Late": Color.orange, "Overdue": Color.red])
+                ComplianceBars(rows: Array(stats.complianceByLaw.prefix(StatisticsCardLayout.maximumBarRows)))
             }
         }
 
@@ -200,7 +190,7 @@ struct StatisticsView: View {
                 .chartYAxis {
                     AxisMarks { value in
                         AxisGridLine()
-                        AxisValueLabel { if let amount = value.as(Double.self) { Text(ReportChartView.label(amount, kind: .money)) } }
+                        AxisValueLabel { if let amount = value.as(Double.self) { Text(ReportChartView.axisLabel(amount, kind: .money)) } }
                     }
                 }
             }
@@ -208,17 +198,17 @@ struct StatisticsView: View {
 
         if !stats.exemptions.isEmpty {
             StatisticsCard(title: "Exemptions Claimed", subtitle: "Most cited, and how challenges went", reportID: "exemption-frequency", open: open) {
-                Chart {
-                    ForEach(stats.exemptions.prefix(8)) { row in
-                        BarMark(x: .value("Claims", row.claims), y: .value("Exemption", row.id))
-                            .foregroundStyle(.purple.opacity(0.75))
-                            .annotation(position: .trailing) {
-                                Text(row.challenged > 0 ? "\(row.claims) · won \(row.wins) of \(row.challenged)" : "\(row.claims)")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                    }
-                }
+                let rows = Array(stats.exemptions.prefix(StatisticsCardLayout.maximumBarRows))
+                ReportBarChart(
+                    rows: rows.map { row in
+                        ReportBarRow(
+                            id: row.id, label: row.id, value: Double(row.claims), color: .purple,
+                            valueText: row.challenged > 0 ? "\(row.claims) · won \(row.wins) of \(row.challenged)" : "\(row.claims)"
+                        )
+                    },
+                    rowHeight: StatisticsCardLayout.barRowHeight(rows: rows.count)
+                )
+                .frame(maxHeight: .infinity, alignment: .top)
             }
         }
 
@@ -292,6 +282,20 @@ private struct StatisticsTile: View {
     }
 }
 
+/// The sizes every Statistics card shares.
+private enum StatisticsCardLayout {
+    static let contentHeight: CGFloat = 200
+    /// Bars a card can list with a readable line each.
+    static let maximumBarRows = 8
+
+    /// The line height that fits `rows` bars, their value axis and
+    /// anything else of `reserved` height in a card.
+    static func barRowHeight(rows: Int, reserved: CGFloat = 0) -> CGFloat {
+        let available = contentHeight - ReportChartLayout.valueAxisHeight - reserved
+        return min(28, (available / CGFloat(max(rows, 1))).rounded(.down))
+    }
+}
+
 private struct StatisticsCard<Content: View>: View {
     let title: String
     let subtitle: String
@@ -316,7 +320,7 @@ private struct StatisticsCard<Content: View>: View {
                     .help("Open the full report")
             }
             content
-                .frame(height: 200)
+                .frame(height: StatisticsCardLayout.contentHeight)
         }
         .padding(14)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -326,11 +330,18 @@ private struct StatisticsCard<Content: View>: View {
 private struct SliceDonut: View {
     let slices: [ReportStatistics.Slice]
 
+    private var colors: [Color] {
+        slices.enumerated().map { index, slice in
+            slice.colorHex.map { Color(hex: $0) } ?? ReportChartView.palette[index % ReportChartView.palette.count]
+        }
+    }
+
     var body: some View {
+        let colors = colors
         HStack(spacing: 20) {
-            Chart(slices) { slice in
+            Chart(Array(slices.enumerated()), id: \.element.id) { index, slice in
                 SectorMark(angle: .value("Requests", slice.count), innerRadius: .ratio(0.6), angularInset: 1)
-                    .foregroundStyle(Color(hex: slice.colorHex))
+                    .foregroundStyle(colors[index])
                     .accessibilityLabel(slice.label)
                     .accessibilityValue("\(slice.count)")
             }
@@ -338,7 +349,7 @@ private struct SliceDonut: View {
             ReportChartLegend(
                 points: slices.map { ReportChartPoint(id: $0.id, label: $0.label, value: Double($0.count), colorHex: $0.colorHex) },
                 kind: .count,
-                colors: slices.map { Color(hex: $0.colorHex) }
+                colors: colors
             )
         }
     }
@@ -348,15 +359,59 @@ private struct SliceBars: View {
     let slices: [ReportStatistics.Slice]
 
     var body: some View {
-        Chart(slices) { slice in
-            BarMark(x: .value("Requests", slice.count), y: .value("Deadline", slice.label))
-                .foregroundStyle(Color(hex: slice.colorHex))
-                .annotation(position: .trailing) {
-                    Text("\(slice.count)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+        ReportBarChart(
+            rows: slices.map { slice in
+                ReportBarRow(
+                    id: slice.id, label: slice.label, value: Double(slice.count),
+                    color: slice.colorHex.map { Color(hex: $0) } ?? .accentColor, valueText: "\(slice.count)"
+                )
+            },
+            rowHeight: StatisticsCardLayout.barRowHeight(rows: slices.count)
+        )
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// Deadlines kept, answered late and overdue per law, stacked, with the
+/// share answered on time written after each bar.
+private struct ComplianceBars: View {
+    let rows: [ReportStatistics.ComplianceRow]
+
+    private static let series: [(name: String, color: Color)] = [("On Time", .green), ("Late", .orange), ("Overdue", .red)]
+    private static let legendHeight: CGFloat = 22
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 14) {
+                ForEach(Self.series, id: \.name) { series in
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(series.color)
+                            .frame(width: 8, height: 8)
+                            .accessibilityHidden(true)
+                        Text(series.name)
+                    }
                 }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(height: Self.legendHeight, alignment: .top)
+            ReportBarChart(
+                rows: rows.map { row in
+                    ReportBarRow(
+                        id: row.id, label: row.label,
+                        segments: [
+                            .init(value: Double(row.onTime), color: Self.series[0].color),
+                            .init(value: Double(row.late), color: Self.series[1].color),
+                            .init(value: Double(row.overdue), color: Self.series[2].color),
+                        ],
+                        valueText: "\(StatisticsView.percent(row.onTimeRate)) on time"
+                    )
+                },
+                rowHeight: StatisticsCardLayout.barRowHeight(rows: rows.count, reserved: Self.legendHeight)
+            )
         }
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -365,17 +420,12 @@ private struct BucketColumns: View {
     let color: Color
 
     var body: some View {
-        Chart(buckets) { bucket in
-            BarMark(x: .value("Range", bucket.label), y: .value("Requests", bucket.count))
-                .foregroundStyle(color.gradient)
-                .annotation(position: .top) {
-                    if bucket.count > 0 {
-                        Text("\(bucket.count)")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-        }
+        ReportCategoryChart(
+            points: buckets.map { ReportChartPoint(id: $0.id, label: $0.label, value: Double($0.count), colorHex: nil) },
+            kind: .count,
+            title: "Requests",
+            colors: buckets.map { _ in color }
+        )
     }
 }
 
