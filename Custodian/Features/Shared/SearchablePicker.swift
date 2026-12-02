@@ -229,9 +229,9 @@ private struct SearchablePickerButton<Content: View>: View {
                     .truncationMode(.tail)
                 chevrons
             }
-            // A long agency or request title truncates in place instead of
-            // pushing the row onto two lines.
-            .frame(maxWidth: Self.maxValueWidth, alignment: .trailing)
+            // In a form, a long agency or request title truncates in place
+            // instead of pushing the row onto two lines.
+            .frame(maxWidth: style == .form ? Self.maxValueWidth : nil, alignment: .trailing)
             .contentShape(Rectangle())
         }
         // The full value when the row is too narrow to show it.
