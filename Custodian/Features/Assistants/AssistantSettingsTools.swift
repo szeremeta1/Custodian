@@ -114,7 +114,7 @@ struct AssistantSettingField {
         flag("notify_due_soon", "Remind before a response is due.", \.notifyDueSoon),
         AssistantSettingField(
             name: "due_soon_lead_days", description: "How many business days before the due date to remind.",
-            kind: .integer(1...10),
+            kind: .integer(AppSettings.dueSoonLeadDayRange),
             read: { String($0.dueSoonLeadDays) }, assign: { $0.dueSoonLeadDays = Int($1) ?? $0.dueSoonLeadDays }
         ),
         flag("notify_due_today", "Remind on the day a response is due.", \.notifyDueToday),
@@ -144,7 +144,7 @@ extension AssistantToolCatalog {
         AssistantTool(
             name: "get_settings",
             title: "Get settings",
-            description: "Custodian's settings an assistant may read and change (the Settings window's General, Requester, Notifications and Documents choices), with what each means. Assistant access, the app lock and updates are the user's alone.",
+            description: "Custodian's settings an assistant may read and change (the Settings window's General, Requester, Notifications and Storage choices), with what each means. Assistant access, the app lock and updates are the user's alone.",
             kind: .read, properties: [], required: []
         ),
         AssistantTool(

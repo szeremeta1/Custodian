@@ -98,4 +98,17 @@ struct SettingsTests {
         // The restored library has no sample batch by that id.
         #expect(target.sampleDataBatchID.isEmpty)
     }
+
+    // MARK: Limits
+
+    @Test("Assistants can set the same reminder lead time the Settings window can")
+    func leadDaysRangeIsShared() throws {
+        let field = try #require(AssistantSettingField.field(named: "due_soon_lead_days"))
+        let range = AppSettings.dueSoonLeadDayRange
+        #expect(range == 1...14)
+        #expect(throws: Never.self) { try field.validate(String(range.upperBound)) }
+        #expect(throws: Never.self) { try field.validate(String(range.lowerBound)) }
+        #expect(throws: (any Error).self) { try field.validate(String(range.upperBound + 1)) }
+        #expect(throws: (any Error).self) { try field.validate(String(range.lowerBound - 1)) }
+    }
 }
