@@ -48,13 +48,13 @@ struct SettingsView: View {
                 }
             }
             .searchable(text: $query, placement: .sidebar, prompt: "Search")
-            .navigationSplitViewColumnWidth(215)
             .toolbar(removing: .sidebarToggle)
+            .navigationSplitViewColumnWidth(min: 215, ideal: 215, max: 215)
         } detail: {
             SettingsPaneContent(pane: appState.settingsPane)
                 .navigationTitle(appState.settingsPane.title)
         }
-        .frame(minWidth: 740, idealWidth: 740, maxWidth: 740, minHeight: 440, idealHeight: 560, maxHeight: .infinity)
+        .frame(minWidth: 780, idealWidth: 780, maxWidth: 780, minHeight: 440, idealHeight: 560, maxHeight: .infinity)
         // The Settings window is its own window: without its own gate it
         // would hand out backups, exports and the lock switch itself while
         // the main window is locked.

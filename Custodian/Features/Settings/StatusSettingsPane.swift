@@ -93,13 +93,16 @@ private struct StatusDefinitionRow: View {
     /// The name as typed; it becomes the status's name when editing ends.
     @State private var nameDraft = ""
     @FocusState private var isEditingName: Bool
+    @State private var isChoosingColor = false
 
     var body: some View {
         HStack(spacing: 10) {
-            colorMenu
+            colorSwatch
 
             TextField("Name", text: $nameDraft)
+                .labelsHidden()
                 .textFieldStyle(.plain)
+                .multilineTextAlignment(.leading)
                 .focused($isEditingName)
                 .onSubmit(commitName)
                 .onChange(of: isEditingName) { _, isEditing in
@@ -145,44 +148,28 @@ private struct StatusDefinitionRow: View {
         }
     }
 
-    /// The swatch, opening a menu of the palette by name with the current
-    /// color checked.
-    private var colorMenu: some View {
-        Menu {
-            Picker("Color", selection: colorSelection) {
-                ForEach(CustodianPalette.hexValues, id: \.self) { hex in
-                    Label {
-                        Text(CustodianPalette.name(forHex: hex) ?? hex)
-                    } icon: {
-                        Image(systemName: "circle.fill")
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(Color(hex: hex))
-                    }
-                    .tag(hex)
-                }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
+    /// The swatch. Clicking it opens the palette, as choosing a list's
+    /// color does in Reminders.
+    private var colorSwatch: some View {
+        Button {
+            isChoosingColor = true
         } label: {
             Circle()
                 .fill(Color(hex: definition.colorHex))
-                .frame(width: 14, height: 14)
+                .frame(width: 16, height: 16)
+                .contentShape(Circle())
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
+        .buttonStyle(.plain)
         .help("Change color")
         .accessibilityLabel("Color of \(definition.name)")
         .accessibilityValue(CustodianPalette.name(forHex: definition.colorHex) ?? definition.colorHex)
-    }
-
-    private var colorSelection: Binding<String> {
-        Binding(
-            get: { definition.colorHex.uppercased() },
-            set: { hex in
+        .popover(isPresented: $isChoosingColor, arrowEdge: .bottom) {
+            StatusColorPalette(selection: definition.colorHex) { hex in
                 definition.colorHex = hex
                 save()
+                isChoosingColor = false
             }
-        )
+        }
     }
 
     /// Takes the typed name once editing ends, by Return or by clicking
@@ -227,5 +214,46 @@ private struct StatusDefinitionRow: View {
         modelContext.delete(definition)
         try? modelContext.save()
         environment.statusCatalog.load(from: modelContext)
+    }
+}
+
+/// The palette as a grid of swatches, the current one ringed. Each is a
+/// button named for its color, so it isn't told apart by color alone.
+private struct StatusColorPalette: View {
+    let selection: String
+    let choose: (String) -> Void
+
+    private let columns = Array(repeating: GridItem(.fixed(26), spacing: 8), count: 6)
+
+    var body: some View {
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(CustodianPalette.hexValues, id: \.self) { hex in
+                let name = CustodianPalette.name(forHex: hex) ?? hex
+                let isSelected = hex.caseInsensitiveCompare(selection) == .orderedSame
+                Button {
+                    choose(hex)
+                } label: {
+                    Circle()
+                        .fill(Color(hex: hex))
+                        .frame(width: 22, height: 22)
+                        .overlay {
+                            if isSelected {
+                                Image(systemName: "checkmark")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                        .padding(2)
+                        .overlay {
+                            Circle().strokeBorder(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear), lineWidth: 2)
+                        }
+                }
+                .buttonStyle(.plain)
+                .help(name)
+                .accessibilityLabel(name)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(12)
     }
 }
