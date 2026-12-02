@@ -29,11 +29,14 @@ final class AppEnvironment {
     let reporting: ReportingService
     let attachmentStore: AttachmentStore
     let ocr: OCRCoordinator
+    /// Flags PDFs whose redactions left the text in the file.
+    let redactions: RedactionCheckService
     /// Turns Acrobat PDF portfolios into PDFs every app can show.
     let portfolios: PortfolioUnpacker
     let notifications: NotificationService
     let email: EmailService
     let appLock: AppLockService
+    let integrity: IntegrityService
     let generator: RequestGeneratorService
     let workflow: RequestWorkflowService
     /// Every import (requests and documents, from any entry point).
@@ -62,7 +65,8 @@ final class AppEnvironment {
         defaults: UserDefaults = .standard,
         assistantPortName: String? = nil,
         assistantLogURL: URL? = nil,
-        federalDirectoryCacheURL: URL? = nil
+        federalDirectoryCacheURL: URL? = nil,
+        redactionCacheURL: URL? = nil
     ) {
         let lawRegistry = LawRegistry.standard()
         let deadlineEngine = DeadlineEngine(lawRegistry: lawRegistry)
@@ -84,6 +88,8 @@ final class AppEnvironment {
         )
         self.attachmentStore = attachmentStore
         self.ocr = ocr
+        let redactions = RedactionCheckService(cacheURL: redactionCacheURL) { [ocr] in ocr.fileURL(for: $0) }
+        self.redactions = redactions
         self.notifications = notifications
         let intelligence = RequestIntelligenceFactory.make()
 
@@ -92,6 +98,7 @@ final class AppEnvironment {
         self.appLock = appLock
         self.generator = RequestGeneratorService()
         self.backup = BackupService()
+        self.integrity = IntegrityService(attachmentStore: attachmentStore)
         self.updates = updates
         self.federalDirectory = FederalDirectoryStore(cacheURL: federalDirectoryCacheURL)
         self.intelligence = intelligence
@@ -138,6 +145,11 @@ final class AppEnvironment {
         ocr.onTextExtracted = { [weak workflowService] attachment in
             workflowService?.scanForCorrespondenceThreats(in: attachment)
         }
+        // Every PDF that arrives is checked for redactions that left the
+        // text in the file.
+        ocr.onEnqueued = { [weak redactions] attachment in
+            redactions?.check(attachment)
+        }
     }
 
     /// The production environment.
@@ -173,7 +185,8 @@ final class AppEnvironment {
             updates: UpdateService(availability: .current(isHostingTests: false)),
             assistantPortName: AssistantHub.livePortName(),
             assistantLogURL: AssistantActivityLog.defaultFileURL(),
-            federalDirectoryCacheURL: FederalDirectoryStore.defaultCacheURL()
+            federalDirectoryCacheURL: FederalDirectoryStore.defaultCacheURL(),
+            redactionCacheURL: RedactionCheckService.defaultCacheURL()
         )
         // Linked files restored from a backup become stored attachments
         // wherever the original can't be reached on this Mac.

@@ -92,11 +92,11 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .storage:
             ["attachments", "documents", "files", "copy", "link", "library size", "database", "location", "finder", "disk"]
         case .backup:
-            ["back up", "restore", "zip", "archive", "last backup", "recover"]
+            ["back up", "restore", "zip", "archive", "last backup", "recover", "encrypt", "passphrase", "password"]
         case .assistants:
             ["AI", "Claude", "Codex", "MCP", "access", "read only", "workspaces", "connect", "activity"]
         case .security:
-            ["lock", "Touch ID", "password", "app lock", "privacy", "security"]
+            ["lock", "Touch ID", "password", "app lock", "auto-lock", "idle", "sleep", "screen lock", "privacy", "security"]
         }
     }
 

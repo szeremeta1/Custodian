@@ -3,8 +3,8 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Settings → Backup: back the whole library up to one zip, and restore
-//  from one.
+//  Settings → Backup: back the whole library up to one file (a zip, or an
+//  encrypted backup), and restore from one.
 //
 
 import SwiftData
@@ -19,6 +19,20 @@ struct BackupSettingsPane: View {
     @State private var isInspectingRestore = false
     @State private var backupErrorMessage: String?
     @State private var pendingRestore: BackupContents?
+    /// The passphrase sheet, when a backup or a restore needs one.
+    @State private var passphraseRequest: BackupPassphraseRequest? = BackupSettingsPane.demoPassphraseRequest
+    /// What the passphrase sheet produced, picked up once it has closed.
+    @State private var newBackupPassphrase: String?
+    @State private var openedRestore: BackupContents?
+
+    /// A demo launch can open the passphrase sheet for a screenshot.
+    private static var demoPassphraseRequest: BackupPassphraseRequest? {
+        #if DEBUG
+        DemoLibrary.isRequested && DemoLibrary.argument("-demoSettingsSheet") == "passphrase" ? .newBackup : nil
+        #else
+        nil
+        #endif
+    }
 
     var body: some View {
         let settings = environment.settings
@@ -44,10 +58,12 @@ struct BackupSettingsPane: View {
             } header: {
                 Text("Back Up")
             } footer: {
-                Text("A backup is a single zip holding the database, every attachment (linked files included), and your settings. Keep it anywhere. Assistant access is never carried in a backup.")
+                Text("A backup is a single file holding the database, every attachment (linked files included), and your settings. Keep it anywhere. Assistant access is never carried in a backup.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+
+            BackupEncryptionSection()
 
             Section {
                 LabeledContent("Replace this library with a backup") {
@@ -76,6 +92,11 @@ struct BackupSettingsPane: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(backupErrorMessage ?? "")
+        }
+        .sheet(item: $passphraseRequest, onDismiss: continueAfterPassphrase) { request in
+            BackupPassphraseSheet(request: request) { passphrase in
+                await usePassphrase(passphrase, for: request)
+            }
         }
         .confirmationDialog(
             "Replace all data with this backup?",
@@ -112,15 +133,50 @@ struct BackupSettingsPane: View {
     }
 
     private func backUpNow() {
+        if environment.settings.encryptBackups {
+            passphraseRequest = .newBackup
+        } else {
+            saveBackup(passphrase: nil)
+        }
+    }
+
+    /// The sheet hands its result over here; the save panel and the
+    /// restore confirmation wait until it has closed.
+    private func usePassphrase(_ passphrase: String, for request: BackupPassphraseRequest) async -> String? {
+        switch request {
+        case .newBackup:
+            newBackupPassphrase = passphrase
+            return nil
+        case .restore(let archive):
+            do {
+                openedRestore = try await environment.backup.inspect(backupAt: archive, passphrase: passphrase)
+                return nil
+            } catch {
+                return error.localizedDescription
+            }
+        }
+    }
+
+    private func continueAfterPassphrase() {
+        if let passphrase = newBackupPassphrase {
+            newBackupPassphrase = nil
+            saveBackup(passphrase: passphrase)
+        }
+        if let contents = openedRestore {
+            openedRestore = nil
+            pendingRestore = contents
+        }
+    }
+
+    private func saveBackup(passphrase: String?) {
         guard let storeURL = PersistenceController.storeURL(of: environment.modelContainer) else {
             backupErrorMessage = "The database location could not be determined."
             return
         }
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [.zip]
+        panel.allowedContentTypes = [passphrase == nil ? .zip : .encryptedCustodianBackup]
         panel.canCreateDirectories = true
-        panel.nameFieldStringValue =
-            "Custodian-Backup-\(Date.now.formatted(.iso8601.year().month().day().dateSeparator(.dash))).zip"
+        panel.nameFieldStringValue = BackupService.suggestedFileName(encrypted: passphrase != nil)
         guard panel.runModal() == .OK, let destination = panel.url else { return }
 
         let snapshot = SettingsSnapshot.capture(from: environment.settings)
@@ -137,6 +193,7 @@ struct BackupSettingsPane: View {
                     attachmentsURL: environment.attachmentStore.baseURL,
                     linkedFiles: linkedFiles,
                     settings: snapshot,
+                    passphrase: passphrase,
                     to: destination
                 )
                 environment.settings.lastBackupDate = .now
@@ -151,10 +208,14 @@ struct BackupSettingsPane: View {
 
     private func chooseRestoreArchive() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.zip]
+        panel.allowedContentTypes = [.zip, .encryptedCustodianBackup]
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a Custodian backup zip"
+        panel.message = "Choose a Custodian backup"
         guard panel.runModal() == .OK, let archive = panel.url else { return }
+        guard !BackupService.isEncryptedBackup(archive) else {
+            passphraseRequest = .restore(archive)
+            return
+        }
 
         isInspectingRestore = true
         Task {

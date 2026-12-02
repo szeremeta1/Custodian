@@ -375,6 +375,27 @@ imported mail not yet filed on a request, which waits in the Inbox. See
 Text in PDFs is read from their text layer; scans and images go through
 on-device text recognition (Vision). Either way the text feeds search.
 
+### Redactions that didn't redact
+
+Agencies sometimes "redact" a PDF by drawing a black box over the words,
+or highlighting them in black, and send the file with the words still in
+it: select the text in Preview and it can be copied. Custodian checks
+every PDF for this when you attach or import it (and once for the PDFs
+already in your library). A PDF with text under a cover gets an orange
+**Hidden text** flag on its row in the request and under its thumbnail in
+Documents. Click the flag to see which pages and how many covered areas.
+In Documents, **Show → Hidden Text** lists only these files.
+
+Custodian flags; it doesn't reveal. It never shows the covered text and
+never changes the file. What you do next is yours to decide: check the
+pages before you share or publish the PDF.
+
+The check looks for boxes, white-out, opaque shapes, black highlights and
+redaction marks that were never applied. Text hidden under a pasted image
+or an irregular shape isn't detected, so a PDF without the flag isn't
+proven safe. To look again, right-click the document and choose **Check
+Redactions Again**.
+
 ### Acrobat PDF portfolios
 
 Some agencies send a "PDF portfolio": a file whose only page says *For
