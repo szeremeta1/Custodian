@@ -1058,8 +1058,8 @@ final class RequestWorkflowService {
     }
 
     /// Every reminder the library calls for right now: running response
-    /// deadlines, and appeal filing windows while an appeal is prepared,
-    /// on requests that aren't archived.
+    /// deadlines, appeal filing windows while an appeal is prepared, and
+    /// follow-up dates, on requests that aren't archived.
     func deadlineReminders(context: ModelContext) -> [DeadlineReminder] {
         // Archived requests never remind.
         let requests = ((try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []).unarchived
@@ -1092,6 +1092,19 @@ final class RequestWorkflowService {
                 dueSoonOn: deadlineEngine.appealReminderDate(for: deadline, leadDays: leadDays),
                 overdueOn: deadlineEngine.overdueReminderDate(for: deadline),
                 leadDays: leadDays
+            ))
+        }
+        // Follow-up dates: computed, set by hand, or snoozed to.
+        for request in requests {
+            guard let followUp = deadlineEngine.followUpDate(for: request, statusCatalog: statusCatalog) else { continue }
+            reminders.append(DeadlineReminder(
+                uid: request.uid,
+                title: request.displayTitle,
+                agencyName: request.agency?.displayName ?? request.municipality,
+                dueDate: followUp,
+                kind: .followUp,
+                overdueOn: followUp,
+                leadDays: 0
             ))
         }
         return reminders

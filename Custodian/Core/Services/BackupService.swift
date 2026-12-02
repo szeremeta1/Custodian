@@ -61,6 +61,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var dueSoonLeadDays: Int?
     var notifyDueToday: Bool?
     var notifyOverdue: Bool?
+    /// Nil in backups made before follow-up reminders existed.
+    var notifyFollowUp: Bool?
     var appLockEnabled: Bool?
     var preferredEmailClient: String?
     var feeContactThreshold: String?
@@ -91,6 +93,7 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             dueSoonLeadDays: settings.dueSoonLeadDays,
             notifyDueToday: settings.notifyDueToday,
             notifyOverdue: settings.notifyOverdue,
+            notifyFollowUp: settings.notifyFollowUp,
             appLockEnabled: settings.appLockEnabled,
             preferredEmailClient: settings.preferredEmailClientRaw,
             feeContactThreshold: settings.feeContactThreshold,
@@ -121,6 +124,7 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let dueSoonLeadDays { settings.dueSoonLeadDays = dueSoonLeadDays }
         if let notifyDueToday { settings.notifyDueToday = notifyDueToday }
         if let notifyOverdue { settings.notifyOverdue = notifyOverdue }
+        if let notifyFollowUp { settings.notifyFollowUp = notifyFollowUp }
         if let appLockEnabled { settings.appLockEnabled = appLockEnabled }
         if let preferredEmailClient { settings.preferredEmailClientRaw = preferredEmailClient }
         if let feeContactThreshold { settings.feeContactThreshold = feeContactThreshold }

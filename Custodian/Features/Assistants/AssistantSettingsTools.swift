@@ -119,6 +119,7 @@ struct AssistantSettingField {
         ),
         flag("notify_due_today", "Remind on the day a response is due.", \.notifyDueToday),
         flag("notify_overdue", "Remind the day after a deadline passes.", \.notifyOverdue),
+        flag("notify_follow_up", "Remind on the day a request's follow-up date arrives.", \.notifyFollowUp),
         AssistantSettingField(
             name: "email_client", description: "The app Custodian opens to write emails.",
             kind: .choice(PreferredEmailClient.allCases.map(\.rawValue)),

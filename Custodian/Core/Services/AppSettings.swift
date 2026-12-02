@@ -74,6 +74,8 @@ final class AppSettings {
     var dueSoonLeadDays: Int { didSet { store.set(dueSoonLeadDays, forKey: "dueSoonLeadDays") } }
     var notifyDueToday: Bool { didSet { store.set(notifyDueToday, forKey: "notifyDueToday") } }
     var notifyOverdue: Bool { didSet { store.set(notifyOverdue, forKey: "notifyOverdue") } }
+    /// Remind on the morning a request's follow-up date arrives.
+    var notifyFollowUp: Bool { didSet { store.set(notifyFollowUp, forKey: "notifyFollowUp") } }
 
     // MARK: Security
     var appLockEnabled: Bool { didSet { store.set(appLockEnabled, forKey: "appLockEnabled") } }
@@ -144,6 +146,7 @@ final class AppSettings {
         dueSoonLeadDays = store.object(forKey: "dueSoonLeadDays") as? Int ?? 2
         notifyDueToday = store.object(forKey: "notifyDueToday") as? Bool ?? true
         notifyOverdue = store.object(forKey: "notifyOverdue") as? Bool ?? true
+        notifyFollowUp = store.object(forKey: "notifyFollowUp") as? Bool ?? true
         appLockEnabled = store.bool(forKey: "appLockEnabled")
         preferredEmailClientRaw = store.string(forKey: "preferredEmailClient") ?? PreferredEmailClient.systemDefault.rawValue
         feeContactThreshold = store.string(forKey: "feeContactThreshold") ?? "25.00"

@@ -3,9 +3,9 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Local notification scheduling for deadlines. Schedules are rebuilt from
-//  scratch whenever requests or settings change — deterministic identifiers
-//  make the rebuild cheap and idempotent.
+//  Local notification scheduling for deadlines and follow-ups. Schedules
+//  are rebuilt from scratch whenever requests or settings change —
+//  deterministic identifiers make the rebuild cheap and idempotent.
 //
 
 import Foundation
@@ -21,6 +21,9 @@ nonisolated struct DeadlineReminder: Sendable {
         case response
         /// The requester's own deadline to file an appeal.
         case appealFiling = "appeal"
+        /// The day to chase the agency: `dueDate` is the follow-up date
+        /// and nothing else about the reminder is used.
+        case followUp = "follow-up"
     }
 
     var uid: UUID
@@ -102,6 +105,7 @@ final class NotificationService {
         await requestAuthorizationIfNeeded()
         guard isAuthorized, !Task.isCancelled else { return }
 
+        registerCategories()
         let planned = NotificationPlan.notifications(
             for: reminders,
             preferences: NotificationPreferences(settings: settings),
@@ -113,11 +117,34 @@ final class NotificationService {
         }
     }
 
+    /// Follow-up notifications offer Snooze without opening the app.
+    private func registerCategories() {
+        let actions = NotificationPlan.notificationSnoozes.map { snooze in
+            UNNotificationAction(
+                identifier: NotificationPlan.actionIdentifier(for: snooze),
+                title: "Snooze \(snooze.displayName)",
+                options: []
+            )
+        }
+        center.setNotificationCategories([
+            UNNotificationCategory(
+                identifier: NotificationPlan.followUpCategory,
+                actions: actions,
+                intentIdentifiers: [],
+                options: []
+            ),
+        ])
+    }
+
     private func schedule(_ notification: PlannedNotification) {
         let content = UNMutableNotificationContent()
         content.title = notification.title
         content.body = notification.body
         content.sound = .default
+        content.userInfo = [NotificationPlan.requestUIDKey: notification.requestUID.uuidString]
+        if let category = notification.category {
+            content.categoryIdentifier = category
+        }
 
         let components = Calendar.current.dateComponents(
             [.year, .month, .day, .hour, .minute],

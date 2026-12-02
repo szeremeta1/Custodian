@@ -204,4 +204,41 @@ struct FollowUpSnoozeTests {
         environment.workflow.snoozeFollowUp(request, for: .threeDays, asOf: try day(2026, 12, 1), context: context)
         #expect(request.followUpOverrideAt == Calendar.current.startOfDay(for: try day(2026, 12, 4)))
     }
+
+    // MARK: Reminders
+
+    @Test("Each open request's follow-up date is handed to the reminder schedule")
+    func followUpDatesBecomeReminders() throws {
+        let environment = makeTestEnvironment()
+        let context = environment.modelContainer.mainContext
+        let open = submittedRequest("Due next week", on: try day(2026, 11, 25), in: environment)
+        let finished = submittedRequest("Answered", on: try day(2026, 1, 5), in: environment)
+        environment.workflow.recordResponse(finished, outcome: .complete, summary: "", on: try day(2026, 1, 9), context: context)
+
+        let followUps = environment.workflow.deadlineReminders(context: context).filter { $0.kind == .followUp }
+
+        #expect(followUps.map(\.uid) == [open.uid])
+        #expect(followUps.first?.dueDate == environment.deadlineEngine.followUpDate(for: open, statusCatalog: environment.statusCatalog))
+    }
+
+    @Test("A snoozed follow-up reminds again on the morning it comes back")
+    func snoozedFollowUpRemindsAgain() throws {
+        let environment = makeTestEnvironment()
+        let context = environment.modelContainer.mainContext
+        let now = try today()
+        let request = submittedRequest("Weeks late", on: try day(2026, 10, 1), in: environment)
+
+        environment.workflow.snoozeFollowUp(request, for: .oneWeek, asOf: now, context: context)
+
+        let planned = NotificationPlan.notifications(
+            for: environment.workflow.deadlineReminders(context: context),
+            preferences: NotificationPreferences(),
+            after: now,
+            calendar: .current
+        )
+        // Long overdue, so nothing else is still ahead: only the follow-up.
+        #expect(planned.map(\.title) == ["Time to follow up"])
+        #expect(planned.first?.fireDate == (try day(2026, 12, 7, hour: 9)))
+        #expect(planned.first?.category == NotificationPlan.followUpCategory)
+    }
 }
