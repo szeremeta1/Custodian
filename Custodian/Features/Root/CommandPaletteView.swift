@@ -4,8 +4,9 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Spotlight-style overlay (⌘K): type to search everything, move through
-//  the hits with ↑ and ↓, and press Return to open the highlighted one. Results come from the same SearchService that
-//  powers the Search section, so OCR text is included.
+//  the hits with ↑ and ↓, and press Return to open the highlighted one.
+//  Results come from SearchService, so document text, emails and notes
+//  are included, a few of each kind.
 //
 
 import SwiftData
@@ -85,18 +86,19 @@ struct CommandPaletteView: View {
             hits = SearchService.search(
                 query: query,
                 kinds: Set(SearchHitKind.allCases),
-                filters: SearchFilters(),
                 context: modelContext,
-                limit: Self.hitLimit
+                limitPerKind: Self.hitsPerKind
             )
             highlightedIndex = 0
         }
         .onExitCommand { dismiss() }
     }
 
-    private static let hitLimit = 12
+    /// The most hits of one kind (requests, documents, emails, …) the
+    /// palette lists; the list scrolls.
+    private static let hitsPerKind = 6
 
-    private var visibleHits: [SearchHit] { Array(hits.prefix(Self.hitLimit)) }
+    private var visibleHits: [SearchHit] { hits }
 
     private func hitRow(_ hit: SearchHit, isHighlighted: Bool) -> some View {
         Button {

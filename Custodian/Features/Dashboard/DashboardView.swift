@@ -205,7 +205,7 @@ struct DashboardView: View {
     private static let exemptionLimit = 8
 
     private func showAllOverdue() {
-        appState.requestListFilter = .overdue
+        appState.requestFilter = RequestFilter(show: .overdue)
         appState.sidebarSelection = .allRequests
     }
 
@@ -754,7 +754,7 @@ struct UpNextColumnView: View {
                 .foregroundStyle(.secondary)
             if overdue > 0 {
                 Button("Show All Overdue Requests") {
-                    appState.requestListFilter = .overdue
+                    appState.requestFilter = RequestFilter(show: .overdue)
                     appState.sidebarSelection = .allRequests
                 }
                 .buttonStyle(.link)

@@ -17,13 +17,13 @@
 //    -demoData                   use the demo library
 //    -demoAppearance light|dark  force an appearance
 //    -demoScreen <key>           sidebar destination: dashboard,
-//                                all-requests, documents, search, reports,
+//                                all-requests, documents, reports,
 //                                agencies, contacts, generator, templates,
 //                                forms, or workspace:<name>
 //    -demoRequest <text>         select the first request whose title
 //                                contains <text>
 //    -demoFilter <filter>        request list filter (open, overdue, …)
-//    -demoSearch <text>          run a search in the Search section
+//    -demoSearch <text>          type in the request list's search field
 //    -demoInspector on|off       show or hide the request inspector
 //    -demoWindowSize <w>x<h>     resize and center the main window
 //    -demoQuitAfter <seconds>    quit that long after navigating
@@ -147,7 +147,7 @@ enum DemoLibrary {
                 appState.isInspectorPresented = inspector != "off"
             }
             if let filter = argument("-demoFilter").flatMap(RequestListFilter.init(rawValue:)) {
-                appState.requestListFilter = filter
+                appState.requestFilter.show = filter
             }
 
             let screen = argument("-demoScreen")
@@ -158,7 +158,9 @@ enum DemoLibrary {
                     if let workspace = workspaces.first(where: { $0.name == name }) {
                         appState.sidebarSelection = .workspace(workspace)
                     }
-                } else if let item = NavigationRestoration.sidebarItem(forKey: screen, context: context) {
+                } else if let item = NavigationRestoration.sidebarItem(
+                    forKey: screen, context: context, smartLists: environment.requestFilters.smartLists
+                ) {
                     appState.sidebarSelection = item
                 }
             }
@@ -175,8 +177,7 @@ enum DemoLibrary {
             }
 
             if let query = argument("-demoSearch") {
-                appState.search.query = query
-                appState.search.perform(context: context)
+                appState.requestFilter.text = query
             }
 
             let arguments = ProcessInfo.processInfo.arguments

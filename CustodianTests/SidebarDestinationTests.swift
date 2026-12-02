@@ -25,12 +25,13 @@ struct SidebarDestinationTests {
     func shortcutsFollowSidebarOrder() {
         let digits = SidebarItem.fixedDestinations.compactMap(\.goShortcutDigit)
         #expect(digits == Array("123456789"))
+        #expect(SidebarItem.fixedDestinations.count == 9, "Every fixed destination has a shortcut")
         #expect(SidebarItem.dashboard.goShortcutDigit == "1")
         #expect(SidebarItem.allRequests.goShortcutDigit == "2")
-        #expect(SidebarItem.search.goShortcutDigit == "4")
-        #expect(SidebarItem.contacts.goShortcutDigit == "7")
-        #expect(SidebarItem.templates.goShortcutDigit == "9")
-        #expect(SidebarItem.forms.goShortcutDigit == nil)
+        #expect(SidebarItem.reports.goShortcutDigit == "4")
+        #expect(SidebarItem.contacts.goShortcutDigit == "6")
+        #expect(SidebarItem.templates.goShortcutDigit == "8")
+        #expect(SidebarItem.forms.goShortcutDigit == "9")
     }
 
     @Test("Workspaces have no section and no shortcut")

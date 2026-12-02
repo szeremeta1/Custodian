@@ -23,6 +23,8 @@ final class AppEnvironment {
     let statusCatalog: StatusCatalog
     /// Every overdue / due-soon figure in the app comes from here.
     let agenda: DeadlineAgendaService
+    /// Filters request lists and keeps the smart lists.
+    let requestFilters: RequestFilterService
     let reporting: ReportingService
     let attachmentStore: AttachmentStore
     let ocr: OCRCoordinator
@@ -78,6 +80,9 @@ final class AppEnvironment {
         self.statusCatalog = statusCatalog
         let agenda = DeadlineAgendaService(deadlineEngine: deadlineEngine, statusCatalog: statusCatalog)
         self.agenda = agenda
+        self.requestFilters = RequestFilterService(
+            agenda: agenda, deadlineEngine: deadlineEngine, statusCatalog: statusCatalog, settings: settings
+        )
         self.reporting = ReportingService(
             agenda: agenda, deadlineEngine: deadlineEngine, statusCatalog: statusCatalog, lawRegistry: lawRegistry, settings: settings
         )

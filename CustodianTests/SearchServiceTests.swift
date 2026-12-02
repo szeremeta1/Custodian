@@ -3,8 +3,8 @@
 //  CustodianTests
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  The Submitted date filters compare calendar days, not instants: the
-//  date pickers carry whatever time of day they were created with.
+//  Search Everything (⌘K): what a request is found by, and that no one
+//  kind of record crowds the others out of the results.
 //
 
 import Foundation
@@ -15,37 +15,40 @@ import Testing
 @Suite("Search")
 @MainActor
 struct SearchServiceTests {
-    private func at(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
-        Calendar.current.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
-    }
-
-    private func titles(after: Date?, before: Date?, in context: ModelContext) -> Set<String> {
-        var filters = SearchFilters()
-        filters.submittedAfter = after
-        filters.submittedBefore = before
-        let hits = SearchService.search(query: "", kinds: [.request], filters: filters, context: context)
-        return Set(hits.map(\.title))
-    }
-
-    @Test("Submitted After/Before include every request filed on the chosen days")
-    func submittedRangeIsInclusiveByCalendarDay() throws {
+    @Test("A request is found by its own text and by its tags")
+    func requestsMatchTextAndTags() throws {
         // Hold the container: a context outlives it only as a dangling reference.
         let container = PersistenceController.makeInMemoryContainer()
         let context = container.mainContext
-        for (title, submitted) in [
-            ("Morning of the first day", at(2026, 3, 2, 8, 15)),
-            ("Evening of the last day", at(2026, 3, 9, 17, 45)),
-            ("Day before the range", at(2026, 3, 1, 23, 30)),
-            ("Day after the range", at(2026, 3, 10, 0, 5)),
-        ] {
-            let request = RecordsRequest(title: title)
-            request.submittedAt = submitted
-            context.insert(request)
-        }
+        let tagged = RecordsRequest(title: "Footage, March 3")
+        let tag = Tag(name: "Body Cameras")
+        context.insert(tagged)
+        context.insert(tag)
+        tagged.tags = [tag]
+        context.insert(RecordsRequest(title: "Overtime ledger"))
         try context.save()
 
-        // The pickers start at "now"-ish times of day, e.g. 10:55.
-        let found = titles(after: at(2026, 3, 2, 10, 55), before: at(2026, 3, 9, 10, 55), in: context)
-        #expect(found == ["Morning of the first day", "Evening of the last day"])
+        let byTag = SearchService.search(query: "body cam", kinds: [.request], context: context)
+        #expect(byTag.map(\.title) == ["Footage, March 3"])
+        let byTitle = SearchService.search(query: " overtime ", kinds: [.request], context: context)
+        #expect(byTitle.map(\.title) == ["Overtime ledger"])
+        #expect(SearchService.search(query: "  ", kinds: [.request], context: context).isEmpty)
+    }
+
+    @Test("Each kind keeps its share of the results")
+    func perKindLimit() throws {
+        let container = PersistenceController.makeInMemoryContainer()
+        let context = container.mainContext
+        for index in 1...5 {
+            context.insert(RecordsRequest(title: "Payroll request \(index)"))
+        }
+        let agency = Agency(name: "Payroll Office")
+        context.insert(agency)
+        try context.save()
+
+        let hits = SearchService.search(query: "payroll", kinds: Set(SearchHitKind.allCases), context: context, limitPerKind: 2)
+        #expect(hits.count(where: { $0.kind == .request }) == 2)
+        #expect(hits.count(where: { $0.kind == .agency }) == 1, "Five matching requests don't hide the agency")
+        #expect(hits.map(\.kind) == [.request, .request, .agency], "Grouped by kind, requests first")
     }
 }

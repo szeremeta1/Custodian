@@ -308,6 +308,10 @@ names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
   Excel or PDF, or print.
 - **Workspaces.** Group requests by matter (an incident, a lawsuit, a
   town), each with its own default law; drag requests between them.
+- **Filters and smart lists.** Narrow the request list by status,
+  agency, law, tag, county, municipality, date filed, fees and records
+  received, together, and save any combination as a smart list in the
+  sidebar that always shows what matches now.
 
 ### Mac conventions
 
@@ -370,8 +374,8 @@ shown is invented. Images follow your GitHub theme (light or dark).
   <img alt="All Requests with deadline and follow-up badges, and a request's tracking card" src="Docs/Screenshots/requests.png">
 </picture>
 
-**All Requests** — deadline and follow-up badges; filter, sort and
-group by workspace.
+**All Requests** — deadline and follow-up badges; filter, sort, save
+smart lists and group by workspace.
 
 </td>
     <td width="50%">
@@ -564,12 +568,13 @@ Custodian/
 │   │   ├── Models/             SwiftData schema (V1–V7) and @Model types
 │   │   ├── Persistence/        PersistenceController · SeedService · DemoLibrary (DEBUG)
 │   │   ├── Services/           Workflow · DeadlineAgenda · Attachments · OCR · PDF portfolios ·
-│   │   │                       Notifications · Email · Export · Search · Backup · Generator ·
+│   │   │                       Notifications · Email · Export · Search · Request filters ·
+│   │   │                       Backup · Generator ·
 │   │   │                       Federal directory · Filing Helper · Updates · AI ·
 │   │   │                       Import/ (ImportEngine) · Assistants/ (MCP)
 │   │   └── Utilities/          CSV · ChoiceSearch · ColorHex · Formatters · MoneyInput · WebAddress
 │   ├── Features/               SwiftUI views by feature (Root, Requests, Documents, Dashboard,
-│   │                           Search, Reports, Import, ImportExport, Setup, Assistants,
+│   │                           Reports, Import, ImportExport, Setup, Assistants,
 │   │                           Agencies, Contacts, Templates, Forms, Generator, Workspaces,
 │   │                           Settings, Security, Shared)
 │   ├── Resources/              FederalAgencies.json (409 federal FOIA offices from FOIA.gov)
