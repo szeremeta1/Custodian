@@ -31,7 +31,7 @@ struct OCRLifetimeTests {
         let coordinator = OCRCoordinator(provider: SlowProvider(), store: store)
         do {
             let container = PersistenceController.makeInMemoryContainer()
-            let stored = try store.store(data: Data("Responsive records attached.".utf8), fileName: "letter.txt", contentType: .plainText)
+            let stored = try await store.store(data: Data("Responsive records attached.".utf8), fileName: "letter.txt", contentType: .plainText)
             let attachment = Custodian.Attachment(fileName: stored.fileName)
             attachment.relativePath = stored.relativePath
             attachment.contentTypeIdentifier = stored.contentTypeIdentifier
