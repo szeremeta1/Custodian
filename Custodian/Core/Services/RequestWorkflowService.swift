@@ -1084,6 +1084,7 @@ final class RequestWorkflowService {
         attachment.storageMode = stored.bookmarkData == nil ? .copied : .referenced
         attachment.contentTypeIdentifier = stored.contentTypeIdentifier
         attachment.byteCount = stored.byteCount
+        attachment.sha256 = stored.sha256
         return attachment
     }
 

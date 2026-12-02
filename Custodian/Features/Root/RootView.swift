@@ -107,11 +107,7 @@ struct RootView: View {
             }
             .animation(.easeInOut(duration: 0.15), value: appState.isCommandPalettePresented)
         }
-        .overlay {
-            if environment.appLock.isLocked {
-                LockScreenView()
-            }
-        }
+        .appLockGate()
         // Edit → Undo/Redo: the library's changes register with this
         // window's undo manager, alongside text editing.
         .onChange(of: undoManager, initial: true) { _, manager in

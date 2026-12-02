@@ -23,10 +23,13 @@ nonisolated protocol FOIAGovFetching: Sendable {
 }
 
 nonisolated struct URLSessionFOIAGovFetcher: FOIAGovFetching {
+    /// No cookies, no disk cache, nothing kept between refreshes.
+    private static let session = URLSession(configuration: .ephemeral)
+
     func fetch(_ url: URL) async throws -> (Data, Int) {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
         request.setValue("application/vnd.api+json", forHTTPHeaderField: "Accept")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await Self.session.data(for: request)
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 }
@@ -178,6 +181,9 @@ final class FederalDirectoryStore {
         var records: [FederalAgencyRecord] = []
         for _ in 0..<Self.maxPages {
             guard let current = url else { break }
+            // The key rides in the URL, and the next page's address comes
+            // from the server's reply: never send it anywhere but FOIA.gov.
+            guard Self.isFOIAGov(current) else { throw RefreshError.unreadable }
             let (data, status) = try await fetcher.fetch(current)
             switch status {
             case 200: break
@@ -190,6 +196,11 @@ final class FederalDirectoryStore {
             url = page.next.map { Self.withKey($0, apiKey: apiKey) }
         }
         return records
+    }
+
+    /// Whether a URL is FOIA.gov's API over HTTPS.
+    static func isFOIAGov(_ url: URL) -> Bool {
+        url.scheme == "https" && url.host == URL(string: endpoint)?.host
     }
 
     static func firstPageURL(apiKey: String) -> URL? {

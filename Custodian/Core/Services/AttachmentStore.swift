@@ -22,6 +22,10 @@ nonisolated struct StoredFile: Sendable {
     var byteCount: Int64
     /// Present only for referenced (non-copied) files.
     var bookmarkData: Data?
+    /// SHA-256 of the file's bytes as they arrived, lowercase hex: the
+    /// fingerprint later integrity checks compare against. Empty only
+    /// when the file couldn't be read to hash it.
+    var sha256: String = ""
 }
 
 nonisolated enum AttachmentStoreError: Error, LocalizedError {
@@ -67,8 +71,60 @@ actor AttachmentStore {
     // MARK: Paths
 
     /// Absolute URL for a stored file. Pure path math — safe from any actor.
+    ///
+    /// The path comes from the database, and a database can come from a
+    /// restored backup someone else made: a path that climbs out of the
+    /// store ("../../…") resolves to a file that doesn't exist instead, so
+    /// nothing outside the store is ever read, replaced or removed.
     nonisolated func url(forRelativePath relativePath: String) -> URL {
-        baseURL.appending(path: relativePath)
+        guard let url = containedURL(forRelativePath: relativePath) else {
+            return baseURL.appending(path: Self.rejectedPathName)
+        }
+        return url
+    }
+
+    /// The name every out-of-store path resolves to. Never created.
+    nonisolated static let rejectedPathName = ".rejected-path"
+
+    /// The stored file's URL, or nil when the path is empty or doesn't
+    /// stay strictly inside the store once "." and ".." are resolved.
+    nonisolated func containedURL(forRelativePath relativePath: String) -> URL? {
+        guard let components = Self.containedComponents(relativePath) else { return nil }
+        return baseURL.appending(path: components.joined(separator: "/"))
+    }
+
+    /// The path's components with "." and ".." resolved, by text alone
+    /// (nothing is looked up on disk). Nil for an empty or absolute path
+    /// and for one that climbs above where it started.
+    nonisolated static func containedComponents(_ relativePath: String) -> [String]? {
+        guard !relativePath.hasPrefix("/"), !relativePath.contains("\0") else { return nil }
+        var components: [String] = []
+        for part in relativePath.split(separator: "/", omittingEmptySubsequences: true) {
+            switch part {
+            case ".":
+                continue
+            case "..":
+                guard !components.isEmpty else { return nil }
+                components.removeLast()
+            default:
+                components.append(String(part))
+            }
+        }
+        return components.isEmpty ? nil : components
+    }
+
+    /// Whether the path names a file in a folder of its own inside the
+    /// store (the "<uuid>/<name>" layout), so the folder can be moved or
+    /// removed with it.
+    nonisolated static func hasOwnFolder(_ relativePath: String) -> Bool {
+        (containedComponents(relativePath)?.count ?? 0) >= 2
+    }
+
+    /// A file name that can't leave the folder it is stored in: the last
+    /// path component, never empty, "." or "..".
+    nonisolated static func containedFileName(_ name: String) -> String {
+        let last = name.replacingOccurrences(of: "\0", with: "").split(separator: "/").last.map(String.init) ?? ""
+        return last.isEmpty || last == "." || last == ".." ? "Attachment" : last
     }
 
     /// Resolves a referenced attachment's bookmark and opens security-scoped
@@ -126,6 +182,9 @@ actor AttachmentStore {
         let contentType = values?.contentType?.identifier ?? ""
         let byteCount = Int64(values?.fileSize ?? 0)
         let fileName = sourceURL.lastPathComponent
+        // Fingerprint the file as it arrived, before anything else can
+        // touch it. A folder or unreadable file has none.
+        let sha256 = (try? FileHasher.sha256(ofFileAt: sourceURL)) ?? ""
 
         switch mode {
         case .referenced:
@@ -140,7 +199,8 @@ actor AttachmentStore {
                 relativePath: "",
                 contentTypeIdentifier: contentType,
                 byteCount: byteCount,
-                bookmarkData: bookmark
+                bookmarkData: bookmark,
+                sha256: sha256
             )
 
         case .copied:
@@ -158,13 +218,15 @@ actor AttachmentStore {
                 relativePath: "\(relativeDirectory)/\(fileName)",
                 contentTypeIdentifier: contentType,
                 byteCount: byteCount,
-                bookmarkData: nil
+                bookmarkData: nil,
+                sha256: sha256
             )
         }
     }
 
     /// Persists in-memory data (generated letters, dragged emails) into the store.
     func store(data: Data, fileName: String, contentType: UTType?) throws -> StoredFile {
+        let fileName = Self.containedFileName(fileName)
         let relativeDirectory = UUID().uuidString
         let destinationDirectory = baseURL.appending(path: relativeDirectory, directoryHint: .isDirectory)
         let destination = destinationDirectory.appending(path: fileName)
@@ -179,7 +241,8 @@ actor AttachmentStore {
             relativePath: "\(relativeDirectory)/\(fileName)",
             contentTypeIdentifier: contentType?.identifier ?? "",
             byteCount: Int64(data.count),
-            bookmarkData: nil
+            bookmarkData: nil,
+            sha256: FileHasher.sha256(of: data)
         )
     }
 
@@ -188,6 +251,7 @@ actor AttachmentStore {
     /// a 200 MB file costs no second 200 MB, and nothing is read into
     /// memory. Falls back to a streamed copy when the move can't happen.
     func adoptFile(at sourceURL: URL, fileName: String, contentType: UTType?) throws -> StoredFile {
+        let fileName = Self.containedFileName(fileName)
         let relativeDirectory = UUID().uuidString
         let destinationDirectory = baseURL.appending(path: relativeDirectory, directoryHint: .isDirectory)
         let destination = destinationDirectory.appending(path: fileName)
@@ -226,8 +290,7 @@ actor AttachmentStore {
     /// returns the path it now has (relative to the store). Nil when the
     /// file isn't in the store (a linked file, or one already gone).
     func setAside(relativePath: String) -> String? {
-        guard !relativePath.isEmpty, relativePath.contains("/") else { return nil }
-        let file = url(forRelativePath: relativePath)
+        guard Self.hasOwnFolder(relativePath), let file = containedURL(forRelativePath: relativePath) else { return nil }
         let folder = file.deletingLastPathComponent()
         guard FileManager.default.fileExists(atPath: folder.path) else { return nil }
         let token = UUID().uuidString
@@ -245,8 +308,11 @@ actor AttachmentStore {
 
     /// Puts a set-aside file back where it was. False when it's gone.
     func bringBack(heldPath: String, to relativePath: String) -> Bool {
-        let held = url(forRelativePath: heldPath).deletingLastPathComponent()
-        let destination = url(forRelativePath: relativePath).deletingLastPathComponent()
+        guard heldPath.hasPrefix(Self.setAsideFolder + "/"), Self.hasOwnFolder(relativePath),
+              let heldFile = containedURL(forRelativePath: heldPath),
+              let file = containedURL(forRelativePath: relativePath) else { return false }
+        let held = heldFile.deletingLastPathComponent()
+        let destination = file.deletingLastPathComponent()
         guard FileManager.default.fileExists(atPath: held.path) else { return false }
         do {
             if FileManager.default.fileExists(atPath: destination.path) { return true }
@@ -291,8 +357,7 @@ actor AttachmentStore {
     /// takes both, and a backup (the whole store) keeps both. Nil for a
     /// file stored without a folder of its own.
     nonisolated func portfolioOriginalURL(forRelativePath relativePath: String) -> URL? {
-        guard relativePath.contains("/") else { return nil }
-        let file = url(forRelativePath: relativePath)
+        guard Self.hasOwnFolder(relativePath), let file = containedURL(forRelativePath: relativePath) else { return nil }
         return file.deletingLastPathComponent()
             .appending(path: Self.portfolioOriginalFolder, directoryHint: .isDirectory)
             .appending(path: file.lastPathComponent)
@@ -344,12 +409,15 @@ actor AttachmentStore {
 
     /// Removes a stored file (and its UUID folder). Missing files are ignored.
     func removeFile(atRelativePath relativePath: String) {
-        guard !relativePath.isEmpty else { return }
-        let fileURL = baseURL.appending(path: relativePath)
-        let directory = fileURL.deletingLastPathComponent()
+        guard let fileURL = containedURL(forRelativePath: relativePath) else {
+            if !relativePath.isEmpty {
+                logger.error("Refused to remove a path outside the attachment store")
+            }
+            return
+        }
         do {
-            if directory != baseURL {
-                try FileManager.default.removeItem(at: directory)
+            if Self.hasOwnFolder(relativePath) {
+                try FileManager.default.removeItem(at: fileURL.deletingLastPathComponent())
             } else {
                 try FileManager.default.removeItem(at: fileURL)
             }

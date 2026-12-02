@@ -5,6 +5,43 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ## Unreleased
 
+### Security
+
+- **Custodian locks itself.** With App Lock on, the app now locks when
+  the Mac or its display sleeps, when the screen locks or another user
+  switches in, and after it has gone unused (15 minutes by default; 1
+  minute to an hour, or never). Turning App Lock off asks for Touch ID
+  or the password first. Settings → Privacy & Security.
+- **The lock screen covers everything.** The Import History window
+  ignored the lock, a sheet that was open when the app locked stayed
+  readable above the lock screen, the lock screen let the window behind
+  it show through, and Quick Look stayed open. All four are closed, and
+  the locked app no longer asks for Touch ID while it is in the
+  background.
+- **Backups can be encrypted.** Settings → Backup → Encrypt backups with
+  a passphrase. Custodian asks for the passphrase at each backup (never
+  storing it) and writes a `.custodianbackup` file: AES-256-GCM, key from
+  PBKDF2-HMAC-SHA256 with 600,000 rounds, Apple's own cryptography.
+  Restore recognises an encrypted backup and asks for its passphrase.
+  There is no recovery if the passphrase is lost.
+- **A restored backup can no longer loosen security.** A backup made
+  with App Lock off used to switch the lock off on the Mac it was
+  restored to. Restoring now only ever tightens the lock settings.
+- **A crafted backup or file path could reach outside the library.** A
+  backup whose database or attachment folders were symbolic links is
+  refused, and a stored file path containing `..` can no longer read,
+  move or delete a file outside the attachment library.
+- **Malformed zip, .xlsx and .docx files** with out-of-range sizes or
+  offsets could crash the app on import. They are now rejected.
+- **A report exported as CSV** could carry a spreadsheet formula in a
+  text cell (the request export already guarded against this).
+- **Assistants can't attach your private files.** The assistant helper
+  refuses to upload hidden files and folders in your home folder (SSH
+  keys, credentials, shell history), most of `~/Library`, and system
+  credential stores.
+- **Refresh from FOIA.gov** checks that every request goes to
+  `https://api.foia.gov` and keeps nothing on disk from the session.
+
 ### Added
 
 - **Redactions that didn't redact are flagged.** Every PDF is checked
@@ -16,6 +53,17 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   shows the covered text and never changes the file, and the results are
   kept outside the library and its backups. Assistants get the same
   answer from `check_redactions`.
+- **Every file is fingerprinted when it arrives** (SHA-256), documents
+  and saved mail alike, so Custodian can later show that a file is the
+  one the agency sent. **Copy SHA-256 Fingerprint** is in a document's
+  context menu; the check itself and its screens come next.
+- **Save a Copy Without Metadata…** (right-click a PDF or image, on a
+  request or in Documents) writes a copy without the author, software,
+  device, location and date details, and tells you what it left out. The
+  original is never changed. A PDF keeps its pages, text, links and
+  annotations; a JPEG or HEIC is re-encoded at high quality. The copy is
+  checked before it is kept. Word and Excel files are refused: save
+  them as PDF first.
 
 ### Changed
 

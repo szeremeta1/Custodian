@@ -118,6 +118,10 @@ final class OCRCoordinator {
 
     private var queue: [Attachment] = []
     private var isProcessing = false
+    /// The library of each attachment waiting or in flight, held open
+    /// until its pass has saved. A context doesn't keep its container
+    /// alive, and saving into one whose container is gone is a crash.
+    private var libraries: [ObjectIdentifier: ModelContainer] = [:]
 
     /// Number of attachments waiting or in flight — drives progress UI.
     private(set) var pendingCount = 0
@@ -145,6 +149,7 @@ final class OCRCoordinator {
         }
         guard !queue.contains(where: { $0 === attachment }) else { return }
         setState(of: attachment) { $0.ocrState = .pending }
+        libraries[ObjectIdentifier(attachment)] = attachment.modelContext?.container
         queue.append(attachment)
         pendingCount = queue.count + (isProcessing ? 1 : 0)
         processNextIfIdle()
@@ -188,6 +193,7 @@ final class OCRCoordinator {
 
         Task {
             await process(attachment)
+            libraries[ObjectIdentifier(attachment)] = nil
             isProcessing = false
             pendingCount = queue.count
             processNextIfIdle()

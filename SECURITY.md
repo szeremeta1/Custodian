@@ -49,27 +49,43 @@ the app's App Group container, and attachments and settings in the app's
 sandbox container, protected by FileVault when FileVault is on. Each
 launch keeps a copy of a non-empty database (the newest seven, in
 `Safety Copies` beside the store); these copies are as sensitive as the
-library. Custodian does not add its own encryption layer; if one is ever
-required, `PersistenceController` is the seam.
+library. Custodian does not encrypt the live library itself; if that is ever
+required, `PersistenceController` is the seam. Every document and saved
+email is fingerprinted (SHA-256) when it is filed.
 
-**App lock.** Settings → Security can require Touch ID or the account
-password (LocalAuthentication, `.deviceOwnerAuthentication`) to open the
-app. While locked, the main window, the Settings window and every menu
-command are blocked. The lock is an interface gate, not encryption: anyone
-with access to the user account and the container's files can read the
-data without the app.
+**App lock.** Settings → Privacy & Security can require Touch ID or the
+account password (LocalAuthentication, `.deviceOwnerAuthentication`) to
+open the app. With it on, the app locks at launch, when the Mac or its
+display sleeps, when the screen locks or another user switches in, and
+after an idle period (15 minutes by default). While locked, every window
+and open sheet is covered, Quick Look is closed, menu commands are
+blocked and assistants are refused. Turning the lock off requires
+authenticating first. The lock is an interface gate, not encryption:
+anyone with access to the user account and the container's files can read
+the data without the app.
 
 **No iCloud sync.** Removed in 1.3.2: CloudKit mirroring deletes the local
 library when it decides the iCloud account changed, which emptied a real
 library on 2026-11-30. The app carries no iCloud or push entitlements, and
 `Scripts/release.sh` refuses a build that does.
 
-**Backups.** Settings → Storage & Sync → Back Up Now… writes one zip with
-the database, attachments and settings. The zip is **not encrypted**:
-store it somewhere you trust. Restoring stages the archive inside the
-container and applies it on the next launch, before the library opens; the
-replaced data is kept in a `PreRestore-<timestamp>` folder. Extraction runs
-`/usr/bin/ditto` strictly inside the container.
+**Backups.** Settings → Backup → Back Up Now… writes one file with the
+database, attachments and settings. By default it is a plain zip, **not
+encrypted**: store it somewhere you trust. With **Encrypt backups with a
+passphrase** on, the zip is encrypted before it leaves the container:
+AES-256-GCM in 1 MB chunks, the key derived from the passphrase with
+PBKDF2-HMAC-SHA256 (600,000 rounds, random 16-byte salt), CryptoKit and
+CommonCrypto only. The header is authenticated with every chunk, so a
+truncated, reordered or edited file fails to open. The passphrase is
+asked for each time and never stored; a lost passphrase cannot be
+recovered. The format is described at the top of
+`Custodian/Core/Services/EncryptedArchive.swift`. Restoring stages the
+archive inside the container and applies it on the next launch, before
+the library opens; the replaced data is kept in a
+`PreRestore-<timestamp>` folder. Extraction runs `/usr/bin/ditto`
+strictly inside the container, a backup whose database or folders are
+symbolic links is refused, and restored settings can turn the app lock
+and backup encryption on but never off.
 
 **Updates.** Every release is signed with the maintainer's Developer ID
 (team `7WMQ9ZV6V8`; `codesign -dv /Applications/Custodian.app` shows it)
@@ -96,7 +112,8 @@ App Group, only while access is on, so only programs running as the user
 on this Mac can connect; there is no network listener. The helper is not
 sandboxed (hardened runtime only), because it reads the files an
 assistant asks it to attach with that assistant's own file access; it
-never opens the library. The app is the one gate: access mode (read only,
+never opens the library, and it refuses hidden files and folders in the
+home folder, most of `~/Library` and system credential stores. The app is the one gate: access mode (read only,
 changes, or changes the user approves one by one), optional workspace
 limits, the app lock, version checks, a rate limit and a log of every call
 with Undo. Assistants can't delete requests or workspaces, touch backups,

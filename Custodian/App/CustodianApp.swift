@@ -16,6 +16,8 @@ import SwiftUI
 struct CustodianApp: App {
     @State private var environment: AppEnvironment
     @State private var appState = AppState()
+    /// Covers open sheets while the app is locked; nil under tests.
+    @State private var lockCurtain: LockCurtain?
     /// Files dropped on the Dock icon or opened with Custodian.
     @NSApplicationDelegateAdaptor private var appDelegate: CustodianAppDelegate
 
@@ -30,6 +32,9 @@ struct CustodianApp: App {
             _appState = State(initialValue: appState)
             DemoLibrary.applyLaunchNavigation(to: appState, environment: environment)
             environment.assistants.approver = AssistantApprovalPresenter()
+            let curtain = LockCurtain(environment: environment)
+            curtain.start()
+            _lockCurtain = State(initialValue: curtain)
             return
         }
         #endif
@@ -44,6 +49,11 @@ struct CustodianApp: App {
         if !AppEnvironment.isHostingTests {
             // Asks the user about each change in "approve changes" mode.
             environment.assistants.approver = AssistantApprovalPresenter()
+            // Lock on sleep, screen lock and idle; cover sheets while locked.
+            environment.appLock.startMonitoring()
+            let curtain = LockCurtain(environment: environment)
+            curtain.start()
+            _lockCurtain = State(initialValue: curtain)
         }
         _environment = State(initialValue: environment)
         // The Shortcuts action imports through the same environment.
@@ -78,6 +88,7 @@ struct CustodianApp: App {
         // File → Import History: every import, with Revert.
         Window("Import History", id: ImportHistoryView.windowID) {
             ImportHistoryView()
+                .appLockGate()
                 .environment(environment)
         }
         .modelContainer(environment.modelContainer)

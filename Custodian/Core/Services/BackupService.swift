@@ -62,6 +62,11 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var notifyDueToday: Bool?
     var notifyOverdue: Bool?
     var appLockEnabled: Bool?
+    /// Nil in backups made before the app could lock itself.
+    var autoLockOnSleep: Bool?
+    var autoLockIdleMinutes: Int?
+    /// Nil in backups made before backups could be encrypted.
+    var encryptBackups: Bool?
     var preferredEmailClient: String?
     var feeContactThreshold: String?
     var requestSortKey: String?
@@ -92,6 +97,9 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             notifyDueToday: settings.notifyDueToday,
             notifyOverdue: settings.notifyOverdue,
             appLockEnabled: settings.appLockEnabled,
+            autoLockOnSleep: settings.autoLockOnSleep,
+            autoLockIdleMinutes: settings.autoLockIdleMinutes,
+            encryptBackups: settings.encryptBackups,
             preferredEmailClient: settings.preferredEmailClientRaw,
             feeContactThreshold: settings.feeContactThreshold,
             requestSortKey: settings.requestSortKeyRaw,
@@ -107,7 +115,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     /// was made) leave the current value untouched. The last-backup stamp,
     /// Setup Assistant progress and AI assistant access are deliberately
     /// not carried across machines: restoring a backup must never quietly
-    /// let assistants in.
+    /// let assistants in. For the same reason the app lock is only
+    /// ever tightened.
     @MainActor
     func apply(to settings: AppSettings) {
         if let requesterName { settings.requesterName = requesterName }
@@ -121,7 +130,15 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let dueSoonLeadDays { settings.dueSoonLeadDays = dueSoonLeadDays }
         if let notifyDueToday { settings.notifyDueToday = notifyDueToday }
         if let notifyOverdue { settings.notifyOverdue = notifyOverdue }
-        if let appLockEnabled { settings.appLockEnabled = appLockEnabled }
+        // A backup can turn the lock on, never off: restoring an archive
+        // made on an unlocked Mac must not quietly unlock this one.
+        if appLockEnabled == true { settings.appLockEnabled = true }
+        if autoLockOnSleep == true { settings.autoLockOnSleep = true }
+        if let autoLockIdleMinutes, autoLockIdleMinutes > 0,
+           settings.autoLockIdleMinutes == 0 || autoLockIdleMinutes < settings.autoLockIdleMinutes {
+            settings.autoLockIdleMinutes = autoLockIdleMinutes
+        }
+        if encryptBackups == true { settings.encryptBackups = true }
         if let preferredEmailClient { settings.preferredEmailClientRaw = preferredEmailClient }
         if let feeContactThreshold { settings.feeContactThreshold = feeContactThreshold }
         if let requestSortKey { settings.requestSortKeyRaw = requestSortKey }
@@ -189,6 +206,9 @@ nonisolated enum BackupError: Error, LocalizedError {
     case zipFailed(underlying: Error?)
     case extractionFailed(status: Int32)
     case notABackup
+    case unsafeContents
+    case passphraseRequired
+    case encryption(EncryptedArchiveError)
     case restoreStagingFailed(underlying: Error)
 
     var errorDescription: String? {
@@ -203,6 +223,12 @@ nonisolated enum BackupError: Error, LocalizedError {
             "The archive could not be opened. It may be damaged or not a zip file."
         case .notABackup:
             "This zip does not look like a Custodian backup — no Database/default.store inside."
+        case .unsafeContents:
+            "This backup can't be restored: its database or one of its folders is a link to somewhere else, which a real Custodian backup never contains."
+        case .passphraseRequired:
+            "This backup is encrypted. Enter its passphrase to restore it."
+        case .encryption(let error):
+            error.errorDescription ?? "The backup could not be encrypted or decrypted."
         case .restoreStagingFailed(let underlying):
             "The restore could not be prepared: \(underlying.localizedDescription)"
         }
@@ -233,6 +259,7 @@ actor BackupService {
         attachmentsURL: URL,
         linkedFiles: [LinkedFileSource] = [],
         settings: SettingsSnapshot?,
+        passphrase: String? = nil,
         to destination: URL
     ) throws -> BackupManifest {
         guard fileManager.fileExists(atPath: storeURL.path) else {
@@ -310,7 +337,20 @@ actor BackupService {
             try encoder.encode(settings).write(to: staging.appending(path: "Settings.json"))
         }
 
-        try Self.zip(directory: staging, to: destination)
+        if let passphrase {
+            // Zip inside the container, then write only the encrypted
+            // file to the place the user chose: the plain zip never
+            // touches their disk, a shared folder or a cloud drive.
+            let plainZip = workRoot.appending(path: "plain.zip")
+            try Self.zip(directory: staging, to: plainZip)
+            do {
+                try EncryptedArchive.encrypt(fileAt: plainZip, to: destination, passphrase: passphrase)
+            } catch let error as EncryptedArchiveError {
+                throw BackupError.encryption(error)
+            }
+        } else {
+            try Self.zip(directory: staging, to: destination)
+        }
         Self.logger.info("Backup written to \(destination.path, privacy: .public)")
         return manifest
     }
@@ -320,7 +360,10 @@ actor BackupService {
     /// Extracts a backup zip into temp and validates it, returning enough
     /// detail for a confirmation dialog. Caller must eventually remove
     /// `extractionRoot` (staging a restore does this by moving it).
-    func inspect(backupAt zipURL: URL) throws -> BackupContents {
+    ///
+    /// An encrypted backup needs its `passphrase`; without one this throws
+    /// `passphraseRequired`, so the caller can ask and try again.
+    func inspect(backupAt zipURL: URL, passphrase: String? = nil) throws -> BackupContents {
         let extractionRoot = fileManager.temporaryDirectory
             .appending(path: "CustodianRestore-\(UUID().uuidString)", directoryHint: .isDirectory)
         try fileManager.createDirectory(at: extractionRoot, withIntermediateDirectories: true)
@@ -330,7 +373,20 @@ actor BackupService {
         let accessing = zipURL.startAccessingSecurityScopedResource()
         defer { if accessing { zipURL.stopAccessingSecurityScopedResource() } }
         let localZip = extractionRoot.appending(path: "backup.zip")
-        try fileManager.copyItem(at: zipURL, to: localZip)
+        if EncryptedArchive.isEncrypted(zipURL) {
+            guard let passphrase, !passphrase.isEmpty else {
+                try? fileManager.removeItem(at: extractionRoot)
+                throw BackupError.passphraseRequired
+            }
+            do {
+                try EncryptedArchive.decrypt(fileAt: zipURL, to: localZip, passphrase: passphrase)
+            } catch let error as EncryptedArchiveError {
+                try? fileManager.removeItem(at: extractionRoot)
+                throw BackupError.encryption(error)
+            }
+        } else {
+            try fileManager.copyItem(at: zipURL, to: localZip)
+        }
 
         let extracted = extractionRoot.appending(path: "extracted", directoryHint: .isDirectory)
         try Self.unzip(archive: localZip, to: extracted)
@@ -338,6 +394,10 @@ actor BackupService {
         guard let payloadRoot = Self.findPayloadRoot(under: extracted) else {
             try? fileManager.removeItem(at: extractionRoot)
             throw BackupError.notABackup
+        }
+        guard Self.hasSafeStructure(payloadRoot: payloadRoot) else {
+            try? fileManager.removeItem(at: extractionRoot)
+            throw BackupError.unsafeContents
         }
 
         let decoder = JSONDecoder()
@@ -366,6 +426,23 @@ actor BackupService {
                 under: payloadRoot.appending(path: Self.linkedFilesDirectoryName, directoryHint: .isDirectory)
             )
         )
+    }
+
+    /// The extension of an encrypted backup: it is not a zip any more, and
+    /// must not look like one to Archive Utility.
+    nonisolated static let encryptedFileExtension = "custodianbackup"
+
+    /// "Custodian-Backup-2026-12-02.zip", or ".custodianbackup" encrypted.
+    nonisolated static func suggestedFileName(encrypted: Bool, now: Date = .now) -> String {
+        let day = now.formatted(.iso8601.year().month().day().dateSeparator(.dash))
+        return "Custodian-Backup-\(day).\(encrypted ? encryptedFileExtension : "zip")"
+    }
+
+    /// Whether the file is a passphrase-encrypted backup.
+    nonisolated static func isEncryptedBackup(_ url: URL) -> Bool {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        return EncryptedArchive.isEncrypted(url)
     }
 
     /// Removes the temp extraction of an inspected backup the user decided
@@ -641,6 +718,28 @@ actor BackupService {
             at: root, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]
         )) ?? []
         return children.first(where: isPayload)
+    }
+
+    /// A restore moves the backup's Database, Attachments and LinkedFiles
+    /// into the container. Each must be a real folder, and every database
+    /// file a real file: a symbolic link in their place would make the
+    /// restored library read, and later remove, whatever the link points
+    /// at. Files deeper inside the attachment folders are left alone.
+    nonisolated static func hasSafeStructure(payloadRoot: URL) -> Bool {
+        let fileManager = FileManager.default
+        func kind(_ url: URL) -> FileAttributeType? {
+            (try? fileManager.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType
+        }
+        let folders = ["Database", "Attachments", "Attachments/Attachments", linkedFilesDirectoryName]
+        for folder in folders {
+            let url = payloadRoot.appending(path: folder)
+            if let type = kind(url), type != .typeDirectory { return false }
+        }
+        let database = payloadRoot.appending(path: "Database", directoryHint: .isDirectory)
+        for name in (try? fileManager.contentsOfDirectory(atPath: database.path)) ?? [] {
+            if kind(database.appending(path: name)) != .typeRegular { return false }
+        }
+        return kind(payloadRoot) == .typeDirectory
     }
 
     private nonisolated static func fileSize(at url: URL) -> Int64 {
