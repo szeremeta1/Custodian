@@ -152,6 +152,8 @@ nonisolated enum BackupError: Error, LocalizedError {
     case extractionFailed(status: Int32)
     case notABackup
     case unsafeContents
+    case passphraseRequired
+    case encryption(EncryptedArchiveError)
     case restoreStagingFailed(underlying: Error)
 
     var errorDescription: String? {
@@ -168,6 +170,10 @@ nonisolated enum BackupError: Error, LocalizedError {
             "This zip does not look like a Custodian backup — no Database/default.store inside."
         case .unsafeContents:
             "This backup can't be restored: its database or one of its folders is a link to somewhere else, which a real Custodian backup never contains."
+        case .passphraseRequired:
+            "This backup is encrypted. Enter its passphrase to restore it."
+        case .encryption(let error):
+            error.errorDescription ?? "The backup could not be encrypted or decrypted."
         case .restoreStagingFailed(let underlying):
             "The restore could not be prepared: \(underlying.localizedDescription)"
         }
@@ -198,6 +204,7 @@ actor BackupService {
         attachmentsURL: URL,
         linkedFiles: [LinkedFileSource] = [],
         settings: SettingsSnapshot?,
+        passphrase: String? = nil,
         to destination: URL
     ) throws -> BackupManifest {
         guard fileManager.fileExists(atPath: storeURL.path) else {
@@ -275,7 +282,20 @@ actor BackupService {
             try encoder.encode(settings).write(to: staging.appending(path: "Settings.json"))
         }
 
-        try Self.zip(directory: staging, to: destination)
+        if let passphrase {
+            // Zip inside the container, then write only the encrypted
+            // file to the place the user chose: the plain zip never
+            // touches their disk, a shared folder or a cloud drive.
+            let plainZip = workRoot.appending(path: "plain.zip")
+            try Self.zip(directory: staging, to: plainZip)
+            do {
+                try EncryptedArchive.encrypt(fileAt: plainZip, to: destination, passphrase: passphrase)
+            } catch let error as EncryptedArchiveError {
+                throw BackupError.encryption(error)
+            }
+        } else {
+            try Self.zip(directory: staging, to: destination)
+        }
         Self.logger.info("Backup written to \(destination.path, privacy: .public)")
         return manifest
     }
@@ -285,7 +305,10 @@ actor BackupService {
     /// Extracts a backup zip into temp and validates it, returning enough
     /// detail for a confirmation dialog. Caller must eventually remove
     /// `extractionRoot` (staging a restore does this by moving it).
-    func inspect(backupAt zipURL: URL) throws -> BackupContents {
+    ///
+    /// An encrypted backup needs its `passphrase`; without one this throws
+    /// `passphraseRequired`, so the caller can ask and try again.
+    func inspect(backupAt zipURL: URL, passphrase: String? = nil) throws -> BackupContents {
         let extractionRoot = fileManager.temporaryDirectory
             .appending(path: "CustodianRestore-\(UUID().uuidString)", directoryHint: .isDirectory)
         try fileManager.createDirectory(at: extractionRoot, withIntermediateDirectories: true)
@@ -295,7 +318,20 @@ actor BackupService {
         let accessing = zipURL.startAccessingSecurityScopedResource()
         defer { if accessing { zipURL.stopAccessingSecurityScopedResource() } }
         let localZip = extractionRoot.appending(path: "backup.zip")
-        try fileManager.copyItem(at: zipURL, to: localZip)
+        if EncryptedArchive.isEncrypted(zipURL) {
+            guard let passphrase, !passphrase.isEmpty else {
+                try? fileManager.removeItem(at: extractionRoot)
+                throw BackupError.passphraseRequired
+            }
+            do {
+                try EncryptedArchive.decrypt(fileAt: zipURL, to: localZip, passphrase: passphrase)
+            } catch let error as EncryptedArchiveError {
+                try? fileManager.removeItem(at: extractionRoot)
+                throw BackupError.encryption(error)
+            }
+        } else {
+            try fileManager.copyItem(at: zipURL, to: localZip)
+        }
 
         let extracted = extractionRoot.appending(path: "extracted", directoryHint: .isDirectory)
         try Self.unzip(archive: localZip, to: extracted)
@@ -335,6 +371,13 @@ actor BackupService {
                 under: payloadRoot.appending(path: Self.linkedFilesDirectoryName, directoryHint: .isDirectory)
             )
         )
+    }
+
+    /// Whether the file is a passphrase-encrypted backup.
+    nonisolated static func isEncryptedBackup(_ url: URL) -> Bool {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        return EncryptedArchive.isEncrypted(url)
     }
 
     /// Removes the temp extraction of an inspected backup the user decided
