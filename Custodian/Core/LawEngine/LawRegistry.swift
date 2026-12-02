@@ -24,6 +24,11 @@ nonisolated struct LawRegistry: Sendable {
         lawsByID[id]
     }
 
+    /// All registered laws by name, for lists a person scans or searches.
+    var alphabetical: [any PublicRecordsLaw] {
+        all.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
     /// The registry Custodian ships with.
     static func standard() -> LawRegistry {
         LawRegistry(laws: [

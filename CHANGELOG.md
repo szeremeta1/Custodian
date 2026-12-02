@@ -3,6 +3,90 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
+## Unreleased
+
+### Changed
+
+- **Choosing an agency, a request or a law no longer opens a menu the
+  size of the screen.** With hundreds of requests and agencies, every
+  such pop-up listed one item per record. They are now a small searchable
+  list: type any part of the name (any word order, accents ignored,
+  initials like "fbi" work), move with ↑ ↓, press Return. The agencies
+  and requests you used most recently are on top; laws are alphabetical
+  with the ones your library files under first. This covers the request
+  editor and inspector, the Generator, Templates, Contacts, Forms, the
+  agency and workspace editors, the Setup Assistant, and the import
+  review (where a document goes, and which agency a spelling means). The
+  report builder's Workspaces, Laws, Agencies, Statuses and Tags filters
+  tick their choices from the same searchable list.
+- **The Generator can write for any request**, not only the 40 most
+  recently changed.
+- **Tags:** the inspector lists the tags you already have, searchable, so
+  the same tag isn't typed twice under two spellings.
+- **An agency's page** shows its newest 8 requests with Show All, instead
+  of every request it ever received.
+- **File on Request** in Documents also finds a request by its reference
+  number.
+- **Settings is reorganized** like System Settings: a sidebar of panes
+  with a search field, in place of a row of tabs that had run out of
+  room. Requester details have their own pane, Backup has its own pane
+  (out of "Storage & Sync", which no longer syncs anything), and the mail
+  app choice moved into General. A new Requests pane holds the law new
+  requests usually use, with a worked example of its deadline (before, it
+  could only be set in the Setup Assistant), and the status editor, which
+  is no longer a pane of its own.
+- **Documents you add are copied into Custodian**, and linking to files
+  where they are is under Advanced in Settings → Storage, with what can
+  go wrong spelled out. The Setup Assistant no longer asks.
+- The Backup pane says when you've never backed up, or the last backup is
+  a month old.
+
+### Fixed
+
+- **Reminders could be on and never arrive.** If macOS wasn't allowing
+  Custodian to show notifications, Settings said nothing. Notifications
+  now shows a warning with a button that asks macOS, or opens its
+  notification settings.
+- **Backups left out three settings**: the usual law, the column mappings
+  Import remembers, and whether the sample library is loaded. They now
+  round-trip, and a test fails when a new setting is neither backed up
+  nor deliberately left out.
+- **Renaming a status only stuck if you pressed Return**, and changing
+  "Counts as open" wasn't saved until something else saved. Both now save
+  when you finish the edit. A status's color swatch, which had been
+  drawn as a bare arrow, shows its color and opens a palette of named
+  colors, and adding a status whose name is taken says so.
+- **Assistants could set a reminder lead time of at most 10 business
+  days** while Settings allowed 14. One limit (14) applies everywhere.
+- **Report charts were unreadable.** In every bar chart the names were
+  struck through by the bars and sat one row above their own bar, so
+  "Requests by Workspace" looked as if it disagreed with its table (the
+  figures were always the same; the labels were misplaced). Cause: the
+  charts relied on Swift Charts' automatic category axis, which draws
+  each name inside the plot at the top edge of its row. Names now have a
+  column of their own beside the bars, long agency names truncate with
+  the full name on hover, each figure sits after its bar, and the chart
+  is as tall as its bars need (up to 12; the table has every row).
+- **Charts drew "nothing to measure" as 0.** An agency with no
+  acknowledgement on record showed a stray "0" for its median. Groups
+  with no figure are left out of the chart, and a chart that would be
+  nothing but zeros is not drawn.
+- **Agency Response Times** charted days to acknowledge while sorted by
+  days to first response. It charts the figure it is sorted by.
+- **Column and line charts** wrap long group names onto two lines and
+  thin out month labels instead of cutting them to "Ja…"; count axes use
+  whole numbers; percentages always run 0 to 100%.
+- **Donuts** with more than eight groups sum the small ones into
+  "Other" so the ring still adds up, and the key shows each share.
+- **Report tables** open every column wide enough for its title
+  ("Median Days to First Response" was "Median Days t…"), and the totals
+  under the table keep their full titles, scrolling sideways in a narrow
+  window instead of shortening to "On-Time R…".
+- **Statistics:** the Deadlines, Deadlines by Law and Exemptions cards
+  had the same struck-through labels; "How Requests Were Sent" was a
+  single gray ring; bucket names were cut short. All fixed with the same
+  chart code the reports use.
+
 ## 1.3.2 (build 10) — 2026-12-01
 
 Assistants can do what you can do.

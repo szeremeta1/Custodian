@@ -332,7 +332,7 @@ request or workspace. See [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md), and
 
 ### Backup and security
 
-- **Backup and restore.** Settings → Storage & Sync → **Back Up Now…**
+- **Backup and restore.** Settings → Backup → **Back Up Now…**
   saves the whole library (database, attachments, settings) as one zip;
   **Restore from Backup…** stages it, applies it on the next launch
   before the library opens, and keeps the replaced data in a
@@ -562,7 +562,7 @@ Custodian/
 │   │   │                       Notifications · Email · Export · Search · Backup · Generator ·
 │   │   │                       Federal directory · Filing Helper · Updates · AI ·
 │   │   │                       Import/ (ImportEngine) · Assistants/ (MCP)
-│   │   └── Utilities/          CSV · ColorHex · Formatters · MoneyInput · WebAddress
+│   │   └── Utilities/          CSV · ChoiceSearch · ColorHex · Formatters · MoneyInput · WebAddress
 │   ├── Features/               SwiftUI views by feature (Root, Requests, Documents, Dashboard,
 │   │                           Search, Reports, Import, ImportExport, Setup, Assistants,
 │   │                           Agencies, Contacts, Templates, Forms, Generator, Workspaces,

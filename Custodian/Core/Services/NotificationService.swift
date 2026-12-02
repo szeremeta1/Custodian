@@ -46,10 +46,14 @@ final class NotificationService {
     private static let identifierPrefix = "custodian.request."
 
     private(set) var isAuthorized = false
+    /// macOS hasn't asked the user yet, so asking shows its prompt. Once
+    /// they've answered, only System Settings changes the answer.
+    private(set) var canPromptForAuthorization = true
 
     func refreshAuthorizationStatus() async {
         let settings = await center.notificationSettings()
         isAuthorized = settings.authorizationStatus == .authorized
+        canPromptForAuthorization = settings.authorizationStatus == .notDetermined
     }
 
     /// Prompts on first use; quietly no-ops if already decided.
@@ -60,6 +64,7 @@ final class NotificationService {
             logger.error("Notification authorization failed: \(error)")
             isAuthorized = false
         }
+        canPromptForAuthorization = false
     }
 
     /// One-off, immediate alert — used by the correspondence tripwire when

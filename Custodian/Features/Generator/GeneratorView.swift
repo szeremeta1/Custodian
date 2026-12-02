@@ -61,9 +61,6 @@ struct GeneratorView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
 
-    @Query(sort: \RecordsRequest.updatedAt, order: .reverse) private var requests: [RecordsRequest]
-    @Query(sort: \Agency.name) private var agencies: [Agency]
-
     @State private var selectedAgency: Agency?
     @State private var commercialPurpose = ""
     @State private var expeditedJustification = ""
@@ -117,20 +114,15 @@ struct GeneratorView: View {
         VStack(spacing: 0) {
             // Subject controls
             HStack(spacing: 12) {
-                Picker("Request", selection: requestBinding) {
-                    Text("No Request").tag(RecordsRequest?.none)
-                    ForEach(pickerRequests) { request in
-                        Text(request.displayTitle).tag(RecordsRequest?.some(request))
-                    }
-                }
-                .frame(maxWidth: 320)
+                RequestPicker(title: "Request", selection: requestBinding, noneTitle: "No Request", style: .bordered)
+                    .frame(maxWidth: 320)
 
-                Picker("Agency", selection: $selectedAgency) {
-                    Text(request?.agency != nil ? "From Request" : "None").tag(Agency?.none)
-                    ForEach(agencies) { agency in
-                        Text(agency.displayName).tag(Agency?.some(agency))
-                    }
-                }
+                AgencyPicker(
+                    title: "Agency",
+                    selection: $selectedAgency,
+                    noneTitle: request?.agency != nil ? "From Request" : "None",
+                    style: .bordered
+                )
                 .frame(maxWidth: 280)
 
                 Spacer()
@@ -265,17 +257,6 @@ struct GeneratorView: View {
                 }
             }
         }
-    }
-
-    /// Recent requests that aren't archived, always including the current
-    /// subject so the picker never shows an empty selection for an older
-    /// or archived request.
-    private var pickerRequests: [RecordsRequest] {
-        var result = Array(requests.unarchived.prefix(40))
-        if let request, !result.contains(where: { $0 === request }) {
-            result.insert(request, at: 0)
-        }
-        return result
     }
 
     private var requestBinding: Binding<RecordsRequest?> {

@@ -36,6 +36,9 @@ nonisolated struct ReportChartPoint: Sendable, Identifiable, Hashable {
     var label: String
     var value: Double
     var colorHex: String?
+    /// The group had nothing to measure (a median with no answers yet):
+    /// the table shows a dash, and the chart must not draw it as zero.
+    var isBlank = false
 }
 
 nonisolated struct ReportResult: Sendable {

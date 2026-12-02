@@ -372,38 +372,32 @@ private struct ReportOrderedList<Item: Identifiable & Hashable>: View {
     }
 }
 
-/// Pick any number of choices from a menu; none picked means all.
+/// Pick any number of choices from a searchable list; none picked means
+/// all. Agencies and tags grow with the library, so this is never a menu
+/// with one item per choice.
 private struct ReportChoiceMenu: View {
     let title: String
     let choices: [ReportOptions.Choice]
     @Binding var selection: [String]
 
-    private var summary: String {
-        switch selection.count {
-        case 0: return "Any"
-        case 1: return choices.first { $0.id == selection[0] }?.name ?? "1 Selected"
-        default: return "\(selection.count) Selected"
-        }
-    }
-
     var body: some View {
-        LabeledContent(title) {
-            Menu(summary) {
-                Button("Any") { selection = [] }
-                    .disabled(selection.isEmpty)
-                Divider()
-                ForEach(choices) { choice in
-                    Toggle(choice.name, isOn: Binding(
-                        get: { selection.contains(choice.id) },
-                        set: { isOn in
-                            selection.removeAll { $0 == choice.id }
-                            if isOn { selection.append(choice.id) }
-                        }
-                    ))
+        SearchableMultiPicker(
+            title: title,
+            selection: Binding(
+                get: { Set(selection) },
+                // Kept in the list's own order, so a saved report doesn't
+                // change just because rows were ticked in another order. A
+                // saved choice the library no longer has stays until the
+                // selection is cleared.
+                set: { chosen in
+                    let known = choices.map(\.id)
+                    selection = known.filter(chosen.contains) + selection.filter { chosen.contains($0) && !known.contains($0) }
                 }
-            }
-            .fixedSize()
-            .disabled(choices.isEmpty)
-        }
+            ),
+            emptyTitle: "Any",
+            choices: choices.map { PickerChoice(value: $0.id, title: $0.name) },
+            prompt: "Search \(title.lowercased())"
+        )
+        .disabled(choices.isEmpty)
     }
 }

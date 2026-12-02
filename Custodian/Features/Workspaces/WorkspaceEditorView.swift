@@ -10,7 +10,6 @@ import SwiftData
 import SwiftUI
 
 struct WorkspaceEditorView: View {
-    @Environment(AppEnvironment.self) private var environment
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -59,11 +58,7 @@ struct WorkspaceEditorView: View {
                 TextField("Name", text: $name, prompt: Text("e.g. Police Incident"))
                 TextField("Purpose (optional)", text: $summary, axis: .vertical)
                     .lineLimit(2...4)
-                Picker("Default law for new requests", selection: $defaultLawID) {
-                    ForEach(environment.lawRegistry.all, id: \.id) { law in
-                        Text(law.displayName).tag(law.id)
-                    }
-                }
+                LawPicker(title: "Default law for new requests", selection: $defaultLawID)
 
                 Section("Icon") {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {

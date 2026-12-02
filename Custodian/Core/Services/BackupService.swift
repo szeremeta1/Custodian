@@ -71,6 +71,14 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var requestSortAscending: Bool?
     /// Saved reports (JSON); nil in backups made before reports could be saved.
     var savedReports: String?
+    /// The law new requests use by default; nil in backups made before it
+    /// was carried.
+    var defaultLawID: String?
+    /// Column mappings remembered per spreadsheet layout.
+    var importMappingPresets: Data?
+    /// The import batch holding the sample library, if the backed-up
+    /// library had it loaded.
+    var sampleDataBatchID: String?
 
     @MainActor
     static func capture(from settings: AppSettings) -> SettingsSnapshot {
@@ -93,15 +101,19 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             feeContactThreshold: settings.feeContactThreshold,
             requestSortKey: settings.requestSortKeyRaw,
             requestSortAscending: settings.requestSortAscending,
-            savedReports: settings.savedReportsJSON
+            savedReports: settings.savedReportsJSON,
+            defaultLawID: settings.defaultLawID,
+            importMappingPresets: settings.importMappingPresetsData,
+            sampleDataBatchID: settings.sampleDataBatchID
         )
     }
 
     /// Applies every captured value; nils (fields added after the backup
-    /// was made) leave the current value untouched. iCloud sync, the
-    /// last-backup stamp, and AI assistant access are deliberately not carried across machines:
-    /// restoring a backup must never quietly let assistants in. For the
-    /// same reason the app lock is only ever tightened.
+    /// was made) leave the current value untouched. The last-backup stamp,
+    /// Setup Assistant progress and AI assistant access are deliberately
+    /// not carried across machines: restoring a backup must never quietly
+    /// let assistants in. For the same reason the app lock is only
+    /// ever tightened.
     @MainActor
     func apply(to settings: AppSettings) {
         if let requesterName { settings.requesterName = requesterName }
@@ -128,6 +140,45 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let requestSortKey { settings.requestSortKeyRaw = requestSortKey }
         if let requestSortAscending { settings.requestSortAscending = requestSortAscending }
         if let savedReports { settings.savedReportsJSON = savedReports }
+        if let defaultLawID { settings.defaultLawID = defaultLawID }
+        if let importMappingPresets { settings.importMappingPresetsData = importMappingPresets }
+        // Names a row in the library being replaced, so the current value
+        // can't outlive it: a backup that doesn't say has no sample library.
+        settings.sampleDataBatchID = sampleDataBatchID ?? ""
+    }
+}
+
+/// How long ago the last backup was made, in calendar days (start of day
+/// in the user's calendar, not 24-hour spans), and whether that's long
+/// enough to say something.
+nonisolated enum BackupFreshness: Equatable, Sendable {
+    case never
+    case recent(days: Int)
+    case stale(days: Int)
+
+    /// A backup this many days old, or older, is worth a nudge.
+    static let staleAfterDays = 30
+
+    init(lastBackup: Date?, now: Date = .now, calendar: Calendar = .current) {
+        guard let lastBackup else {
+            self = .never
+            return
+        }
+        let days = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: lastBackup),
+            to: calendar.startOfDay(for: now)
+        ).day ?? 0
+        self = days >= Self.staleAfterDays ? .stale(days: days) : .recent(days: max(days, 0))
+    }
+
+    /// What to tell the user, or nil when the last backup is recent.
+    var warning: String? {
+        switch self {
+        case .never: "You haven’t backed up yet."
+        case .recent: nil
+        case .stale(let days): "Your last backup was \(days) days ago."
+        }
     }
 }
 

@@ -3,7 +3,8 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Settings → Statuses: rename, recolor, add and delete request statuses.
+//  The status editor (Settings → Requests → Edit Statuses…): rename,
+//  recolor, add and delete request statuses.
 //
 
 import SwiftData
@@ -17,6 +18,8 @@ struct StatusSettingsPane: View {
     @Query(sort: \StatusDefinition.sortOrder) private var definitions: [StatusDefinition]
 
     @State private var newStatusName = ""
+    /// The name that couldn't be added because a status already has it.
+    @State private var duplicateName: String?
 
     var body: some View {
         Form {
@@ -32,12 +35,20 @@ struct StatusSettingsPane: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section("Add Custom Status") {
+            Section {
                 HStack {
                     TextField("Status name", text: $newStatusName)
                         .onSubmit(addStatus)
                     Button("Add", action: addStatus)
                         .disabled(newStatusName.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            } header: {
+                Text("Add Custom Status")
+            } footer: {
+                if let duplicateName {
+                    Text("There’s already a status named “\(duplicateName)”.")
+                        .font(.caption)
+                        .foregroundStyle(.red)
                 }
             }
         }
@@ -51,7 +62,11 @@ struct StatusSettingsPane: View {
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty }
             .joined(separator: "-")
-        guard environment.statusCatalog.definition(for: key) == nil else { return }
+        guard environment.statusCatalog.definition(for: key) == nil else {
+            duplicateName = name
+            return
+        }
+        duplicateName = nil
 
         let definition = StatusDefinition(
             key: key,
@@ -76,35 +91,23 @@ private struct StatusDefinitionRow: View {
     @Bindable var definition: StatusDefinition
     @State private var isConfirmingDelete = false
     @State private var requestsUsingStatus = 0
+    /// The name as typed; it becomes the status's name when editing ends.
+    @State private var nameDraft = ""
+    @FocusState private var isEditingName: Bool
+    @State private var isChoosingColor = false
 
     var body: some View {
         HStack(spacing: 10) {
-            Menu {
-                ForEach(CustodianPalette.hexValues, id: \.self) { hex in
-                    Button {
-                        definition.colorHex = hex
-                        try? modelContext.save()
-                        environment.statusCatalog.load(from: modelContext)
-                    } label: {
-                        HStack {
-                            Image(systemName: "circle.fill")
-                            Text(hex)
-                        }
-                    }
-                }
-            } label: {
-                Circle()
-                    .fill(Color(hex: definition.colorHex))
-                    .frame(width: 14, height: 14)
-            }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+            colorSwatch
 
-            TextField("Name", text: $definition.name)
+            TextField("Name", text: $nameDraft)
+                .labelsHidden()
                 .textFieldStyle(.plain)
-                .onSubmit {
-                    try? modelContext.save()
-                    environment.statusCatalog.load(from: modelContext)
+                .multilineTextAlignment(.leading)
+                .focused($isEditingName)
+                .onSubmit(commitName)
+                .onChange(of: isEditingName) { _, isEditing in
+                    if !isEditing { commitName() }
                 }
 
             Spacer()
@@ -113,6 +116,7 @@ private struct StatusDefinitionRow: View {
                 .toggleStyle(.checkbox)
                 .font(.caption)
                 .disabled(definition.isBuiltIn)
+                .onChange(of: definition.isOpen) { save() }
 
             if !definition.isBuiltIn {
                 Button {
@@ -127,6 +131,10 @@ private struct StatusDefinitionRow: View {
                 .accessibilityLabel("Delete \(definition.name)")
             }
         }
+        .onAppear { nameDraft = definition.name }
+        .onChange(of: definition.name) { _, name in
+            if !isEditingName { nameDraft = name }
+        }
         .confirmationDialog(
             "Delete “\(definition.name)”?",
             isPresented: $isConfirmingDelete
@@ -139,6 +147,50 @@ private struct StatusDefinitionRow: View {
                  ? "\(requestsUsingStatus) request\(requestsUsingStatus == 1 ? "" : "s") currently use\(requestsUsingStatus == 1 ? "s" : "") this status and will return to Draft."
                  : "No requests currently use this status.")
         }
+    }
+
+    /// The swatch. Clicking it opens the palette, as choosing a list's
+    /// color does in Reminders.
+    private var colorSwatch: some View {
+        Button {
+            isChoosingColor = true
+        } label: {
+            Circle()
+                .fill(Color(hex: definition.colorHex))
+                .frame(width: 16, height: 16)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help("Change color")
+        .accessibilityLabel("Color of \(definition.name)")
+        .accessibilityValue(CustodianPalette.name(forHex: definition.colorHex) ?? definition.colorHex)
+        .popover(isPresented: $isChoosingColor, arrowEdge: .bottom) {
+            StatusColorPalette(selection: definition.colorHex) { hex in
+                definition.colorHex = hex
+                save()
+                isChoosingColor = false
+            }
+        }
+    }
+
+    /// Takes the typed name once editing ends, by Return or by clicking
+    /// away. An empty name is not a name: the old one comes back.
+    private func commitName() {
+        let name = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            nameDraft = definition.name
+            return
+        }
+        nameDraft = name
+        guard name != definition.name else { return }
+        definition.name = name
+        save()
+    }
+
+    /// Saves the status and tells the rest of the app about it.
+    private func save() {
+        try? modelContext.save()
+        environment.statusCatalog.load(from: modelContext)
     }
 
     private func countRequestsUsingStatus() -> Int {
@@ -163,5 +215,46 @@ private struct StatusDefinitionRow: View {
         modelContext.delete(definition)
         try? modelContext.save()
         environment.statusCatalog.load(from: modelContext)
+    }
+}
+
+/// The palette as a grid of swatches, the current one ringed. Each is a
+/// button named for its color, so it isn't told apart by color alone.
+private struct StatusColorPalette: View {
+    let selection: String
+    let choose: (String) -> Void
+
+    private let columns = Array(repeating: GridItem(.fixed(26), spacing: 8), count: 6)
+
+    var body: some View {
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(CustodianPalette.hexValues, id: \.self) { hex in
+                let name = CustodianPalette.name(forHex: hex) ?? hex
+                let isSelected = hex.caseInsensitiveCompare(selection) == .orderedSame
+                Button {
+                    choose(hex)
+                } label: {
+                    Circle()
+                        .fill(Color(hex: hex))
+                        .frame(width: 22, height: 22)
+                        .overlay {
+                            if isSelected {
+                                Image(systemName: "checkmark")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                        .padding(2)
+                        .overlay {
+                            Circle().strokeBorder(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear), lineWidth: 2)
+                        }
+                }
+                .buttonStyle(.plain)
+                .help(name)
+                .accessibilityLabel(name)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(12)
     }
 }

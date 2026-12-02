@@ -103,7 +103,6 @@ struct ContactDetailView: View {
     @Environment(\.modelContext) private var modelContext
 
     @Bindable var contact: Contact
-    @Query(sort: \Agency.name) private var agencies: [Agency]
     @Query(sort: \Workspace.sortOrder) private var workspaces: [Workspace]
 
     var body: some View {
@@ -118,12 +117,7 @@ struct ContactDetailView: View {
                 TextField("Phone", text: $contact.phone)
             }
             Section("Links") {
-                Picker("Agency", selection: $contact.agency) {
-                    Text("None").tag(Agency?.none)
-                    ForEach(agencies) { agency in
-                        Text(agency.displayName).tag(Agency?.some(agency))
-                    }
-                }
+                AgencyPicker(title: "Agency", selection: $contact.agency)
                 Picker("Workspace", selection: $contact.workspace) {
                     Text("None").tag(Workspace?.none)
                     ForEach(workspaces) { workspace in

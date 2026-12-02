@@ -189,7 +189,7 @@ nonisolated struct KentuckyOpenRecordsAct: PublicRecordsLaw {
             issues.append(ValidationIssue(
                 severity: .error,
                 message: "Kentucky requests must be signed with your printed name.",
-                suggestion: "Add your name in Settings → General (KRS 61.872(2)(a))."
+                suggestion: "Add your name in Settings → Requester (KRS 61.872(2)(a))."
             ))
         }
         if draft.isCommercialUse {

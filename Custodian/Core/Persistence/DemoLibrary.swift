@@ -33,7 +33,8 @@
 //    -demoAssistantActivity      fill the Assistant Activity log with a
 //                                few calls from an invented assistant
 //    -demoWindow <name>          also open assistant-activity or settings
-//    -demoSettingsTab <tab>      the Settings tab to show (e.g. assistants)
+//    -demoSettingsTab <pane>     the Settings pane to show (e.g. assistants)
+//    -demoSettingsSheet statuses with -demoSettingsTab requests: open the status editor
 //    -demoLocked                 lock the app once everything is on screen
 //    -demoEmpty                  start with an empty library
 //    -demoSample                 load the removable sample data

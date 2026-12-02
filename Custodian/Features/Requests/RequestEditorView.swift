@@ -85,18 +85,9 @@ struct RequestEditorView: View {
                         }
                     }
 
-                    Picker("Agency", selection: $selectedAgency) {
-                        Text("None").tag(Agency?.none)
-                        ForEach(agencies) { agency in
-                            Text(agency.displayName).tag(Agency?.some(agency))
-                        }
-                    }
+                    AgencyPicker(title: "Agency", selection: $selectedAgency)
 
-                    Picker("Governing law", selection: $selectedLawID) {
-                        ForEach(environment.lawRegistry.all, id: \.id) { law in
-                            Text(law.displayName).tag(law.id)
-                        }
-                    }
+                    LawPicker(title: "Governing law", selection: $selectedLawID)
 
                     TextField("Assigned To", text: $assignedTo)
 
