@@ -224,7 +224,7 @@ private struct SearchablePickerButton<Content: View>: View {
 
 // MARK: - List
 
-private struct SearchablePickerList<Value: Hashable>: View {
+struct SearchablePickerList<Value: Hashable>: View {
     let pinned: [PickerChoice<Value>]
     let suggested: [PickerChoice<Value>]
     let suggestedTitle: String
