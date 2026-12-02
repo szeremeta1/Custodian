@@ -388,20 +388,15 @@ app updates add new built-ins without touching a user's edits. PDF output goes t
 
 ## Intelligence
 
-`Core/Services/AI` has two layers:
-
-- **`RequestIntelligenceProviding`** — the product-facing contract:
-  extract request fields from prose, draft follow-ups, refine letters,
-  suggest import mappings. The shipping implementation is
-  `AppleRequestIntelligence`, built on the FoundationModels framework
-  (macOS 26+): on-device, free, private, with guided generation
-  (`@Generable`) for structured outputs.
-  `RequestIntelligenceFactory.make()` returns nil on Macs without Apple
-  Intelligence, and every ✨ affordance hides itself.
-- **`AIProvider` / `AIServiceRegistry`** — a generic completion transport.
-  Only the on-device model (`AppleFoundationModelProvider`) registers
-  today, so capability checks reflect what the Mac can actually do; no
-  cloud provider is implemented.
+`Core/Services/AI` holds **`RequestIntelligenceProviding`**, the
+product-facing contract: extract request fields from prose, draft
+follow-ups, refine letters, suggest import mappings. The shipping
+implementation is `AppleRequestIntelligence`, built on the
+FoundationModels framework (macOS 26+): on-device, free, private, with
+guided generation (`@Generable`) for structured outputs.
+`RequestIntelligenceFactory.make()` returns nil on Macs without Apple
+Intelligence, and every ✨ affordance hides itself. There is no generic
+provider layer and no cloud provider.
 
 Feature seams that accept a smarter implementation without UI changes:
 `DocumentComposing` (generation), `OCRProviding` (text extraction), and
@@ -411,7 +406,7 @@ Feature seams that accept a smarter implementation without UI changes:
 
 `ExportService` projects requests into a flat, Codable
 `RequestExportRecord` (the stable export/import vocabulary) and encodes
-CSV, Excel-flavored CSV (UTF-8 BOM), JSON, and Markdown.
+CSV (with a UTF-8 byte-order mark, so Excel reads it) and JSON.
 
 Reports live in `Core/Services/Reporting`. `ReportingService` (built in
 `AppEnvironment`) turns each request into a `ReportFact`: a plain,

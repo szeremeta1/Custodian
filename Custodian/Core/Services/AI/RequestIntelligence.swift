@@ -10,10 +10,6 @@
 //  either, `RequestIntelligenceFactory.make()` returns nil and the AI
 //  affordances simply never appear in the UI.
 //
-//  `RequestIntelligenceProviding` is deliberately provider-agnostic: a
-//  cloud provider (Anthropic, OpenAI) could implement the same protocol
-//  later and slot in through the identical seam.
-//
 
 import Foundation
 import FoundationModels
@@ -243,32 +239,4 @@ private struct GeneratedMappingEntry {
 private struct GeneratedMapping {
     @Guide(description: "One entry per confidently mapped column")
     var entries: [GeneratedMappingEntry]
-}
-
-// MARK: - Generic AIProvider bridge
-
-/// Exposes the on-device model through the generic `AIProvider` transport
-/// so `AIServiceRegistry.isAvailable(_:)` reflects reality.
-@available(macOS 26.0, *)
-nonisolated final class AppleFoundationModelProvider: AIProvider {
-    let id = "apple-foundation-models"
-    let displayName = "Apple Intelligence (On-Device)"
-
-    /// Only the capabilities with a real implementation behind them —
-    /// letter refinement (`rewriteRequest`) and follow-up drafting
-    /// (`draftFollowUp`). Advertising more would surface AI affordances
-    /// that go nowhere.
-    var supportedCapabilities: Set<AICapability> {
-        [.rewriteRequest, .draftFollowUp]
-    }
-
-    func perform(_ request: AITaskRequest) async throws -> AITaskResponse {
-        let session = LanguageModelSession(instructions: request.instruction)
-        var prompt = request.input
-        if !request.context.isEmpty {
-            prompt += "\n\nContext:\n" + request.context.joined(separator: "\n---\n")
-        }
-        let response = try await session.respond(to: String(prompt.prefix(8000)))
-        return AITaskResponse(output: response.content, providerID: id)
-    }
 }

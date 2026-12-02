@@ -37,7 +37,6 @@ final class AppEnvironment {
     /// Every import (requests and documents, from any entry point).
     let importEngine: ImportEngine
     let backup: BackupService
-    let ai: AIServiceRegistry
     /// Sparkle software updates; inert outside release builds.
     let updates: UpdateService
     /// The federal FOIA agency directory: bundled, or refreshed by the
@@ -82,11 +81,7 @@ final class AppEnvironment {
         self.attachmentStore = attachmentStore
         self.ocr = ocr
         self.notifications = notifications
-        let ai = AIServiceRegistry()
         let intelligence = RequestIntelligenceFactory.make()
-        if #available(macOS 26.0, *), intelligence != nil {
-            ai.register(AppleFoundationModelProvider())
-        }
 
         self.email = EmailService()
         let appLock = AppLockService(settings: settings)
@@ -94,7 +89,6 @@ final class AppEnvironment {
         self.generator = RequestGeneratorService()
         self.backup = BackupService()
         self.integrity = IntegrityService(attachmentStore: attachmentStore)
-        self.ai = ai
         self.updates = updates
         self.federalDirectory = FederalDirectoryStore(cacheURL: federalDirectoryCacheURL)
         self.intelligence = intelligence
