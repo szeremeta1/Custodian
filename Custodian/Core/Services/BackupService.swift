@@ -141,6 +141,7 @@ nonisolated enum BackupError: Error, LocalizedError {
     case zipFailed(underlying: Error?)
     case extractionFailed(status: Int32)
     case notABackup
+    case unsafeContents
     case restoreStagingFailed(underlying: Error)
 
     var errorDescription: String? {
@@ -155,6 +156,8 @@ nonisolated enum BackupError: Error, LocalizedError {
             "The archive could not be opened. It may be damaged or not a zip file."
         case .notABackup:
             "This zip does not look like a Custodian backup — no Database/default.store inside."
+        case .unsafeContents:
+            "This backup can't be restored: its database or one of its folders is a link to somewhere else, which a real Custodian backup never contains."
         case .restoreStagingFailed(let underlying):
             "The restore could not be prepared: \(underlying.localizedDescription)"
         }
@@ -290,6 +293,10 @@ actor BackupService {
         guard let payloadRoot = Self.findPayloadRoot(under: extracted) else {
             try? fileManager.removeItem(at: extractionRoot)
             throw BackupError.notABackup
+        }
+        guard Self.hasSafeStructure(payloadRoot: payloadRoot) else {
+            try? fileManager.removeItem(at: extractionRoot)
+            throw BackupError.unsafeContents
         }
 
         let decoder = JSONDecoder()
@@ -593,6 +600,28 @@ actor BackupService {
             at: root, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]
         )) ?? []
         return children.first(where: isPayload)
+    }
+
+    /// A restore moves the backup's Database, Attachments and LinkedFiles
+    /// into the container. Each must be a real folder, and every database
+    /// file a real file: a symbolic link in their place would make the
+    /// restored library read, and later remove, whatever the link points
+    /// at. Files deeper inside the attachment folders are left alone.
+    nonisolated static func hasSafeStructure(payloadRoot: URL) -> Bool {
+        let fileManager = FileManager.default
+        func kind(_ url: URL) -> FileAttributeType? {
+            (try? fileManager.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType
+        }
+        let folders = ["Database", "Attachments", "Attachments/Attachments", linkedFilesDirectoryName]
+        for folder in folders {
+            let url = payloadRoot.appending(path: folder)
+            if let type = kind(url), type != .typeDirectory { return false }
+        }
+        let database = payloadRoot.appending(path: "Database", directoryHint: .isDirectory)
+        for name in (try? fileManager.contentsOfDirectory(atPath: database.path)) ?? [] {
+            if kind(database.appending(path: name)) != .typeRegular { return false }
+        }
+        return kind(payloadRoot) == .typeDirectory
     }
 
     private nonisolated static func fileSize(at url: URL) -> Int64 {
