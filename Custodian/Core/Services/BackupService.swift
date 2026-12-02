@@ -68,6 +68,14 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var requestSortAscending: Bool?
     /// Saved reports (JSON); nil in backups made before reports could be saved.
     var savedReports: String?
+    /// The law new requests use by default; nil in backups made before it
+    /// was carried.
+    var defaultLawID: String?
+    /// Column mappings remembered per spreadsheet layout.
+    var importMappingPresets: Data?
+    /// The import batch holding the sample library, if the backed-up
+    /// library had it loaded.
+    var sampleDataBatchID: String?
 
     @MainActor
     static func capture(from settings: AppSettings) -> SettingsSnapshot {
@@ -88,14 +96,18 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             feeContactThreshold: settings.feeContactThreshold,
             requestSortKey: settings.requestSortKeyRaw,
             requestSortAscending: settings.requestSortAscending,
-            savedReports: settings.savedReportsJSON
+            savedReports: settings.savedReportsJSON,
+            defaultLawID: settings.defaultLawID,
+            importMappingPresets: settings.importMappingPresetsData,
+            sampleDataBatchID: settings.sampleDataBatchID
         )
     }
 
     /// Applies every captured value; nils (fields added after the backup
-    /// was made) leave the current value untouched. iCloud sync, the
-    /// last-backup stamp, and AI assistant access are deliberately not carried across machines:
-    /// restoring a backup must never quietly let assistants in.
+    /// was made) leave the current value untouched. The last-backup stamp,
+    /// Setup Assistant progress and AI assistant access are deliberately
+    /// not carried across machines: restoring a backup must never quietly
+    /// let assistants in.
     @MainActor
     func apply(to settings: AppSettings) {
         if let requesterName { settings.requesterName = requesterName }
@@ -115,6 +127,11 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let requestSortKey { settings.requestSortKeyRaw = requestSortKey }
         if let requestSortAscending { settings.requestSortAscending = requestSortAscending }
         if let savedReports { settings.savedReportsJSON = savedReports }
+        if let defaultLawID { settings.defaultLawID = defaultLawID }
+        if let importMappingPresets { settings.importMappingPresetsData = importMappingPresets }
+        // Names a row in the library being replaced, so the current value
+        // can't outlive it: a backup that doesn't say has no sample library.
+        settings.sampleDataBatchID = sampleDataBatchID ?? ""
     }
 }
 
