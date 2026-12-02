@@ -31,6 +31,7 @@ final class LockCurtain {
     /// Follows the lock from now on. Called once by the app.
     func start() {
         guard windowObserver == nil else { return }
+        logger.notice("curtain started")
         // A sheet can also appear while the app is already locked (a
         // window restored at launch): cover it when it shows up.
         windowObserver = NotificationCenter.default.addObserver(
@@ -56,7 +57,7 @@ final class LockCurtain {
 
     private func update() {
         let windows = NSApplication.shared.windows
-        logger.debug("locked=\(self.environment.appLock.isLocked) windows=\(windows.count) sheets=\(windows.filter { $0.sheetParent != nil }.count) attached=\(windows.filter { $0.attachedSheet != nil }.count)")
+        logger.notice("curtain locked=\(self.environment.appLock.isLocked) windows=\(windows.count) sheets=\(windows.filter { $0.sheetParent != nil }.count) attached=\(windows.filter { $0.attachedSheet != nil }.count)")
         if environment.appLock.isLocked {
             for window in NSApplication.shared.windows where window.sheetParent != nil {
                 cover(window)
@@ -74,6 +75,7 @@ final class LockCurtain {
 
     private func cover(_ window: NSWindow) {
         let id = ObjectIdentifier(window)
+        logger.notice("curtain cover window=\(String(describing: type(of: window)), privacy: .public) content=\(String(describing: window.contentView.map { type(of: $0) }), privacy: .public)")
         guard covers[id] == nil, let content = window.contentView else { return }
         let cover = NSHostingView(rootView: LockScreenView().environment(environment))
         cover.translatesAutoresizingMaskIntoConstraints = false
