@@ -127,12 +127,12 @@ struct RedactionCheckServiceTests {
         let container = PersistenceController.makeInMemoryContainer()
         let store = AttachmentStore.makeEphemeral()
         let service: RedactionCheckService
-        var context: ModelContext { library.context }
+        var context: ModelContext { context }
 
         init(cacheURL: URL? = nil, scan: RedactionCheckService.Scan? = nil) {
             let store = store
             let locate: (Custodian.Attachment) -> URL? = { attachment in
-                attachment.relativePath.isEmpty ? nil : library.store.url(forRelativePath: attachment.relativePath)
+                attachment.relativePath.isEmpty ? nil : store.url(forRelativePath: attachment.relativePath)
             }
             service = scan.map { RedactionCheckService(cacheURL: cacheURL, locate: locate, scan: $0) }
                 ?? RedactionCheckService(cacheURL: cacheURL, locate: locate)
@@ -140,7 +140,7 @@ struct RedactionCheckServiceTests {
 
         /// Stores `data` as a PDF attachment and saves.
         func addPDF(_ data: Data, named name: String = "Response.pdf", hashed: Bool = true) async throws -> Custodian.Attachment {
-            let stored = try await library.store.store(data: data, fileName: name, contentType: .pdf)
+            let stored = try await store.store(data: data, fileName: name, contentType: .pdf)
             let attachment = Custodian.Attachment(fileName: stored.fileName)
             attachment.relativePath = stored.relativePath
             attachment.contentTypeIdentifier = stored.contentTypeIdentifier
