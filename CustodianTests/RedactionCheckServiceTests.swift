@@ -121,107 +121,108 @@ struct RedactionCheckServiceTests {
         ])
     }
 
-    /// A stored PDF attachment in a fresh in-memory library.
-    private func library(
-        cacheURL: URL? = nil,
-        scan: RedactionCheckService.Scan? = nil
-    ) -> (container: ModelContainer, store: AttachmentStore, service: RedactionCheckService) {
+    /// A fresh in-memory library with an attachment store and the check.
+    /// Holds the container: a context outlives nothing without it.
+    private final class Library {
         let container = PersistenceController.makeInMemoryContainer()
         let store = AttachmentStore.makeEphemeral()
-        let locate: (Custodian.Attachment) -> URL? = { attachment in
-            attachment.relativePath.isEmpty ? nil : store.url(forRelativePath: attachment.relativePath)
-        }
-        let service = scan.map { RedactionCheckService(cacheURL: cacheURL, locate: locate, scan: $0) }
-            ?? RedactionCheckService(cacheURL: cacheURL, locate: locate)
-        return (container, store, service)
-    }
+        let service: RedactionCheckService
+        var context: ModelContext { library.context }
 
-    private func addPDF(
-        _ data: Data, named name: String = "Response.pdf", hashed: Bool = true,
-        store: AttachmentStore, context: ModelContext
-    ) async throws -> Custodian.Attachment {
-        let stored = try await store.store(data: data, fileName: name, contentType: .pdf)
-        let attachment = Custodian.Attachment(fileName: stored.fileName)
-        attachment.relativePath = stored.relativePath
-        attachment.contentTypeIdentifier = stored.contentTypeIdentifier
-        attachment.byteCount = stored.byteCount
-        if hashed { attachment.sha256 = FileHasher.sha256(of: data) }
-        context.insert(attachment)
-        try context.save()
-        return attachment
+        init(cacheURL: URL? = nil, scan: RedactionCheckService.Scan? = nil) {
+            let store = store
+            let locate: (Custodian.Attachment) -> URL? = { attachment in
+                attachment.relativePath.isEmpty ? nil : library.store.url(forRelativePath: attachment.relativePath)
+            }
+            service = scan.map { RedactionCheckService(cacheURL: cacheURL, locate: locate, scan: $0) }
+                ?? RedactionCheckService(cacheURL: cacheURL, locate: locate)
+        }
+
+        /// Stores `data` as a PDF attachment and saves.
+        func addPDF(_ data: Data, named name: String = "Response.pdf", hashed: Bool = true) async throws -> Custodian.Attachment {
+            let stored = try await library.store.store(data: data, fileName: name, contentType: .pdf)
+            let attachment = Custodian.Attachment(fileName: stored.fileName)
+            attachment.relativePath = stored.relativePath
+            attachment.contentTypeIdentifier = stored.contentTypeIdentifier
+            attachment.byteCount = stored.byteCount
+            if hashed { attachment.sha256 = FileHasher.sha256(of: data) }
+            context.insert(attachment)
+            try context.save()
+            return attachment
+        }
     }
 
     @Test("A PDF with a box over live text is flagged; the stored file is byte for byte what it was")
     func flagsAndNeverChangesTheFile() async throws {
-        let (container, store, service) = library()
+        let library = Library()
         let data = TestRedactionPDF.make(pages: 2, covered: [1])
-        let attachment = try await addPDF(data, store: store, context: container.mainContext)
+        let attachment = try await library.addPDF(data)
 
-        #expect(service.result(for: attachment) == nil)
-        service.check(attachment)
-        await service.waitUntilIdle()
+        #expect(library.service.result(for: attachment) == nil)
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
 
-        let result = try #require(service.result(for: attachment))
+        let result = try #require(library.service.result(for: attachment))
         #expect(result.isFlagged)
         #expect(result.affectedPages == [2])
         #expect(result.pageCount == 2)
-        #expect(try Data(contentsOf: store.url(forRelativePath: attachment.relativePath)) == data)
+        #expect(try Data(contentsOf: library.store.url(forRelativePath: attachment.relativePath)) == data)
         // Nothing about the check is written to the library.
-        #expect(!container.mainContext.hasChanges)
+        #expect(!library.context.hasChanges)
     }
 
     @Test("A PDF with nothing covered is checked and not flagged")
     func clean() async throws {
-        let (container, store, service) = library()
-        let attachment = try await addPDF(TestRedactionPDF.make(), store: store, context: container.mainContext)
-        service.check(attachment)
-        await service.waitUntilIdle()
-        #expect(service.result(for: attachment)?.outcome == .clean)
-        #expect(service.flagged(among: [attachment]).isEmpty)
+        let library = Library()
+        let attachment = try await library.addPDF(TestRedactionPDF.make())
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
+        #expect(library.service.result(for: attachment)?.outcome == .clean)
+        #expect(library.service.flagged(among: [attachment]).isEmpty)
     }
 
     @Test("A file that isn't a PDF is never scanned")
     func onlyPDFs() async throws {
         let counter = ScanCounter()
-        let (container, store, service) = library(scan: { counter.record($0); return nil })
-        let stored = try await store.store(data: Data("hello".utf8), fileName: "Notes.txt", contentType: .plainText)
+        let library = Library(scan: { counter.record($0); return nil })
+        let stored = try await library.store.store(data: Data("hello".utf8), fileName: "Notes.txt", contentType: .plainText)
         let attachment = Custodian.Attachment(fileName: stored.fileName)
         attachment.relativePath = stored.relativePath
         attachment.contentTypeIdentifier = stored.contentTypeIdentifier
-        container.mainContext.insert(attachment)
-        service.check(attachment)
-        await service.waitUntilIdle()
+        library.context.insert(attachment)
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
         #expect(counter.count == 0)
-        #expect(service.result(for: attachment) == nil)
+        #expect(library.service.result(for: attachment) == nil)
     }
 
     @Test("A damaged or locked PDF is recorded as unreadable, not flagged and not rescanned")
     func unreadable() async throws {
         let counter = ScanCounter()
-        let (container, store, service) = library(scan: { counter.record($0); return nil })
-        let attachment = try await addPDF(Data("%PDF-1.4 broken".utf8), store: store, context: container.mainContext)
-        service.check(attachment)
-        await service.waitUntilIdle()
-        service.check(attachment)
-        await service.waitUntilIdle()
-        #expect(service.result(for: attachment)?.outcome == .unreadable)
+        let library = Library(scan: { counter.record($0); return nil })
+        let attachment = try await library.addPDF(Data("%PDF-1.4 broken".utf8))
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
+        #expect(library.service.result(for: attachment)?.outcome == .unreadable)
         #expect(counter.count == 1)
     }
 
     @Test("A checked file isn't scanned again, unless asked to")
     func scansOnce() async throws {
         let counter = ScanCounter()
-        let (container, store, service) = library(scan: { counter.record($0); return Self.flaggedReport($0) })
-        let attachment = try await addPDF(TestRedactionPDF.make(), store: store, context: container.mainContext)
-        service.check(attachment)
-        service.check(attachment)
-        await service.waitUntilIdle()
-        service.check(attachment)
-        await service.waitUntilIdle()
+        let library = Library(scan: { counter.record($0); return Self.flaggedReport($0) })
+        let attachment = try await library.addPDF(TestRedactionPDF.make())
+        library.service.check(attachment)
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
         #expect(counter.count == 1)
 
-        service.check(attachment, force: true)
-        await service.waitUntilIdle()
+        library.service.check(attachment, force: true)
+        await library.service.waitUntilIdle()
         #expect(counter.count == 2)
     }
 
@@ -230,10 +231,10 @@ struct RedactionCheckServiceTests {
         let folder = try ScratchFolder("Caches")
         let cacheURL = folder.url.appending(path: "Custodian/RedactionChecks.json")
         let counter = ScanCounter()
-        let (container, store, service) = library(cacheURL: cacheURL, scan: { counter.record($0); return Self.flaggedReport($0) })
-        let attachment = try await addPDF(TestRedactionPDF.make(), store: store, context: container.mainContext)
-        service.check(attachment)
-        await service.waitUntilIdle()
+        let library = Library(cacheURL: cacheURL, scan: { counter.record($0); return Self.flaggedReport($0) })
+        let attachment = try await library.addPDF(TestRedactionPDF.make())
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
         #expect(FileManager.default.fileExists(atPath: cacheURL.path))
         // Page numbers and counts only: never words from the document.
         #expect(!String(decoding: try Data(contentsOf: cacheURL), as: UTF8.self).contains("Jordan"))
@@ -249,53 +250,53 @@ struct RedactionCheckServiceTests {
     func olderScannerRescans() async throws {
         let folder = try ScratchFolder("Caches")
         let cacheURL = folder.url.appending(path: "RedactionChecks.json")
-        let (container, store, _) = library()
+        let library = Library()
         let data = TestRedactionPDF.make(covered: [0])
-        let attachment = try await addPDF(data, store: store, context: container.mainContext)
+        let attachment = try await library.addPDF(data)
         let stale = RedactionCheckResult(
             report: RedactionReport(pageCount: 1, findings: []), byteCount: attachment.byteCount,
             scannerVersion: RedactionCheckService.scannerVersion - 1, checkedAt: .distantPast
         )
         try JSONEncoder().encode(RedactionCheckCache(entries: [attachment.sha256: stale])).write(to: cacheURL)
 
-        let service = RedactionCheckService(cacheURL: cacheURL, locate: { store.url(forRelativePath: $0.relativePath) })
-        #expect(service.result(for: attachment) == nil)
-        service.check(attachment)
-        await service.waitUntilIdle()
-        #expect(service.result(for: attachment)?.isFlagged == true)
+        let service = RedactionCheckService(cacheURL: cacheURL, locate: { library.store.url(forRelativePath: $0.relativePath) })
+        #expect(library.service.result(for: attachment) == nil)
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
+        #expect(library.service.result(for: attachment)?.isFlagged == true)
     }
 
     @Test("When the file behind an attachment changes size (a portfolio unpacked in place), the old result no longer applies")
     func changedFileRescans() async throws {
         let counter = ScanCounter()
-        let (container, store, service) = library(scan: { counter.record($0); return Self.flaggedReport($0) })
-        let attachment = try await addPDF(TestRedactionPDF.make(), store: store, context: container.mainContext)
-        service.check(attachment)
-        await service.waitUntilIdle()
-        #expect(service.result(for: attachment) != nil)
+        let library = Library(scan: { counter.record($0); return Self.flaggedReport($0) })
+        let attachment = try await library.addPDF(TestRedactionPDF.make())
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
+        #expect(library.service.result(for: attachment) != nil)
 
         // Same attachment, same recorded hash, different file.
         attachment.byteCount += 512
-        #expect(service.result(for: attachment) == nil)
-        service.check(attachment)
-        await service.waitUntilIdle()
+        #expect(library.service.result(for: attachment) == nil)
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
         #expect(counter.count == 2)
-        #expect(service.result(for: attachment) != nil)
+        #expect(library.service.result(for: attachment) != nil)
     }
 
     @Test("A file added before hashes were recorded is hashed for the cache; the library isn't touched")
     func unhashedAttachment() async throws {
         let folder = try ScratchFolder("Caches")
         let cacheURL = folder.url.appending(path: "RedactionChecks.json")
-        let (container, store, service) = library(cacheURL: cacheURL)
+        let library = Library(cacheURL: cacheURL)
         let data = TestRedactionPDF.make(covered: [0])
-        let attachment = try await addPDF(data, hashed: false, store: store, context: container.mainContext)
-        service.check(attachment)
-        await service.waitUntilIdle()
+        let attachment = try await library.addPDF(data, hashed: false)
+        library.service.check(attachment)
+        await library.service.waitUntilIdle()
 
-        #expect(service.result(for: attachment)?.isFlagged == true)
+        #expect(library.service.result(for: attachment)?.isFlagged == true)
         #expect(attachment.sha256.isEmpty)
-        #expect(!container.mainContext.hasChanges)
+        #expect(!library.context.hasChanges)
         let cache = try JSONDecoder().decode(RedactionCheckCache.self, from: Data(contentsOf: cacheURL))
         #expect(cache.entries.keys.sorted() == [FileHasher.sha256(of: data)])
     }
@@ -303,29 +304,27 @@ struct RedactionCheckServiceTests {
     @Test("Checking the library scans every PDF that has no result yet, and only those")
     func checkLibrary() async throws {
         let counter = ScanCounter()
-        let (container, store, service) = library(scan: { counter.record($0); return Self.flaggedReport($0) })
-        let context = container.mainContext
-        let first = try await addPDF(TestRedactionPDF.make(pages: 1), named: "A.pdf", store: store, context: context)
-        let second = try await addPDF(TestRedactionPDF.make(pages: 2), named: "B.pdf", store: store, context: context)
-        service.check(first)
-        await service.waitUntilIdle()
+        let library = Library(scan: { counter.record($0); return Self.flaggedReport($0) })
+        let first = try await library.addPDF(TestRedactionPDF.make(pages: 1), named: "A.pdf")
+        let second = try await library.addPDF(TestRedactionPDF.make(pages: 2), named: "B.pdf")
+        library.service.check(first)
+        await library.service.waitUntilIdle()
 
-        service.checkLibrary(context: context)
-        await service.waitUntilIdle()
+        library.service.checkLibrary(context: library.context)
+        await library.service.waitUntilIdle()
         #expect(counter.count == 2)
-        #expect(service.flagged(among: [first, second]).count == 2)
+        #expect(library.service.flagged(among: [first, second]).count == 2)
     }
 
     @Test("An attachment removed while it waits is skipped")
     func removedWhileWaiting() async throws {
         let counter = ScanCounter()
-        let (container, store, service) = library(scan: { counter.record($0); return nil })
-        let context = container.mainContext
-        let attachment = try await addPDF(TestRedactionPDF.make(), store: store, context: context)
-        service.check(attachment)
-        context.delete(attachment)
-        try context.save()
-        await service.waitUntilIdle()
+        let library = Library(scan: { counter.record($0); return nil })
+        let attachment = try await library.addPDF(TestRedactionPDF.make())
+        library.service.check(attachment)
+        library.context.delete(attachment)
+        try library.context.save()
+        await library.service.waitUntilIdle()
         #expect(counter.count == 0)
     }
 }
