@@ -20,10 +20,19 @@ struct BackupSettingsPane: View {
     @State private var backupErrorMessage: String?
     @State private var pendingRestore: BackupContents?
     /// The passphrase sheet, when a backup or a restore needs one.
-    @State private var passphraseRequest: BackupPassphraseRequest?
+    @State private var passphraseRequest: BackupPassphraseRequest? = BackupSettingsPane.demoPassphraseRequest
     /// What the passphrase sheet produced, picked up once it has closed.
     @State private var newBackupPassphrase: String?
     @State private var openedRestore: BackupContents?
+
+    /// A demo launch can open the passphrase sheet for a screenshot.
+    private static var demoPassphraseRequest: BackupPassphraseRequest? {
+        #if DEBUG
+        DemoLibrary.isRequested && DemoLibrary.argument("-demoSettingsSheet") == "passphrase" ? .newBackup : nil
+        #else
+        nil
+        #endif
+    }
 
     var body: some View {
         let settings = environment.settings

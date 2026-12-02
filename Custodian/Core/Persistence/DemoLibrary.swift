@@ -35,6 +35,7 @@
 //    -demoWindow <name>          also open assistant-activity or settings
 //    -demoSettingsTab <pane>     the Settings pane to show (e.g. assistants)
 //    -demoSettingsSheet statuses with -demoSettingsTab requests: open the status editor
+//    -demoSettingsSheet passphrase with -demoSettingsTab backup: open the passphrase sheet
 //    -demoLocked                 lock the app once everything is on screen
 //    -demoEmpty                  start with an empty library
 //    -demoSample                 load the removable sample data
