@@ -36,7 +36,7 @@ jobs:
           xcodebuild -project Custodian.xcodeproj -scheme Custodian \
             -destination 'platform=macOS' -derivedDataPath build/dd \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= \
-            test 2>&1 | tee build/test.log | grep -E '(✘|error:|Fatal error|crashed|Restarting after|Test run with|\*\* TEST)' || true
+            test 2>&1 | tee build/test.log | grep -E '(✘|: error:|Fatal error|crashed|Restarting after|Test run with|\*\* TEST)' || true
           grep -q '\*\* TEST SUCCEEDED \*\*' build/test.log
 
       # The artifact needs a download; the tail is readable in the job log.
