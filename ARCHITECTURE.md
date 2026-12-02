@@ -24,6 +24,7 @@ describes `main` (schema V7). For using the app, see
 │ Core/Services/       Behavior                              │
 │   RequestWorkflowService · DeadlineAgendaService ·         │
 │   AttachmentStore · PortfolioUnpacker · OCR ·              │
+│   RedactionScanner · RedactionCheckService ·               │
 │   Notifications · Email/EML · CorrespondenceTripwire ·     │
 │   Generator/Templates · PDFRenderer · Export ·             │
 │   Import/ (ImportEngine) · Search · Backup · AppSettings · │
@@ -367,6 +368,19 @@ attachment keeps the original's SHA-256, so the same portfolio is still
 recognized as already filed. No schema change: the kept original is
 found by its path. The Documents library offers a one-time pass for
 portfolios filed before this.
+
+Every PDF is also checked for failed redactions (a box, white-out or
+highlight over text that is still in the file). `RedactionScanner` (pure:
+PDFKit + Core Graphics) does the looking; `RedactionCheckService` (built
+in `AppEnvironment`) runs it off the main actor for each document handed
+to `OCRCoordinator.enqueue` (the `onEnqueued` seam: attach, import,
+portfolio unpack) and once at launch for PDFs with no result yet. The
+check only flags: no file is changed and nothing is written to the
+library. Results (page numbers and counts, never text) live in
+`Caches/Custodian/RedactionChecks.json`, keyed by the file's SHA-256 with
+the file's size and the scanner's version, so they are outside every
+backup and are redone when the file or the scanner changes. Views read
+`redactions.result(for:)`.
 
 `SearchService` scans fetched models in memory (title, request text, tags,
 agency fields, OCR text, email bodies, notes, templates) — instant at

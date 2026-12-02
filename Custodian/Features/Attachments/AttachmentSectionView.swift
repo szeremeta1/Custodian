@@ -120,6 +120,7 @@ struct AttachmentRowView: View {
 
             Spacer()
 
+            RedactionFlagView(attachment: attachment)
             ocrStatus
         }
         .padding(.horizontal, 12)
@@ -166,6 +167,7 @@ struct AttachmentRowView: View {
                     environment.ocr.retry(attachment)
                 }
             }
+            RedactionCheckMenuItem(attachment: attachment)
             Divider()
             Button("Remove Attachment…", role: .destructive) {
                 isConfirmingDelete = true

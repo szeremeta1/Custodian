@@ -40,6 +40,8 @@ nonisolated enum DocumentReviewFilter: String, CaseIterable, Identifiable, Senda
     case needsReview = "needs-review"
     case inbox
     case importedToday = "imported-today"
+    /// PDFs whose redactions left the text in the file.
+    case hiddenText = "hidden-text"
 
     var id: String { rawValue }
 
@@ -49,6 +51,7 @@ nonisolated enum DocumentReviewFilter: String, CaseIterable, Identifiable, Senda
         case .needsReview: "Needs Review"
         case .inbox: "Inbox"
         case .importedToday: "Imported Today"
+        case .hiddenText: "Hidden Text"
         }
     }
 
@@ -58,16 +61,20 @@ nonisolated enum DocumentReviewFilter: String, CaseIterable, Identifiable, Senda
         case .needsReview: "questionmark.circle"
         case .inbox: "tray"
         case .importedToday: "clock.arrow.circlepath"
+        case .hiddenText: RedactionFlagView.systemImage
         }
     }
 
+    /// `hasHiddenText` is the redaction check's answer for `attachment`
+    /// (kept outside the library, so the caller supplies it).
     @MainActor
-    func includes(_ attachment: Attachment, calendar: Calendar = .current) -> Bool {
+    func includes(_ attachment: Attachment, hasHiddenText: Bool, calendar: Calendar = .current) -> Bool {
         switch self {
         case .all: true
         case .needsReview: attachment.needsReview
         case .inbox: attachment.request == nil
         case .importedToday: attachment.importBatchID != nil && calendar.isDateInToday(attachment.addedAt)
+        case .hiddenText: hasHiddenText
         }
     }
 }
@@ -232,7 +239,8 @@ struct DocumentGridView: View {
             result = result.filter { $0.category == category }
         }
         if model.reviewFilter != .all {
-            result = result.filter { model.reviewFilter.includes($0) }
+            let redactions = environment.redactions
+            result = result.filter { model.reviewFilter.includes($0, hasHiddenText: redactions.hasHiddenText($0)) }
         }
         if let kind = model.documentKind {
             result = result.filter { $0.documentKind == kind }
@@ -451,6 +459,7 @@ private struct DocumentCell: View {
                         .foregroundStyle(.orange)
                         .help(attachment.matchNote)
                 }
+                RedactionFlagView(attachment: attachment, title: "Hidden text under redactions")
 
                 Text("\(attachment.byteCountText) · \(attachment.addedAt.custodianDateText)")
                     .font(.caption2)
@@ -498,6 +507,7 @@ private struct DocumentCell: View {
                     environment.ocr.retry(attachment)
                 }
             }
+            RedactionCheckMenuItem(attachment: attachment)
             Divider()
             Button("Remove from Custodian…", role: .destructive) {
                 isConfirmingDelete = true
