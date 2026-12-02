@@ -70,13 +70,15 @@ nonisolated struct ZipReader: Sendable {
         }
         guard entry.uncompressedSize <= Self.maximumEntrySize else { throw ZipReaderError.unsupported(entry.path) }
         let offset = entry.localHeaderOffset
-        guard offset + 30 <= data.count, data.uint32(at: offset) == 0x0403_4B50 else {
+        guard offset >= 0, offset <= data.count - 30, data.uint32(at: offset) == 0x0403_4B50 else {
             throw ZipReaderError.corrupt(entry.path)
         }
         let nameLength = Int(data.uint16(at: offset + 26))
         let extraLength = Int(data.uint16(at: offset + 28))
         let start = offset + 30 + nameLength + extraLength
-        guard start + entry.compressedSize <= data.count else { throw ZipReaderError.corrupt(entry.path) }
+        // Subtract, never add: a crafted size near Int.max must not overflow.
+        guard entry.compressedSize >= 0, start <= data.count,
+              entry.compressedSize <= data.count - start else { throw ZipReaderError.corrupt(entry.path) }
         let compressed = data.subdata(in: start..<(start + entry.compressedSize))
         if entry.method == 0 { return compressed }
         return try Self.inflate(compressed, expectedSize: entry.uncompressedSize, name: entry.path)
@@ -101,17 +103,20 @@ nonisolated struct ZipReader: Sendable {
         // ZIP64: the counts and offset live in a second record.
         if count == 0xFFFF || directoryOffset == 0xFFFF_FFFF, eocd >= 20,
            data.uint32(at: eocd - 20) == 0x0706_4B50 {
-            let zip64Offset = Int(data.uint64(at: eocd - 12))
-            if zip64Offset + 56 <= data.count, data.uint32(at: zip64Offset) == 0x0606_4B50 {
-                count = Int(data.uint64(at: zip64Offset + 32))
-                directoryOffset = Int(data.uint64(at: zip64Offset + 48))
+            let zip64Offset = data.offset64(at: eocd - 12)
+            if zip64Offset <= data.count - 56, data.uint32(at: zip64Offset) == 0x0606_4B50 {
+                count = data.offset64(at: zip64Offset + 32)
+                directoryOffset = data.offset64(at: zip64Offset + 48)
             }
         }
 
+        // Every entry takes at least 46 bytes of directory, so a count the
+        // file can't hold is a damaged or hostile archive.
+        guard count <= data.count / 46 else { throw ZipReaderError.notAZip }
         var entries: [ZipEntry] = []
         var cursor = directoryOffset
         for _ in 0..<count {
-            guard cursor + 46 <= data.count, data.uint32(at: cursor) == 0x0201_4B50 else {
+            guard cursor >= 0, cursor <= data.count - 46, data.uint32(at: cursor) == 0x0201_4B50 else {
                 throw ZipReaderError.notAZip
             }
             let flags = data.uint16(at: cursor + 8)
@@ -141,9 +146,9 @@ nonisolated struct ZipReader: Sendable {
                 let size = Int(data.uint16(at: extra + 2))
                 if id == 0x0001 {
                     var field = extra + 4
-                    if uncompressedSize == 0xFFFF_FFFF, field + 8 <= extraEnd { uncompressedSize = Int(data.uint64(at: field)); field += 8 }
-                    if compressedSize == 0xFFFF_FFFF, field + 8 <= extraEnd { compressedSize = Int(data.uint64(at: field)); field += 8 }
-                    if localOffset == 0xFFFF_FFFF, field + 8 <= extraEnd { localOffset = Int(data.uint64(at: field)) }
+                    if uncompressedSize == 0xFFFF_FFFF, field + 8 <= extraEnd { uncompressedSize = data.offset64(at: field); field += 8 }
+                    if compressedSize == 0xFFFF_FFFF, field + 8 <= extraEnd { compressedSize = data.offset64(at: field); field += 8 }
+                    if localOffset == 0xFFFF_FFFF, field + 8 <= extraEnd { localOffset = data.offset64(at: field) }
                 }
                 extra += 4 + size
             }
@@ -215,5 +220,12 @@ nonisolated extension Data {
     func uint64(at offset: Int) -> UInt64 {
         guard offset >= 0, offset + 8 <= count else { return 0 }
         return UInt64(uint32(at: offset)) | UInt64(uint32(at: offset + 4)) << 32
+    }
+
+    /// A 64-bit size or offset as an Int. A value too large for Int (no
+    /// real archive has one) becomes Int.max, which every bounds check
+    /// then rejects, instead of trapping the way `Int(_:)` does.
+    func offset64(at offset: Int) -> Int {
+        Int(clamping: uint64(at: offset))
     }
 }
