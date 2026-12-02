@@ -107,6 +107,7 @@ and the standard SwiftUI command groups it installs).
 | ⌥⌘P | Add Fee… | Request |
 | — | Start Appeal… | Request |
 | ⇧⌘U | Draft Follow-Up… | Request |
+| — | Snooze Follow-Up ▸ 1 Day, 3 Days, 1 Week, 2 Weeks | Request |
 | — | Email Custodian | Request |
 | ⌥⌘G | Generate Letter | Request |
 | — | Filing Helper… | Request |
@@ -285,8 +286,8 @@ log history after the fact. The detail also holds:
 
 - **Tracking** — agency, channel, filing date, receipt number, statutory
   and agency-stated due dates, status, last reply and the follow-up date
-  (set a date by hand from the calendar menu on that row, or go back to the
-  computed one).
+  (snooze it or set a date by hand from the calendar menu on that row, or
+  go back to the computed one).
 - **Records Requested**, **Attachments** (drop files or click Add Files),
   **Correspondence** (drag `.eml` messages from Mail or Outlook), **Notes**,
   **Fees** and **Exemptions Cited**.
@@ -317,6 +318,46 @@ When incoming mail or a scanned letter asks whether you are "still
 interested", demands you narrow the request, or threatens to close it,
 Custodian logs a flagged timeline event, notifies you, and the
 Still-Interested Response template is ready to answer it.
+
+### Follow-ups and snooze
+
+Every open request has a follow-up date: the business day after its
+deadline (or after a later date the agency gave you), or twenty weekdays
+after the last contact when no statute sets a clock. When it arrives the
+request shows a **Follow up** badge, joins the **Follow-Up Due** filter
+and, at 9 AM, sends a notification.
+
+Once you've chased the agency, **Snooze Follow-Up** puts the request away
+for 1 day, 3 days, 1 week or 2 weeks. It leaves the badge, the filter and
+the counts until then, and reminds you again that morning. You can snooze
+from:
+
+- the notification (Snooze 1 Day, Snooze 1 Week);
+- **Request → Snooze Follow-Up**;
+- the right-click menu in the request list, on one request or a
+  selection;
+- the calendar menu on the Tracking card's Follow up row;
+- the menu bar item.
+
+A snooze that would end on a weekend or a holiday ends the next business
+day. Each snooze is logged on the timeline and can be undone. Snoozing
+only moves the follow-up date: the response deadline is untouched, and an
+overdue request stays overdue. For a date further out, use **Set
+Follow-Up Date…** on the Tracking card.
+
+### The Dock badge and the menu bar
+
+While Custodian is open, its Dock icon carries the number of overdue
+requests: the same number as the dashboard's Overdue tile. Settings →
+Notifications → Dock Icon can make it count follow-ups due instead (a
+number you can work down to zero by snoozing or hearing back), or turn it
+off.
+
+The Custodian item in the menu bar lists what is overdue, due this week
+and ready for a follow-up, six of each with Show All for the rest. Click
+a request to open it; a follow-up opens a submenu with Open Request and
+the snoozes. Nothing is listed while Custodian is locked. Turn the item
+off in Settings → General, or drag it out of the menu bar with ⌘.
 
 ## Appeals and the exemption ledger
 
@@ -670,10 +711,10 @@ have it.
 
 | Pane | What it holds |
 | --- | --- |
-| General | Appearance, which mail app composes messages, Software Update (check automatically or only when you choose Custodian → Check for Updates…, install automatically, Check Now) |
+| General | Appearance, which mail app composes messages, whether Custodian shows in the menu bar, Software Update (check automatically or only when you choose Custodian → Check for Updates…, install automatically, Check Now) |
 | Requester | Your name, address, email and phone for letters and forms, and the fee threshold letters quote ("contact me if fees exceed") |
 | Requests | The law new requests usually use, with a worked example of its deadline, and **Edit Statuses…**: rename and recolor statuses, add your own, mark which count as open |
-| Notifications | Deadline notifications (due soon, due today, overdue), a warning with a button when macOS isn't letting Custodian show them, and Reschedule All Notifications |
+| Notifications | Deadline notifications (due soon, due today, overdue) and follow-up reminders, what the Dock icon's badge counts, a warning with a button when macOS isn't letting Custodian show notifications, and Reschedule All Notifications |
 | Agencies | Refresh the federal directory from FOIA.gov, go back to the bundled one, and an optional api.data.gov key |
 | Storage | How added files are kept: copied into Custodian, or (under Advanced) linked where they are; and the size and location of the attachment library and the database |
 | Backup | When you last backed up, Back Up Now…, Restore from Backup…, and Encrypt backups with a passphrase |

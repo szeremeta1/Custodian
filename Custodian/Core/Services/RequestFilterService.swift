@@ -67,7 +67,7 @@ final class RequestFilterService {
         case .overdue:
             values.isOverdue = agenda.assessment(for: request, asOf: now).isOverdue
         case .followUpDue:
-            values.isFollowUpDue = deadlineEngine.isFollowUpDue(for: request, statusCatalog: statusCatalog, asOf: now)
+            values.isFollowUpDue = agenda.isFollowUpDue(request, asOf: now)
         case .all, .open, .drafts, .closed:
             break
         }

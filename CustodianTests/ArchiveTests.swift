@@ -214,7 +214,7 @@ struct ArchiveTests {
         #expect(environment.reporting.run(fees, requests: requests, asOf: now).isEmpty)
     }
 
-    @Test("Archived requests get no deadline or appeal reminders")
+    @Test("Archived requests get no deadline, appeal or follow-up reminders")
     func remindersSkipArchived() throws {
         let late = submitted("601 days over", on: try day(2024, 6, 3))
         let kept = submitted("Weeks late", on: try day(2026, 10, 1))
@@ -222,7 +222,8 @@ struct ArchiveTests {
 
         let reminders = workflow.deadlineReminders(context: context)
 
-        #expect(reminders.map(\.uid) == [kept.uid])
+        #expect(Set(reminders.map(\.uid)) == [kept.uid])
+        #expect(reminders.map(\.kind) == [.response, .followUp])
     }
 
     // MARK: Search

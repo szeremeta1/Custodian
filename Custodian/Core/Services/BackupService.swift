@@ -61,6 +61,12 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var dueSoonLeadDays: Int?
     var notifyDueToday: Bool?
     var notifyOverdue: Bool?
+    /// Nil in backups made before follow-up reminders existed.
+    var notifyFollowUp: Bool?
+    /// What the Dock badge counts, and whether the menu bar item shows;
+    /// nil in backups made before either existed.
+    var dockBadgeMode: String?
+    var showMenuBarItem: Bool?
     var appLockEnabled: Bool?
     /// Nil in backups made before the app could lock itself.
     var autoLockOnSleep: Bool?
@@ -98,6 +104,9 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             dueSoonLeadDays: settings.dueSoonLeadDays,
             notifyDueToday: settings.notifyDueToday,
             notifyOverdue: settings.notifyOverdue,
+            notifyFollowUp: settings.notifyFollowUp,
+            dockBadgeMode: settings.dockBadgeModeRaw,
+            showMenuBarItem: settings.showMenuBarItem,
             appLockEnabled: settings.appLockEnabled,
             autoLockOnSleep: settings.autoLockOnSleep,
             autoLockIdleMinutes: settings.autoLockIdleMinutes,
@@ -133,6 +142,9 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let dueSoonLeadDays { settings.dueSoonLeadDays = dueSoonLeadDays }
         if let notifyDueToday { settings.notifyDueToday = notifyDueToday }
         if let notifyOverdue { settings.notifyOverdue = notifyOverdue }
+        if let notifyFollowUp { settings.notifyFollowUp = notifyFollowUp }
+        if let dockBadgeMode { settings.dockBadgeModeRaw = dockBadgeMode }
+        if let showMenuBarItem { settings.showMenuBarItem = showMenuBarItem }
         // A backup can turn the lock on, never off: restoring an archive
         // made on an unlocked Mac must not quietly unlock this one.
         if appLockEnabled == true { settings.appLockEnabled = true }

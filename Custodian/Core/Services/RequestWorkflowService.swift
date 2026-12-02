@@ -65,6 +65,8 @@ final class RequestWorkflowService {
     let ocr: OCRCoordinator
     /// Unpacks Acrobat PDF portfolios as they're attached.
     let portfolios: PortfolioUnpacker
+    /// The Dock badge and menu bar's copy of the agenda, kept current.
+    private let glance: DeadlineGlanceService?
     /// The in-flight notification rebuild; superseded (cancelled) by each
     /// newer reschedule so rebuilds apply in order.
     private var rescheduleTask: Task<Void, Never>?
@@ -76,8 +78,10 @@ final class RequestWorkflowService {
         settings: AppSettings,
         attachmentStore: AttachmentStore,
         ocr: OCRCoordinator,
-        portfolios: PortfolioUnpacker
+        portfolios: PortfolioUnpacker,
+        glance: DeadlineGlanceService? = nil
     ) {
+        self.glance = glance
         self.deadlineEngine = deadlineEngine
         self.statusCatalog = statusCatalog
         self.notifications = notifications
@@ -651,6 +655,28 @@ final class RequestWorkflowService {
             detail: day.map { "Follow up on \(Formatters.date.string(from: $0))." } ?? "Using the computed follow-up date."
         )
         save(context, undoName: "Change Follow-Up Date")
+        rescheduleNotifications(context: context)
+    }
+
+    /// Puts off a follow-up that has come due: the request leaves every
+    /// Follow up badge, filter and count until the snoozed day, when it
+    /// is due (and reminds) again. Stored as the manual follow-up date,
+    /// so backups, exports and assistants already carry it. Does nothing
+    /// when no follow-up is due.
+    func snoozeFollowUp(_ request: RecordsRequest, for snooze: FollowUpSnooze, asOf now: Date = .now, context: ModelContext) {
+        guard !request.isArchived,
+              deadlineEngine.isFollowUpDue(for: request, statusCatalog: statusCatalog, asOf: now) else { return }
+        let day = deadlineEngine.snoozedFollowUpDate(snooze, lawID: request.lawID, asOf: now)
+        request.followUpOverrideAt = day
+        request.updatedAt = .now
+        appendEvent(
+            .custom,
+            to: request,
+            title: "Follow-Up Snoozed",
+            detail: "Follow up on \(Formatters.date.string(from: day))."
+        )
+        save(context, undoName: "Snooze Follow-Up")
+        rescheduleNotifications(context: context)
     }
 
     // MARK: Attachments
@@ -1020,10 +1046,13 @@ final class RequestWorkflowService {
 
     // MARK: Notifications
 
-    /// Rebuilds notification schedules from every request in the store.
+    /// Rebuilds notification schedules from every request in the store,
+    /// and has the Dock badge and menu bar glance catch up: every step
+    /// that changes a deadline ends here.
     /// Snapshots are taken synchronously so the async scheduling work never
     /// touches live models (they could be deleted mid-flight).
     func rescheduleNotifications(context: ModelContext) {
+        glance?.setNeedsRefresh(context: context)
         let reminders = deadlineReminders(context: context)
         let notifications = notifications
         let settings = settings
@@ -1036,8 +1065,8 @@ final class RequestWorkflowService {
     }
 
     /// Every reminder the library calls for right now: running response
-    /// deadlines, and appeal filing windows while an appeal is prepared,
-    /// on requests that aren't archived.
+    /// deadlines, appeal filing windows while an appeal is prepared, and
+    /// follow-up dates, on requests that aren't archived.
     func deadlineReminders(context: ModelContext) -> [DeadlineReminder] {
         // Archived requests never remind.
         let requests = ((try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []).unarchived
@@ -1070,6 +1099,19 @@ final class RequestWorkflowService {
                 dueSoonOn: deadlineEngine.appealReminderDate(for: deadline, leadDays: leadDays),
                 overdueOn: deadlineEngine.overdueReminderDate(for: deadline),
                 leadDays: leadDays
+            ))
+        }
+        // Follow-up dates: computed, set by hand, or snoozed to.
+        for request in requests {
+            guard let followUp = deadlineEngine.followUpDate(for: request, statusCatalog: statusCatalog) else { continue }
+            reminders.append(DeadlineReminder(
+                uid: request.uid,
+                title: request.displayTitle,
+                agencyName: request.agency?.displayName ?? request.municipality,
+                dueDate: followUp,
+                kind: .followUp,
+                overdueOn: followUp,
+                leadDays: 0
             ))
         }
         return reminders

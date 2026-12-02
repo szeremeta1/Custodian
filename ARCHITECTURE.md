@@ -20,10 +20,11 @@ describes `main` (schema V8). For using the app, see
 │ App/                 Composition root & window state       │
 │   CustodianApp · AppEnvironment · AppState · AppCommands · │
 │   SidebarDestinations · NavigationRestoration · ImportIntent│
+│   NotificationResponder · GlanceCoordinator                │
 ├────────────────────────────────────────────────────────────┤
 │ Core/Services/       Behavior                              │
 │   RequestWorkflowService · DeadlineAgendaService ·         │
-│   RequestFilterService ·                                   │
+│   DeadlineGlance · NotificationPlan · RequestFilterService │
 │   AttachmentStore · PortfolioUnpacker · OCR ·              │
 │   RedactionScanner · RedactionCheckService ·               │
 │   Notifications · Email/EML · CorrespondenceTripwire ·     │
@@ -302,6 +303,44 @@ assistant ──stdio JSON-RPC──▶ custodian-mcp ──Mach port (App Group
 business day after the effective (or agency-stated) due date; for rows
 with no statutory clock, twenty weekdays after the last contact; a manual
 `followUpOverrideAt` wins; resolved requests owe nothing.
+
+A snooze is not a new field. `RequestWorkflowService.snoozeFollowUp`
+writes `followUpOverrideAt` a few days out (`FollowUpPolicy.snoozedDate`
+rolls a weekend or holiday on to the next business day), so backups,
+export and `set_follow_up` already carry it and no schema version was
+needed. It applies only while a follow-up is due, so it can never pull a
+date earlier.
+
+"Follow-up due" is one rule, `DeadlineAgendaService.isFollowUpDue`
+(the date has arrived and the request isn't archived), and one list,
+`DeadlineAgenda.followUpsDue`. Reports, the Snooze menus, the Dock badge
+and the menu bar read those; the request list's badge and filter ask the
+deadline engine the same question.
+
+## Notifications, the Dock badge and the menu bar
+
+Notifications are decided as values. `RequestWorkflowService
+.deadlineReminders` turns the library into `DeadlineReminder`s (response
+deadlines, appeal filing windows, follow-up dates), and
+`NotificationPlan.notifications` turns those into `PlannedNotification`s:
+identifier, wording, the 9 AM it fires, the request it opens and its
+category. `NotificationService` only hands them to macOS, so the whole
+schedule is unit-tested without a notification center. A follow-up that
+falls on the morning of the same request's overdue alert is folded into
+that alert. Follow-up notifications carry Snooze actions;
+`NotificationResponder` (App) is the notification center's delegate and
+routes a Snooze to `snoozeFollowUp` and a click to `AppState.open`.
+
+`DeadlineGlance` is a value copy of the agenda's overdue, due-this-week
+and follow-ups-due lists, held by `DeadlineGlanceService`. The workflow
+service asks for a refresh wherever it reschedules notifications (every
+step that can move a deadline), coalesced to one rebuild per run-loop
+turn; `GlanceCoordinator` (App) refreshes it when the day, clock or time
+zone changes and sets `NSApp.dockTile.badgeLabel` from
+`DeadlineGlance.badgeLabel(for:)`. The `MenuBarExtra` scene renders the
+same glance as a standard menu. Because every count is the agenda's, the
+badge, the menu bar, the dashboard tile and the list filter cannot
+disagree. Neither exists in the test host or the demo library.
 
 Schema V4 added tracking fields to `RecordsRequest` for a records-register
 sync that has since been taken out of the app. The fields stay in the

@@ -20,6 +20,8 @@ struct RequestCommandActions {
     var addFee: (() -> Void)?
     var startAppeal: (() -> Void)?
     var draftFollowUp: (() -> Void)?
+    /// Puts the follow-up off; nil unless one is due.
+    var snoozeFollowUp: ((FollowUpSnooze) -> Void)?
     var emailCustodian: (() -> Void)?
     var generateLetter: (() -> Void)?
     var openFilingHelper: (() -> Void)?
