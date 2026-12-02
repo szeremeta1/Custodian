@@ -127,7 +127,7 @@ struct RedactionCheckServiceTests {
         let container = PersistenceController.makeInMemoryContainer()
         let store = AttachmentStore.makeEphemeral()
         let service: RedactionCheckService
-        var context: ModelContext { context }
+        var context: ModelContext { container.mainContext }
 
         init(cacheURL: URL? = nil, scan: RedactionCheckService.Scan? = nil) {
             let store = store
