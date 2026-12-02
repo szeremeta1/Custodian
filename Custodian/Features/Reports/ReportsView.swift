@@ -71,26 +71,25 @@ struct ReportDetailView: View {
         let facts = environment.reporting.facts(for: allRequests)
         let result = ReportEngine.run(draft, facts: facts, asOf: .now, calendar: environment.reporting.calendar)
 
-        VStack(spacing: 0) {
-            if result.isEmpty {
-                ContentUnavailableView {
-                    Label("Nothing to Report", systemImage: draft.systemImage)
-                } description: {
-                    Text(draft.filter.activeCount > 0
-                         ? "No requests match this report's filters. Change them in Edit Report."
-                         : "There are no requests for this report yet.")
-                }
-            } else {
-                if draft.layout == .grouped, draft.chart != .none, !result.chart.isEmpty {
-                    ReportChartView(result: result)
-                        .frame(height: 240)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 14)
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                if result.isEmpty {
+                    ContentUnavailableView {
+                        Label("Nothing to Report", systemImage: draft.systemImage)
+                    } description: {
+                        Text(draft.filter.activeCount > 0
+                             ? "No requests match this report's filters. Change them in Edit Report."
+                             : "There are no requests for this report yet.")
+                    }
+                } else {
+                    if ReportChartLayout.hasMarks(result) {
+                        ReportChartSection(result: result, availableHeight: proxy.size.height)
+                        Divider()
+                    }
+                    ReportResultTable(result: result, definition: $draft, onOpen: open)
                     Divider()
+                    ReportFooterView(result: result)
                 }
-                ReportResultTable(result: result, definition: $draft, onOpen: open)
-                Divider()
-                ReportFooterView(result: result)
             }
         }
         .navigationTitle(draft.name)
@@ -230,6 +229,31 @@ struct ReportDetailView: View {
             return
         }
         ReportPDF.print(data, jobTitle: draft.name)
+    }
+}
+
+// MARK: - Chart
+
+/// The chart above the table, at the height its bars need. In a short
+/// window it takes at most half the space and scrolls, so the table
+/// always keeps room.
+private struct ReportChartSection: View {
+    let result: ReportResult
+    let availableHeight: CGFloat
+
+    private static let verticalPadding: CGFloat = 14
+
+    var body: some View {
+        let chartHeight = ReportChartLayout.height(for: result)
+        let fullHeight = chartHeight + Self.verticalPadding * 2
+        ScrollView(.vertical) {
+            ReportChartView(result: result)
+                .frame(height: chartHeight)
+                .padding(.horizontal, 20)
+                .padding(.vertical, Self.verticalPadding)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: min(fullHeight, max(availableHeight * 0.5, 160)))
     }
 }
 

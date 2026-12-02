@@ -15,7 +15,9 @@ nonisolated struct ReportStatistics: Sendable {
         var id: String
         var label: String
         var count: Int
-        var colorHex: String
+        /// The group's own color (a status, an outcome); nil when it has
+        /// none and the chart should pick from its palette.
+        var colorHex: String?
     }
 
     nonisolated struct MonthPoint: Sendable, Identifiable, Hashable {
@@ -145,7 +147,7 @@ nonisolated struct ReportStatistics: Sendable {
             ReportEngine.groups(of: facts, by: dimension, calendar: calendar)
                 .filter { !$0.facts.isEmpty }
                 .sorted { ($0.order ?? 0, $1.facts.count, $0.label) < ($1.order ?? 0, $0.facts.count, $1.label) }
-                .map { Slice(id: $0.key, label: $0.label, count: $0.facts.count, colorHex: $0.colorHex ?? "#8E8E93") }
+                .map { Slice(id: $0.key, label: $0.label, count: $0.facts.count, colorHex: $0.colorHex) }
         }
         outcomes = slices(.outcome)
         statuses = slices(.status)

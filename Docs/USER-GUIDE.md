@@ -394,7 +394,10 @@ prints, and **Edit Report** opens the builder:
 - **Columns or figures**, in the order you drag them.
 - **Order:** sort by any column, and show only the top 5 to 100.
 - **Chart** (grouped reports): bars, columns, a line or a donut, of the
-  figure you pick.
+  figure you pick. Bars show the first 12 rows in the table's order
+  (the table always has them all), a donut sums its smallest slices
+  into "Other", and a group with nothing to measure (a dash in the
+  table) is left out of the chart rather than drawn as zero.
 - **Which requests:** filed, open, resolved or drafts; a period by
   filed, resolved, due or created date (or custom dates); workspaces,
   laws, agencies, statuses, outcomes and tags; only overdue, missed

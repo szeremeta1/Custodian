@@ -126,7 +126,7 @@ nonisolated enum ReportLibrary {
               sort: .requests, chartMeasure: .requests),
         group("agency-response-times", "Agency Response Times", "How long each agency takes to acknowledge, answer and finish.", .agencies, "stopwatch",
               by: .agency, measures: [.medianDaysToAcknowledge, .medianDaysToFirstResponse, .averageDaysToFirstResponse, .medianBusinessDaysToFirstResponse, .longestDaysToComplete],
-              sort: .medianDaysToFirstResponse),
+              sort: .medianDaysToFirstResponse, chartMeasure: .medianDaysToFirstResponse),
         group("slowest-agencies", "Slowest Agencies", "The ten agencies with the longest median wait for a first answer.", .agencies, "tortoise",
               by: .agency, measures: [.medianDaysToFirstResponse, .requests, .overdue], sort: .medianDaysToFirstResponse, limit: 10),
         group("most-requested", "Most-Requested Agencies", "The ten agencies you file with most.", .agencies, "building.2",
