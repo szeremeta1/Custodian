@@ -44,6 +44,10 @@ jobs:
             # crashed, or never started) says why near the end of the log.
             grep -iE '(error|fail|crash|unexpected exit|fatal)' build/test.log | sort -u | tail -n 60
             tail -n 60 build/test.log
+            # If the test host crashed, the start of its crash report.
+            for report in ~/Library/Logs/DiagnosticReports/Custodian*.ips; do
+              [ -f "$report" ] && grep -oE '"(symbol|type|signal|asi)" ?: ?("[^"]*"|\{[^}]*\})' "$report" | head -n 60
+            done
             exit 1
           fi
 

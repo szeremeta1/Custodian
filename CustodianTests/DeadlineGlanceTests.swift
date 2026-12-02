@@ -157,6 +157,21 @@ struct DeadlineGlanceTests {
         #expect(environment.glance.glance.overdue.map(\.title) == ["OPRA, long overdue"])
     }
 
+    @Test("A refresh still waiting when its library goes away finishes safely")
+    func pendingRefreshOutlivesTheLibrary() async throws {
+        let glance: DeadlineGlanceService
+        do {
+            let environment = makeTestEnvironment()
+            glance = environment.glance
+            _ = submittedRequest("OPRA, long overdue", on: try day(2024, 6, 3), in: environment)
+        }
+        for _ in 0..<50 where glance.glance.isEmpty {
+            await Task.yield()
+        }
+
+        #expect(glance.glance.overdue.map(\.title) == ["OPRA, long overdue"])
+    }
+
     // MARK: Text
 
     @Test("The summary says what is there, and says so when nothing is")

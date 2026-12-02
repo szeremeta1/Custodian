@@ -151,9 +151,15 @@ final class DeadlineGlanceService {
     func setNeedsRefresh(context: ModelContext) {
         guard !isRefreshPending else { return }
         isRefreshPending = true
-        Task {
+        // A context doesn't keep its container alive, and a fetch on a
+        // context whose container is gone crashes: the wait holds both.
+        let container = context.container
+        Task { [weak self] in
+            guard let self else { return }
             isRefreshPending = false
-            refresh(context: context)
+            withExtendedLifetime(container) {
+                refresh(context: context)
+            }
         }
     }
 }
