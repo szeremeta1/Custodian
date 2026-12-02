@@ -62,6 +62,9 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var notifyDueToday: Bool?
     var notifyOverdue: Bool?
     var appLockEnabled: Bool?
+    /// Nil in backups made before the app could lock itself.
+    var autoLockOnSleep: Bool?
+    var autoLockIdleMinutes: Int?
     var preferredEmailClient: String?
     var feeContactThreshold: String?
     var requestSortKey: String?
@@ -84,6 +87,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             notifyDueToday: settings.notifyDueToday,
             notifyOverdue: settings.notifyOverdue,
             appLockEnabled: settings.appLockEnabled,
+            autoLockOnSleep: settings.autoLockOnSleep,
+            autoLockIdleMinutes: settings.autoLockIdleMinutes,
             preferredEmailClient: settings.preferredEmailClientRaw,
             feeContactThreshold: settings.feeContactThreshold,
             requestSortKey: settings.requestSortKeyRaw,
@@ -113,6 +118,11 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         // A backup can turn the lock on, never off: restoring an archive
         // made on an unlocked Mac must not quietly unlock this one.
         if appLockEnabled == true { settings.appLockEnabled = true }
+        if autoLockOnSleep == true { settings.autoLockOnSleep = true }
+        if let autoLockIdleMinutes, autoLockIdleMinutes > 0,
+           settings.autoLockIdleMinutes == 0 || autoLockIdleMinutes < settings.autoLockIdleMinutes {
+            settings.autoLockIdleMinutes = autoLockIdleMinutes
+        }
         if let preferredEmailClient { settings.preferredEmailClientRaw = preferredEmailClient }
         if let feeContactThreshold { settings.feeContactThreshold = feeContactThreshold }
         if let requestSortKey { settings.requestSortKeyRaw = requestSortKey }

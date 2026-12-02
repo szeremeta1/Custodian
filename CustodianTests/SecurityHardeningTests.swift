@@ -259,3 +259,110 @@ struct AssistantFilePolicyTests {
         #expect(AssistantFilePolicy.refusal(forPath: path, home: home) == nil)
     }
 }
+
+@Suite("App lock")
+@MainActor
+struct AppLockTests {
+    private func makeSettings(lockEnabled: Bool) throws -> AppSettings {
+        let settings = AppSettings(store: try #require(UserDefaults(suiteName: "AppLockTests-\(UUID().uuidString)")))
+        settings.appLockEnabled = lockEnabled
+        return settings
+    }
+
+    @Test("The idle rule: never when off, and only once the whole time has passed")
+    func idleRule() {
+        #expect(!AppLockPolicy.shouldLockForIdle(idleSeconds: 100_000, idleMinutes: 0))
+        #expect(!AppLockPolicy.shouldLockForIdle(idleSeconds: 899, idleMinutes: 15))
+        #expect(AppLockPolicy.shouldLockForIdle(idleSeconds: 900, idleMinutes: 15))
+        #expect(AppLockPolicy.idleChoices.contains(AppLockPolicy.defaultIdleMinutes))
+        #expect(AppLockPolicy.idleChoices.contains(0))
+    }
+
+    @Test("New installs lock on sleep and after 15 unused minutes once the lock is on")
+    func defaults() throws {
+        let settings = try makeSettings(lockEnabled: false)
+        #expect(settings.autoLockOnSleep)
+        #expect(settings.autoLockIdleMinutes == 15)
+    }
+
+    @Test("With the lock on, the app starts locked and nothing but authentication opens it")
+    func startsLocked() throws {
+        let lock = AppLockService(settings: try makeSettings(lockEnabled: true))
+        #expect(lock.isLocked)
+    }
+
+    @Test("Sleep or a locked screen locks the app, unless that setting is off or the lock is off")
+    func sleepLocks() throws {
+        let off = AppLockService(settings: try makeSettings(lockEnabled: false))
+        off.systemWentAway()
+        #expect(!off.isLocked)
+
+        let settings = try makeSettings(lockEnabled: false)
+        let lock = AppLockService(settings: settings)
+        settings.appLockEnabled = true
+        #expect(!lock.isLocked)
+        settings.autoLockOnSleep = false
+        lock.systemWentAway()
+        #expect(!lock.isLocked)
+        settings.autoLockOnSleep = true
+        lock.systemWentAway()
+        #expect(lock.isLocked)
+    }
+
+    @Test("An unused Mac locks the app after the chosen time, and never when set to Never")
+    func idleLocks() throws {
+        let settings = try makeSettings(lockEnabled: false)
+        let lock = AppLockService(settings: settings)
+        settings.appLockEnabled = true
+        settings.autoLockIdleMinutes = 5
+        lock.idleTimeChanged(to: 299)
+        #expect(!lock.isLocked)
+        settings.autoLockIdleMinutes = 0
+        lock.idleTimeChanged(to: 86_400)
+        #expect(!lock.isLocked)
+        settings.autoLockIdleMinutes = 5
+        lock.idleTimeChanged(to: 300)
+        #expect(lock.isLocked)
+    }
+
+    @Test("A restored backup can make the lock stricter, never looser")
+    func restoreOnlyTightens() throws {
+        let settings = try makeSettings(lockEnabled: true)
+        settings.autoLockOnSleep = true
+        settings.autoLockIdleMinutes = 5
+
+        var loose = SettingsSnapshot()
+        loose.appLockEnabled = false
+        loose.autoLockOnSleep = false
+        loose.autoLockIdleMinutes = 0
+        loose.apply(to: settings)
+        #expect(settings.appLockEnabled)
+        #expect(settings.autoLockOnSleep)
+        #expect(settings.autoLockIdleMinutes == 5)
+
+        var longer = SettingsSnapshot()
+        longer.autoLockIdleMinutes = 60
+        longer.apply(to: settings)
+        #expect(settings.autoLockIdleMinutes == 5)
+
+        var strict = SettingsSnapshot()
+        strict.autoLockIdleMinutes = 1
+        strict.apply(to: settings)
+        #expect(settings.autoLockIdleMinutes == 1)
+
+        settings.autoLockIdleMinutes = 0
+        var fromNever = SettingsSnapshot()
+        fromNever.autoLockIdleMinutes = 30
+        fromNever.apply(to: settings)
+        #expect(settings.autoLockIdleMinutes == 30)
+    }
+
+    @Test("The lock settings travel in a backup")
+    func snapshotCarriesLockSettings() throws {
+        let settings = try makeSettings(lockEnabled: true)
+        settings.autoLockIdleMinutes = 30
+        let snapshot = SettingsSnapshot.capture(from: settings)
+        #expect(snapshot.autoLockOnSleep == true)
+        #expect(snapshot.autoLockIdleMinutes == 30)
+    }
+}

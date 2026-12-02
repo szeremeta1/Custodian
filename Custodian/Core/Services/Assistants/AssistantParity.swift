@@ -133,7 +133,7 @@ nonisolated enum AssistantParity {
               userOnly: "Backups are written where the user chooses, and restoring replaces the whole library."),
         .init("Settings → Agencies", "Refresh the federal directory from FOIA.gov", labels: ["Use Bundled Directory", "Save Key", "Remove Key"],
               userOnly: "Going online and storing an API key in the Keychain are the user's decisions."),
-        .init("Settings → Security", "App lock", labels: ["Require Touch ID or password to open Custodian", "Lock Now"], userOnly: "Security settings are the user's alone."),
+        .init("Settings → Security", "App lock", labels: ["Require Touch ID or password to open Custodian", "Lock when the Mac sleeps or the screen locks", "Lock Now"], userOnly: "Security settings are the user's alone."),
         .init("Settings → Assistants", "Assistant access", userOnly: "Assistants can never change their own access."),
         .init("Custodian menu", "Updates", labels: ["Check for Updates…", "Check Now", "Check for updates automatically", "Download and install updates automatically"],
               userOnly: "Installing software is the user's decision."),
