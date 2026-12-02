@@ -186,15 +186,17 @@ struct BackupTests {
         #expect(fresh.encryptBackups)
     }
 
-    @Test("An encrypted backup is not named like a zip")
-    func encryptedBackupFileName() throws {
-        let day = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(
-            timeZone: .gmt, year: 2026, month: 12, day: 2, hour: 12
+    @Test("An encrypted backup is not named like a zip, and a backup is named for the day where you are")
+    func backupFileName() throws {
+        // 9 PM on December 2 in New Jersey is already December 3 in GMT.
+        let evening = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(
+            timeZone: .gmt, year: 2026, month: 12, day: 3, hour: 2
         )))
-        #expect(BackupService.suggestedFileName(encrypted: false, now: day).hasSuffix(".zip"))
-        let encrypted = BackupService.suggestedFileName(encrypted: true, now: day)
-        #expect(encrypted.hasPrefix("Custodian-Backup-2026-12-0"))
-        #expect(encrypted.hasSuffix(".custodianbackup"))
+        let newJersey = try #require(TimeZone(identifier: "America/New_York"))
+        #expect(BackupService.suggestedFileName(encrypted: false, now: evening, timeZone: newJersey)
+            == "Custodian-Backup-2026-12-02.zip")
+        #expect(BackupService.suggestedFileName(encrypted: true, now: evening, timeZone: newJersey)
+            == "Custodian-Backup-2026-12-02.custodianbackup")
     }
 
     @Test("Settings from a backup made by an older build, with the retired register keys, still restore")
