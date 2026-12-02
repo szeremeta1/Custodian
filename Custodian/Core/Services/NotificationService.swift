@@ -43,7 +43,7 @@ nonisolated struct DeadlineReminder: Sendable {
 final class NotificationService {
     private let center = UNUserNotificationCenter.current()
     private let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "Notifications")
-    private static let identifierPrefix = "custodian.request."
+    private static let identifierPrefix = NotificationPlan.identifierPrefix
 
     private(set) var isAuthorized = false
     /// macOS hasn't asked the user yet, so asking shows its prompt. Once
@@ -102,75 +102,29 @@ final class NotificationService {
         await requestAuthorizationIfNeeded()
         guard isAuthorized, !Task.isCancelled else { return }
 
-        let calendar = Calendar.current
-        let now = Date.now
-
-        for reminder in reminders {
-            let due = reminder.dueDate
-            // Distinct identifier namespaces keep response and appeal
-            // reminders for the same request from colliding.
-            let idBase = "\(Self.identifierPrefix)\(reminder.uid.uuidString)."
-                + (reminder.kind == .response ? "" : "\(reminder.kind.rawValue).")
-
-            if settings.notifyDueSoon, let leadDate = reminder.dueSoonOn {
-                let days = reminder.leadDays
-                schedule(
-                    identifier: idBase + "dueSoon",
-                    title: reminder.kind == .response
-                        ? "Response due in \(days) business day\(days == 1 ? "" : "s")"
-                        : "Appeal filing deadline in \(days) day\(days == 1 ? "" : "s")",
-                    body: "\(reminder.title) — \(reminder.agencyName)",
-                    fireDate: at9AM(on: leadDate, calendar: calendar),
-                    after: now
-                )
-            }
-
-            if settings.notifyDueToday {
-                schedule(
-                    identifier: idBase + "dueToday",
-                    title: reminder.kind == .response
-                        ? "Response due today"
-                        : "Appeal must be filed today",
-                    body: "\(reminder.title) — \(reminder.agencyName)",
-                    fireDate: at9AM(on: due, calendar: calendar),
-                    after: now
-                )
-            }
-
-            if settings.notifyOverdue {
-                schedule(
-                    identifier: idBase + "overdue",
-                    title: reminder.kind == .response
-                        ? "Request overdue"
-                        : "Appeal filing window has closed",
-                    body: reminder.kind == .response
-                        ? "\(reminder.title) — \(reminder.agencyName) has not responded by the deadline."
-                        : "\(reminder.title) — the deadline to file with \(reminder.agencyName) has passed.",
-                    fireDate: at9AM(on: reminder.overdueOn, calendar: calendar),
-                    after: now
-                )
-            }
+        let planned = NotificationPlan.notifications(
+            for: reminders,
+            preferences: NotificationPreferences(settings: settings),
+            after: .now,
+            calendar: .current
+        )
+        for notification in planned {
+            schedule(notification)
         }
     }
 
-    private func at9AM(on date: Date, calendar: Calendar) -> Date {
-        calendar.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date
-    }
-
-    private func schedule(identifier: String, title: String, body: String, fireDate: Date, after now: Date) {
-        guard fireDate > now else { return }
-
+    private func schedule(_ notification: PlannedNotification) {
         let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
+        content.title = notification.title
+        content.body = notification.body
         content.sound = .default
 
         let components = Calendar.current.dateComponents(
             [.year, .month, .day, .hour, .minute],
-            from: fireDate
+            from: notification.fireDate
         )
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+        let request = UNNotificationRequest(identifier: notification.identifier, content: content, trigger: trigger)
         center.add(request)
     }
 }
