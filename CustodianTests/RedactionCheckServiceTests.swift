@@ -260,10 +260,10 @@ struct RedactionCheckServiceTests {
         try JSONEncoder().encode(RedactionCheckCache(entries: [attachment.sha256: stale])).write(to: cacheURL)
 
         let service = RedactionCheckService(cacheURL: cacheURL, locate: { library.store.url(forRelativePath: $0.relativePath) })
-        #expect(library.service.result(for: attachment) == nil)
-        library.service.check(attachment)
-        await library.service.waitUntilIdle()
-        #expect(library.service.result(for: attachment)?.isFlagged == true)
+        #expect(service.result(for: attachment) == nil)
+        service.check(attachment)
+        await service.waitUntilIdle()
+        #expect(service.result(for: attachment)?.isFlagged == true)
     }
 
     @Test("When the file behind an attachment changes size (a portfolio unpacked in place), the old result no longer applies")
