@@ -49,7 +49,9 @@ nonisolated enum ReportValue: Sendable, Hashable {
     func csvText(calendar: Calendar = .current) -> String {
         switch self {
         case .text(let text):
-            return text
+            // Names and titles come from agencies and imports: one that
+            // starts with "=" or "@" must not run as a formula.
+            return ExportService.spreadsheetSafe(text)
         case .count(let count):
             return String(count)
         case .days(let days):
