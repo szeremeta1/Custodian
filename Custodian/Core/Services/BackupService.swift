@@ -95,7 +95,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     /// Applies every captured value; nils (fields added after the backup
     /// was made) leave the current value untouched. iCloud sync, the
     /// last-backup stamp, and AI assistant access are deliberately not carried across machines:
-    /// restoring a backup must never quietly let assistants in.
+    /// restoring a backup must never quietly let assistants in. For the
+    /// same reason the app lock is only ever tightened.
     @MainActor
     func apply(to settings: AppSettings) {
         if let requesterName { settings.requesterName = requesterName }
@@ -109,7 +110,9 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let dueSoonLeadDays { settings.dueSoonLeadDays = dueSoonLeadDays }
         if let notifyDueToday { settings.notifyDueToday = notifyDueToday }
         if let notifyOverdue { settings.notifyOverdue = notifyOverdue }
-        if let appLockEnabled { settings.appLockEnabled = appLockEnabled }
+        // A backup can turn the lock on, never off: restoring an archive
+        // made on an unlocked Mac must not quietly unlock this one.
+        if appLockEnabled == true { settings.appLockEnabled = true }
         if let preferredEmailClient { settings.preferredEmailClientRaw = preferredEmailClient }
         if let feeContactThreshold { settings.feeContactThreshold = feeContactThreshold }
         if let requestSortKey { settings.requestSortKeyRaw = requestSortKey }

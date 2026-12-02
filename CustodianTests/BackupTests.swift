@@ -153,6 +153,23 @@ struct BackupTests {
         #expect(target.requestSortAscending == source.requestSortAscending)
     }
 
+    @Test("Restoring a backup made with the app lock off never switches the lock off")
+    @MainActor
+    func restoreNeverTurnsTheLockOff() throws {
+        var unlocked = SettingsSnapshot()
+        unlocked.appLockEnabled = false
+        let locked = AppSettings(store: try #require(UserDefaults(suiteName: "BackupTests-\(UUID().uuidString)")))
+        locked.appLockEnabled = true
+        unlocked.apply(to: locked)
+        #expect(locked.appLockEnabled)
+
+        var lockedSnapshot = SettingsSnapshot()
+        lockedSnapshot.appLockEnabled = true
+        let open = AppSettings(store: try #require(UserDefaults(suiteName: "BackupTests-\(UUID().uuidString)")))
+        lockedSnapshot.apply(to: open)
+        #expect(open.appLockEnabled)
+    }
+
     @Test("Settings from a backup made by an older build, with the retired register keys, still restore")
     @MainActor
     func olderSettingsSnapshotStillRestores() throws {
