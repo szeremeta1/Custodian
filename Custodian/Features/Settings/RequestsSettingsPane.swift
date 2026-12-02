@@ -84,6 +84,6 @@ private struct StatusEditorSheet: View {
                 .padding(12)
                 .background(.bar)
             }
-            .frame(width: 520, height: 520)
+            .frame(width: 520, height: 440)
     }
 }
