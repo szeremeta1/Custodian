@@ -128,7 +128,7 @@ struct RedactionCheckServiceTests {
     ) -> (container: ModelContainer, store: AttachmentStore, service: RedactionCheckService) {
         let container = PersistenceController.makeInMemoryContainer()
         let store = AttachmentStore.makeEphemeral()
-        let locate: (Attachment) -> URL? = { attachment in
+        let locate: (Custodian.Attachment) -> URL? = { attachment in
             attachment.relativePath.isEmpty ? nil : store.url(forRelativePath: attachment.relativePath)
         }
         let service = scan.map { RedactionCheckService(cacheURL: cacheURL, locate: locate, scan: $0) }
@@ -139,9 +139,9 @@ struct RedactionCheckServiceTests {
     private func addPDF(
         _ data: Data, named name: String = "Response.pdf", hashed: Bool = true,
         store: AttachmentStore, context: ModelContext
-    ) async throws -> Attachment {
+    ) async throws -> Custodian.Attachment {
         let stored = try await store.store(data: data, fileName: name, contentType: .pdf)
-        let attachment = Attachment(fileName: stored.fileName)
+        let attachment = Custodian.Attachment(fileName: stored.fileName)
         attachment.relativePath = stored.relativePath
         attachment.contentTypeIdentifier = stored.contentTypeIdentifier
         attachment.byteCount = stored.byteCount
@@ -185,7 +185,7 @@ struct RedactionCheckServiceTests {
         let counter = ScanCounter()
         let (container, store, service) = library(scan: { counter.record($0); return nil })
         let stored = try await store.store(data: Data("hello".utf8), fileName: "Notes.txt", contentType: .plainText)
-        let attachment = Attachment(fileName: stored.fileName)
+        let attachment = Custodian.Attachment(fileName: stored.fileName)
         attachment.relativePath = stored.relativePath
         attachment.contentTypeIdentifier = stored.contentTypeIdentifier
         container.mainContext.insert(attachment)
@@ -403,7 +403,7 @@ struct RedactionCheckIntakeTests {
 
     @Test("The Documents filter shows only flagged documents")
     func documentsFilter() {
-        let attachment = Attachment(fileName: "Released.pdf")
+        let attachment = Custodian.Attachment(fileName: "Released.pdf")
         #expect(DocumentReviewFilter.hiddenText.includes(attachment, hasHiddenText: true))
         #expect(!DocumentReviewFilter.hiddenText.includes(attachment, hasHiddenText: false))
         #expect(DocumentReviewFilter.all.includes(attachment, hasHiddenText: false))
