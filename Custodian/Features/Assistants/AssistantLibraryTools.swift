@@ -6,7 +6,7 @@
 //  The library beyond single requests: agencies, contacts, workspaces,
 //  statuses, letter templates, blank forms, the Documents inbox and
 //  exports. These are what the Agencies, Contacts, Templates, Forms and
-//  Documents sections and the Settings → Statuses pane let a person do.
+//  Documents sections and the status editor in Settings let a person do.
 //  Changes here touch the whole library, so they need access to every
 //  workspace, and each is undoable from the Activity log.
 //
@@ -82,7 +82,7 @@ extension AssistantToolCatalog {
                       description: "Every status a request can have (built in and the user's own), with key, name, whether it counts as open and whether a response deadline runs in it.",
                       kind: .read, properties: [], required: []),
         AssistantTool(name: "create_status", title: "Add a status",
-                      description: "Adds a status of the user's own, as Settings → Statuses → Add does.",
+                      description: "Adds a status of the user's own, as Settings → Requests → Edit Statuses… → Add does.",
                       kind: .write,
                       properties: [("name", string("Its name.")),
                                    ("open", ["type": "boolean", "description": "Whether requests in it count as open (default true)."]),

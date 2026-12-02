@@ -3,8 +3,8 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Settings → General: requester identity, generation defaults,
-//  appearance and software update.
+//  Settings → General: appearance, the mail app drafts open in, and
+//  software update.
 //
 
 import SwiftUI
@@ -19,30 +19,26 @@ struct GeneralSettingsPane: View {
 
         Form {
             Section {
-                TextField("Name", text: $settings.requesterName)
-                TextField("Address", text: $settings.requesterAddress, axis: .vertical)
-                    .lineLimit(2...3)
-                TextField("Email", text: $settings.requesterEmail)
-                TextField("Phone", text: $settings.requesterPhone)
-            } header: {
-                Text("Requester Identity")
-            } footer: {
-                Text("Used to fill {{REQUESTER_…}} tokens in generated letters and certifications.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section("Generation") {
-                TextField("Contact me if fees exceed ($)", text: $settings.feeContactThreshold)
-            }
-
-            Section("Appearance") {
                 Picker("Appearance", selection: $settings.appearance) {
                     ForEach(AppearanceOption.allCases) { option in
                         Text(option.displayName).tag(option)
                     }
                 }
                 .pickerStyle(.segmented)
+            }
+
+            Section {
+                Picker("Compose with", selection: $settings.preferredEmailClient) {
+                    ForEach(PreferredEmailClient.allCases) { client in
+                        Text(client.displayName).tag(client)
+                    }
+                }
+            } header: {
+                Text("Email")
+            } footer: {
+                Text("Outgoing messages open as drafts in your mail app. To file correspondence with a request, drag messages (.eml) from Mail or Outlook onto the request.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             SoftwareUpdateSection()

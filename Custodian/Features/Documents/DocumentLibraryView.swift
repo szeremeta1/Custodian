@@ -403,7 +403,7 @@ struct PortfolioBanner: View {
         ) {
             Button("Unpack") { unpack() }
         } message: {
-            Text("Each becomes a PDF of the documents inside, with a bookmark for each one. The original portfolio is kept in its folder, and files inside that aren't documents are added to the same request. This changes stored data: back up first if you haven't (Settings → Storage & Sync → Backup).")
+            Text("Each becomes a PDF of the documents inside, with a bookmark for each one. The original portfolio is kept in its folder, and files inside that aren't documents are added to the same request. This changes stored data: back up first if you haven't (Settings → Backup).")
         }
     }
 }

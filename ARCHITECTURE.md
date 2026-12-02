@@ -537,6 +537,16 @@ opens by itself when the library is empty and `AppSettings.setupCompleted`
 is false, keeps its step in `AppSettings.setupStep` so a quit resumes it,
 and writes straight to the same settings the Settings window shows.
 
+The Settings window (`Features/Settings`) is a sidebar of panes beside the
+selected pane, like System Settings. `SettingsPane` (`App/SettingsPane.swift`)
+is the list: each case carries its title, symbol, sidebar group and the
+words its search matches, and `AppState.settingsPane` is the pane on
+screen, so any screen can open Settings on a particular pane. Adding a
+pane is one case there and one view file. Preferences live in
+`AppSettings`; each one is either carried in backups by `SettingsSnapshot`
+or named in `SettingsTests.notBackedUp` with the reason, and a test fails
+when a new one is neither.
+
 ## Choosing from long lists
 
 Anything chosen from a list that grows with the library (agencies,

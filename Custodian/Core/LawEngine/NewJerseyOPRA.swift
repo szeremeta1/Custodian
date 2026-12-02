@@ -313,7 +313,7 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
             issues.append(ValidationIssue(
                 severity: .warning,
                 message: "This request would go out anonymously.",
-                suggestion: "Under the 2024 amendments anonymous requesters cannot appeal a denial — to the GRC or in court. Add your name in Settings → General if you may need to appeal."
+                suggestion: "Under the 2024 amendments anonymous requesters cannot appeal a denial — to the GRC or in court. Add your name in Settings → Requester if you may need to appeal."
             ))
         }
 

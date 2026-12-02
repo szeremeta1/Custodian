@@ -332,7 +332,7 @@ request or workspace. See [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md), and
 
 ### Backup and security
 
-- **Backup and restore.** Settings → Storage & Sync → **Back Up Now…**
+- **Backup and restore.** Settings → Backup → **Back Up Now…**
   saves the whole library (database, attachments, settings) as one zip;
   **Restore from Backup…** stages it, applies it on the next launch
   before the library opens, and keeps the replaced data in a
