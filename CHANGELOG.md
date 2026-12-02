@@ -55,7 +55,15 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   answer from `check_redactions`.
 - **Every file is fingerprinted when it arrives** (SHA-256), documents
   and saved mail alike, so Custodian can later show that a file is the
-  one the agency sent. The check itself and its screens come next.
+  one the agency sent. **Copy SHA-256 Fingerprint** is in a document's
+  context menu; the check itself and its screens come next.
+- **Save a Copy Without Metadata…** (right-click a PDF or image, on a
+  request or in Documents) writes a copy without the author, software,
+  device, location and date details, and tells you what it left out. The
+  original is never changed. A PDF keeps its pages, text, links and
+  annotations; a JPEG or HEIC is re-encoded at high quality. The copy is
+  checked before it is kept. Word and Excel files are refused: save
+  them as PDF first.
 
 ### Changed
 
