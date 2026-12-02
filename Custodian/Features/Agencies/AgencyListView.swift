@@ -138,6 +138,10 @@ struct AgencyDetailView: View {
 
     @Bindable var agency: Agency
 
+    /// A busy agency lists its newest requests; the rest are one click away.
+    @State private var isShowingAllRequests = false
+    private static let requestPreviewCount = 8
+
     var body: some View {
         Form {
             Section("Agency") {
@@ -175,11 +179,13 @@ struct AgencyDetailView: View {
 
             if !agency.requestList.isEmpty {
                 Section("Requests (\(agency.requestList.count))") {
-                    // Every request the header counts, newest filing first
-                    // (drafts by creation date), like All Requests.
-                    ForEach(agency.requestList.sorted {
+                    // Newest filing first (drafts by creation date), like All
+                    // Requests. Only the latest few show until asked, so the
+                    // agency's own details aren't buried under a long list.
+                    let requests = agency.requestList.sorted {
                         ($0.submittedAt ?? $0.createdAt) > ($1.submittedAt ?? $1.createdAt)
-                    }) { request in
+                    }
+                    ForEach(isShowingAllRequests ? requests : Array(requests.prefix(Self.requestPreviewCount))) { request in
                         Button {
                             appState.open(request)
                         } label: {
@@ -193,10 +199,17 @@ struct AgencyDetailView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    if requests.count > Self.requestPreviewCount {
+                        Button(isShowingAllRequests ? "Show Fewer" : "Show All \(requests.count) Requests") {
+                            isShowingAllRequests.toggle()
+                        }
+                        .buttonStyle(.link)
+                    }
                 }
             }
         }
         .formStyle(.grouped)
+        .onChange(of: agency) { isShowingAllRequests = false }
         .navigationTitle(agency.displayName)
         .toolbar {
             ToolbarItemGroup {

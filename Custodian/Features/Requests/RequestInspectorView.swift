@@ -18,6 +18,7 @@ struct RequestInspectorView: View {
     @Bindable var request: RecordsRequest
 
     @Query(sort: \Workspace.sortOrder) private var workspaces: [Workspace]
+    @Query(sort: \Tag.name) private var allTags: [Tag]
     @State private var newTagName = ""
     @State private var recordSheet: RecordSheet?
 
@@ -129,8 +130,23 @@ struct RequestInspectorView: View {
                 if !request.tagList.isEmpty {
                     FlowingTags(request: request)
                 }
+                if !allTags.isEmpty {
+                    // Tick tags the library already has, so a second
+                    // spelling of the same tag isn't typed by accident.
+                    SearchableMultiPicker(
+                        title: "Existing tags",
+                        selection: tagSelection,
+                        emptyTitle: "Choose",
+                        choices: allTags.map { tag in
+                            let count = tag.requests?.count ?? 0
+                            return PickerChoice(value: tag, title: tag.displayName,
+                                                subtitle: count == 1 ? "1 request" : "\(count) requests")
+                        },
+                        prompt: "Search tags"
+                    )
+                }
                 HStack {
-                    TextField("Add tag", text: $newTagName)
+                    TextField("New tag", text: $newTagName)
                         .onSubmit(addTag)
                     Button("Add", action: addTag)
                         .disabled(newTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -235,6 +251,19 @@ struct RequestInspectorView: View {
             set: {
                 request[keyPath: keyPath] = $0
                 request.updatedAt = .now
+            }
+        )
+    }
+
+    /// The request's tags as a set the tag picker can tick and untick.
+    private var tagSelection: Binding<Set<Tag>> {
+        Binding(
+            get: { Set(request.tagList) },
+            set: { chosen in
+                let current = Set(request.tagList)
+                current.subtracting(chosen).forEach(request.removeTag)
+                chosen.subtracting(current).forEach(request.addTag)
+                try? modelContext.saveForUndo()
             }
         )
     }

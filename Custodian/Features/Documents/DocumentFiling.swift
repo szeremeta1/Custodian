@@ -61,12 +61,10 @@ struct FileDocumentSheet: View {
     @State private var selection: RecordsRequest?
 
     private var matching: [RecordsRequest] {
-        let open = requests.filter { !$0.isArchived }
-        guard !searchText.isEmpty else { return open }
-        return open.filter {
-            $0.displayTitle.localizedCaseInsensitiveContains(searchText)
-                || $0.confirmationNumber.localizedCaseInsensitiveContains(searchText)
-                || ($0.agency?.name.localizedCaseInsensitiveContains(searchText) ?? false)
+        // The same matching as every request picker: any word order,
+        // accents ignored, reference number and agency included.
+        ChoiceSearch.ranked(requests.unarchived, query: searchText, title: \.displayTitle) {
+            [RequestChoiceText.subtitle(for: $0), $0.confirmationNumber, $0.municipality]
         }
     }
 
@@ -79,7 +77,7 @@ struct FileDocumentSheet: View {
             List(matching, selection: $selection) { request in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(request.displayTitle)
-                    Text([request.agency?.name ?? "", request.confirmationNumber].filter { !$0.isEmpty }.joined(separator: " · "))
+                    Text(RequestChoiceText.subtitle(for: request))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
