@@ -154,6 +154,16 @@ nonisolated struct ImportMapping: Sendable {
         }
         return value.isEmpty ? nil : value
     }
+
+    /// The named columns no field uses: what the header rules (and the
+    /// remembered layout) couldn't place. Columns without a header are
+    /// left out, since there is nothing to recognise them by.
+    func unmappedColumns(headers: [String]) -> [Int] {
+        let used = Set(columns.values)
+        return headers.indices.filter { index in
+            !used.contains(index) && !headers[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
 }
 
 nonisolated enum ImportServiceError: Error, LocalizedError {
