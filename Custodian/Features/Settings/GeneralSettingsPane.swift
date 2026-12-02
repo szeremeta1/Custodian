@@ -28,11 +28,7 @@ struct GeneralSettingsPane: View {
             }
 
             Section {
-                Picker("Usual law", selection: $settings.defaultLawID) {
-                    ForEach(environment.lawRegistry.all, id: \.id) { law in
-                        Text(law.displayName).tag(law.id)
-                    }
-                }
+                LawPicker(title: "Usual law", selection: $settings.defaultLawID)
                 DeadlinePreviewRow(lawID: settings.defaultLawID)
             } header: {
                 Text("New Requests")
