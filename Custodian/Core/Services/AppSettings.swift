@@ -102,6 +102,9 @@ final class AppSettings {
     // MARK: Request list
     var requestSortKeyRaw: String { didSet { store.set(requestSortKeyRaw, forKey: "requestSortKey") } }
     var requestSortAscending: Bool { didSet { store.set(requestSortAscending, forKey: "requestSortAscending") } }
+    /// The user's smart lists (saved request filters), as JSON (see
+    /// `RequestFilterService`).
+    var smartListsJSON: String { didSet { store.set(smartListsJSON, forKey: "smartLists") } }
 
     // MARK: Reports
     /// The user's saved reports, as JSON (see `ReportingService`).
@@ -176,6 +179,7 @@ final class AppSettings {
         sampleDataBatchID = store.string(forKey: "sampleDataBatchID") ?? ""
         importMappingPresetsData = store.data(forKey: "importMappingPresets")
         savedReportsJSON = store.string(forKey: "savedReports") ?? ""
+        smartListsJSON = store.string(forKey: "smartLists") ?? ""
         assistantAccessEnabled = store.bool(forKey: "assistantAccessEnabled")
         assistantAccessModeRaw = store.string(forKey: "assistantAccessMode") ?? AssistantAccessMode.readOnly.rawValue
         assistantLimitsWorkspaces = store.bool(forKey: "assistantLimitsWorkspaces")

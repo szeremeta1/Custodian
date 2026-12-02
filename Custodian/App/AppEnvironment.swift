@@ -26,6 +26,8 @@ final class AppEnvironment {
     /// What the Dock badge and the menu bar item show: a copy of the
     /// agenda, refreshed after every change.
     let glance: DeadlineGlanceService
+    /// Filters request lists and keeps the smart lists.
+    let requestFilters: RequestFilterService
     let reporting: ReportingService
     let attachmentStore: AttachmentStore
     let ocr: OCRCoordinator
@@ -83,6 +85,9 @@ final class AppEnvironment {
         self.agenda = agenda
         let glance = DeadlineGlanceService(agenda: agenda)
         self.glance = glance
+        self.requestFilters = RequestFilterService(
+            agenda: agenda, deadlineEngine: deadlineEngine, statusCatalog: statusCatalog, settings: settings
+        )
         self.reporting = ReportingService(
             agenda: agenda, deadlineEngine: deadlineEngine, statusCatalog: statusCatalog, lawRegistry: lawRegistry, settings: settings
         )

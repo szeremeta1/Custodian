@@ -14,6 +14,7 @@ import SwiftData
 
 enum NavigationRestoration {
     private static let workspacePrefix = "workspace:"
+    private static let smartListPrefix = "smart-list:"
 
     // MARK: Sidebar
 
@@ -24,7 +25,6 @@ enum NavigationRestoration {
         case .allRequests: "all-requests"
         case .archive: "archive"
         case .documents: "documents"
-        case .search: "search"
         case .reports: "reports"
         case .agencies: "agencies"
         case .contacts: "contacts"
@@ -37,12 +37,20 @@ enum NavigationRestoration {
             } else {
                 "all-requests"
             }
+        case .smartList(let id):
+            smartListPrefix + id.uuidString
         }
     }
 
     /// The sidebar selection a stored key names, or nil when it names
-    /// nothing (an unknown key, or a workspace since deleted).
-    static func sidebarItem(forKey key: String, context: ModelContext) -> SidebarItem? {
+    /// nothing: an unknown key (such as a section a later version
+    /// removed), or a workspace or smart list since deleted.
+    static func sidebarItem(forKey key: String, context: ModelContext, smartLists: [SmartList] = []) -> SidebarItem? {
+        if key.hasPrefix(smartListPrefix) {
+            guard let id = UUID(uuidString: String(key.dropFirst(smartListPrefix.count))),
+                  smartLists.contains(where: { $0.id == id }) else { return nil }
+            return .smartList(id)
+        }
         if key.hasPrefix(workspacePrefix) {
             guard let data = Data(base64Encoded: String(key.dropFirst(workspacePrefix.count))),
                   let id = try? JSONDecoder().decode(PersistentIdentifier.self, from: data) else { return nil }

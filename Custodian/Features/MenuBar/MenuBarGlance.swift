@@ -158,7 +158,7 @@ struct MenuBarGlanceMenu: View {
 
     private func showList(_ filter: RequestListFilter) {
         appState.sidebarSelection = .allRequests
-        appState.requestListFilter = filter
+        appState.requestFilter = RequestFilter(show: filter)
         showMainWindow()
     }
 

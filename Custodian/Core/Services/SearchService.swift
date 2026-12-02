@@ -65,46 +65,26 @@ struct SearchHit: Identifiable {
     var template: RequestTemplate?
 }
 
-/// Optional structured filters layered on top of the text query.
-@MainActor
-struct SearchFilters {
-    var statusKey: String?
-    var county: String = ""
-    var municipality: String = ""
-    var assignedTo: String = ""
-    var tagName: String = ""
-    var submittedAfter: Date?
-    var submittedBefore: Date?
-    var hasFees = false
-    var hasRecordsReceived = false
-
-    var isEmpty: Bool {
-        statusKey == nil && county.isEmpty && municipality.isEmpty
-            && assignedTo.isEmpty && tagName.isEmpty
-            && submittedAfter == nil && submittedBefore == nil
-            && !hasFees && !hasRecordsReceived
-    }
-}
-
 @MainActor
 enum SearchService {
-    /// Runs a search. An empty query with filters returns filtered requests;
-    /// an empty query without filters returns nothing.
+    /// Runs a search over every kind of record. An empty query finds
+    /// nothing. Each kind contributes at most `limitPerKind` hits, so a
+    /// word that many requests carry can't crowd out the documents, emails
+    /// and notes that carry it too.
     static func search(
         query: String,
         kinds: Set<SearchHitKind>,
-        filters: SearchFilters,
         context: ModelContext,
-        limit: Int = 200
+        limitPerKind: Int = 200
     ) -> [SearchHit] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty || !filters.isEmpty else { return [] }
+        guard !needle.isEmpty else { return [] }
 
         var hits: [SearchHit] = []
 
         if kinds.contains(.request) {
             let requests = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
-            for request in requests where matches(request, needle: needle, filters: filters) {
+            for request in requests where searchableText(of: request).localizedCaseInsensitiveContains(needle) {
                 hits.append(SearchHit(
                     kind: .request,
                     title: request.displayTitle,
@@ -116,10 +96,6 @@ enum SearchService {
                 ))
             }
         }
-
-        // The remaining kinds are text-only matches; skip them when the
-        // query is empty (filters are request-specific).
-        guard !needle.isEmpty else { return Array(hits.prefix(limit)) }
 
         if kinds.contains(.agency) {
             let agencies = (try? context.fetch(FetchDescriptor<Agency>())) ?? []
@@ -208,42 +184,18 @@ enum SearchService {
             }
         }
 
-        return Array(hits.prefix(limit))
+        return SearchHitKind.allCases.flatMap { kind in
+            hits.filter { $0.kind == kind }.prefix(limitPerKind)
+        }
     }
 
     // MARK: Matching
 
-    private static func matches(_ request: RecordsRequest, needle: String, filters: SearchFilters) -> Bool {
-        if !needle.isEmpty {
-            var haystack = request.searchableText
-            haystack += " " + request.tagList.map(\.name).joined(separator: " ")
-            guard haystack.localizedCaseInsensitiveContains(needle) else { return false }
-        }
-        if let statusKey = filters.statusKey, request.statusKey != statusKey { return false }
-        if !filters.county.isEmpty,
-           !request.county.localizedCaseInsensitiveContains(filters.county) { return false }
-        if !filters.municipality.isEmpty,
-           !request.municipality.localizedCaseInsensitiveContains(filters.municipality) { return false }
-        if !filters.assignedTo.isEmpty,
-           !request.assignedTo.localizedCaseInsensitiveContains(filters.assignedTo) { return false }
-        if !filters.tagName.isEmpty,
-           !request.tagList.contains(where: { $0.name.localizedCaseInsensitiveContains(filters.tagName) }) { return false }
-        // The date pickers carry a time of day; the range is whole calendar
-        // days, both ends inclusive.
-        let calendar = Calendar.current
-        if let after = filters.submittedAfter {
-            let firstDay = calendar.startOfDay(for: after)
-            guard let submitted = request.submittedAt, submitted >= firstDay else { return false }
-        }
-        if let before = filters.submittedBefore {
-            let lastDay = calendar.startOfDay(for: before)
-            guard let submitted = request.submittedAt,
-                  let dayAfter = calendar.date(byAdding: .day, value: 1, to: lastDay),
-                  submitted < dayAfter else { return false }
-        }
-        if filters.hasFees, request.feeList.isEmpty { return false }
-        if filters.hasRecordsReceived, request.recordsReceivedSummary.isEmpty { return false }
-        return true
+    /// Everything about a request that typed words are matched against:
+    /// its own text fields and its tags. The request list's search field
+    /// and Search Everything both use this.
+    static func searchableText(of request: RecordsRequest) -> String {
+        request.searchableText + " " + request.tagList.map(\.name).joined(separator: " ")
     }
 
     /// A short context window around the first occurrence of the query.

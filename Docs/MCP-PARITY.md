@@ -55,6 +55,8 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Dashboard | Overdue and due requests | `get_dashboard`, `list_deadlines`, `search_requests` |
 | Menu bar item | Overdue, due this week and follow-ups due at a glance | `get_dashboard`, `list_deadlines`, `search_requests` |
 | Search | Search everything | `search_requests` |
+| Request list | Filter by status, agency, law, tag, place, date filed, fees and records received | `search_requests`, `run_report` |
+| Request list | Save, rename and delete smart lists | Not offered. A smart list is a saved view in the user's own sidebar. Assistants filter with search_requests and keep a reusable list of requests as a saved report (save_report). |
 | Agencies | New agency, federal agencies | `create_agency` |
 | Agencies | Edit an agency | `update_agency`, `get_agency`, `list_agencies` |
 | Agencies | Delete an agency | `remove_agency` |

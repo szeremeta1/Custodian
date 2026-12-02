@@ -13,7 +13,7 @@ describes `main` (schema V7). For using the app, see
 ┌────────────────────────────────────────────────────────────┐
 │ Features/            SwiftUI views + screen-level models   │
 │   Root · Requests · Documents · Attachments · Dashboard ·  │
-│   Search · Reports · Agencies · Contacts · Generator ·     │
+│   Reports · Agencies · Contacts · Generator ·              │
 │   Templates · Forms · Import · ImportExport · Setup ·      │
 │   Assistants · Workspaces · Settings · Security · Shared   │
 ├────────────────────────────────────────────────────────────┤
@@ -24,7 +24,7 @@ describes `main` (schema V7). For using the app, see
 ├────────────────────────────────────────────────────────────┤
 │ Core/Services/       Behavior                              │
 │   RequestWorkflowService · DeadlineAgendaService ·         │
-│   DeadlineGlance · NotificationPlan ·                      │
+│   DeadlineGlance · NotificationPlan · RequestFilterService │
 │   AttachmentStore · PortfolioUnpacker · OCR ·              │
 │   RedactionScanner · RedactionCheckService ·               │
 │   Notifications · Email/EML · CorrespondenceTripwire ·     │
@@ -425,8 +425,35 @@ backup and are redone when the file or the scanner changes. Views read
 `SearchService` scans fetched models in memory (title, request text, tags,
 agency fields, OCR text, email bodies, notes, templates) — instant at
 personal-library scale, and the single choke point where an inverted index
-would slot in if the corpus grows. The ⌘K palette and the Search section
-share it.
+would slot in if the corpus grows. The ⌘K palette uses it for every kind
+of record (a few hits of each kind), and the request list's search field
+uses its `searchableText(of:)`, so both find a request by the same text.
+
+### Request filters and smart lists
+
+`RequestFilter` (`Core/Services/RequestFilter.swift`) is what a request
+list is narrowed to: the quick filter (Open, Overdue, …), any number of
+criteria (status, agency, law, tag, county, municipality, date filed,
+assignee, has fees, records received) and the search text. It is a pure
+`Codable` value: `matches(_:asOf:calendar:)` decides over
+`RequestFilterValues`. `RequestFilterService` (built in `AppEnvironment`)
+captures those values per request, asking `DeadlineAgendaService` for
+overdue and due this week, `DeadlineEngine` for follow-ups and
+`StatusCatalog` for open or closed, so a filtered list can't disagree
+with the Dashboard or the reports. Date Filed reuses `ReportDateRange`
+(whole calendar days, both ends included).
+
+`AppState.requestFilter` is the filter in use; `RequestFilterBar` edits it
+and `RequestListView` applies it through the service. A smart list
+(`SmartList`) is a named filter, stored as JSON in
+`AppSettings.smartListsJSON` and carried in backups by
+`SettingsSnapshot.smartLists`: no schema change. It shows in the sidebar
+as `SidebarItem.smartList(id)`, scoped like All Requests. Selecting one
+loads its filter and leaving it clears the filter
+(`AppState.sidebarSelectionChanged`). To add a criterion: a
+`RequestFilterCriterion` case, its field on `RequestFilter` (decoded with
+a default), its line in `matches`, and its chip and editor in
+`RequestFilterBar`.
 
 ## Generation
 

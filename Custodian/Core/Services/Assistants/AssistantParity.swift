@@ -102,7 +102,7 @@ nonisolated enum AssistantParity {
         .init("File menu", "Export requests", labels: ["Export Requests…", "Export…", "Include archived requests", "Open requests only"], tools: ["export_requests"]),
         .init("Reports", "Statistics: headline figures and charts", labels: ["Open Report"], tools: ["get_statistics", "get_dashboard"]),
         .init("Reports", "Run a library or saved report, change its columns, grouping, figures, filters, order and chart",
-              labels: ["Edit Report", "Add Column", "Add Figure", "Remove", "Any", "Only overdue requests", "Only missed deadlines",
+              labels: ["Edit Report", "Reset Filters", "Add Column", "Add Figure", "Remove", "Any", "Only overdue requests", "Only missed deadlines",
                        "Only follow-ups due", "Only requests with fees", "Only appealed requests", "Revert"],
               tools: ["list_reports", "run_report"]),
         .init("Reports", "Export or print a report as CSV or PDF", labels: ["Export", "CSV…", "PDF…", "Print…"],
@@ -114,7 +114,11 @@ nonisolated enum AssistantParity {
         .init("Dashboard", "Overdue and due requests", labels: ["Show All", "Show All Overdue Requests"], tools: ["get_dashboard", "list_deadlines", "search_requests"]),
         .init("Menu bar item", "Overdue, due this week and follow-ups due at a glance", labels: ["Open Custodian", "Open Request"],
               tools: ["get_dashboard", "list_deadlines", "search_requests"]),
-        .init("Search", "Search everything", labels: ["Search Everything…", "Reset Filters", "After", "Before", "Has fees", "Records received"], tools: ["search_requests"]),
+        .init("Search", "Search everything", labels: ["Search Everything…"], tools: ["search_requests"]),
+        .init("Request list", "Filter by status, agency, law, tag, place, date filed, fees and records received", labels: ["Clear Filters"],
+              tools: ["search_requests", "run_report"]),
+        .init("Request list", "Save, rename and delete smart lists", labels: ["Save Smart List", "Rename Smart List…", "Rename", "Delete Smart List…", "Delete Smart List"],
+              userOnly: "A smart list is a saved view in the user's own sidebar. Assistants filter with search_requests and keep a reusable list of requests as a saved report (save_report)."),
 
         // Library
         .init("Agencies", "New agency, federal agencies", labels: ["New Agency", "Add Federal Agencies…"], tools: ["create_agency"]),

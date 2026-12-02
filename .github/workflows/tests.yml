@@ -38,18 +38,13 @@ jobs:
           xcodebuild -project Custodian.xcodeproj -scheme Custodian \
             -destination 'platform=macOS' -derivedDataPath build/dd \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= \
-            test 2>&1 | tee build/test.log | grep -E '(✘|Test run with|\*\* TEST|: (error|warning): )' | sort -u || true
-          if ! grep -q '\*\* TEST SUCCEEDED \*\*' build/test.log; then
-            # A run that fails without a failed test (the test host
-            # crashed, or never started) says why near the end of the log.
-            grep -iE '(error|fail|crash|unexpected exit|fatal)' build/test.log | sort -u | tail -n 60
-            tail -n 60 build/test.log
-            # If the test host crashed, the start of its crash report.
-            for report in ~/Library/Logs/DiagnosticReports/Custodian*.ips; do
-              [ -f "$report" ] && grep -oE '"(symbol|type|signal|asi)" ?: ?("[^"]*"|\{[^}]*\})' "$report" | head -n 60
-            done
-            exit 1
-          fi
+            test 2>&1 | tee build/test.log | grep -E '(✘|: (error|warning): |Fatal error|crashed|Restarting after|Test run with|\*\* TEST)' || true
+          grep -q '\*\* TEST SUCCEEDED \*\*' build/test.log
+
+      # The artifact needs a download; the tail is readable in the job log.
+      - name: Log tail
+        if: failure()
+        run: tail -n 150 build/test.log
 
       - name: Upload log
         if: failure()
