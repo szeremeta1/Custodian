@@ -502,6 +502,7 @@ private struct DocumentCell: View {
                 }
             }
             DocumentFilingMenu(attachment: attachment, isChoosingRequest: $isChoosingRequest)
+            AttachmentAuthenticityMenu(attachment: attachment)
             if attachment.ocrState == .failed || attachment.ocrState == .completed {
                 Button("Re-run Text Recognition") {
                     environment.ocr.retry(attachment)
