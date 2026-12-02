@@ -5,7 +5,25 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ## Unreleased
 
+### Added
+
+- **A filter bar and smart lists in the request list.** Click Filter above
+  the list to narrow it by status, agency, law, tag, county, municipality,
+  date filed, fees and records received, in any combination, on top of
+  the quick filters (Open, Overdue, Due This Week, …). Each filter is a
+  chip you can change or remove. Save keeps the combination as a smart
+  list in the sidebar, which always shows the unarchived requests that
+  match now, with a count. Smart lists live in your settings and are
+  included in backups; no change to the library's format.
+
 ### Changed
+
+- **The Search section is gone from the sidebar.** Its filters moved to
+  the request list (above), and ⌘K still searches everything. ⌘K now
+  lists a few hits of each kind, so requests no longer crowd out the
+  documents, emails and notes that match. The request list's search
+  field also finds a request by its tags. Go menu shortcuts moved up one:
+  Reports is ⌘4 through Forms at ⌘9.
 
 - **Choosing an agency, a request or a law no longer opens a menu the
   size of the screen.** With hundreds of requests and agencies, every

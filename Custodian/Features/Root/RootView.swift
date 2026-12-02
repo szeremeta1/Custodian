@@ -120,8 +120,9 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidRedoChange)) { _ in
             libraryDidUndoOrRedo()
         }
-        .onChange(of: appState.sidebarSelection) { _, selection in
+        .onChange(of: appState.sidebarSelection) { old, selection in
             storedSidebarSelection = selection.map(NavigationRestoration.key(for:))
+            appState.sidebarSelectionChanged(from: old, to: selection, smartList: environment.requestFilters.smartList(id:))
         }
         .onChange(of: appState.selectedRequest) { _, request in
             storedRequestUID = request?.uid.uuidString
@@ -162,7 +163,9 @@ struct RootView: View {
 
     private func restoreNavigation() {
         if let key = storedSidebarSelection,
-           let item = NavigationRestoration.sidebarItem(forKey: key, context: modelContext) {
+           let item = NavigationRestoration.sidebarItem(
+               forKey: key, context: modelContext, smartLists: environment.requestFilters.smartLists
+           ) {
             appState.sidebarSelection = item
         }
         if let uid = storedRequestUID,
@@ -181,7 +184,7 @@ private struct ContentColumnView: View {
         switch appState.sidebarSelection {
         case .dashboard:
             UpNextColumnView()
-        case .allRequests, .archive, .workspace, .none:
+        case .allRequests, .archive, .workspace, .smartList, .none:
             RequestListView()
         case .documents:
             DocumentFiltersColumnView()
@@ -195,8 +198,6 @@ private struct ContentColumnView: View {
             FormListView()
         case .generator:
             GeneratorTemplatePickerView()
-        case .search:
-            SearchFiltersColumnView()
         case .reports:
             ReportListView()
         }
@@ -212,7 +213,7 @@ private struct DetailColumnView: View {
         switch appState.sidebarSelection {
         case .dashboard:
             DashboardView()
-        case .allRequests, .archive, .workspace, .none:
+        case .allRequests, .archive, .workspace, .smartList, .none:
             if let request = appState.selectedRequest {
                 RequestDetailView(request: request)
             } else if appState.selectedRequests.count > 1 {
@@ -264,8 +265,6 @@ private struct DetailColumnView: View {
             }
         case .generator:
             GeneratorView()
-        case .search:
-            SearchResultsView()
         case .reports:
             ReportsView()
         }

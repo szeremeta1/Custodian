@@ -68,6 +68,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var requestSortAscending: Bool?
     /// Saved reports (JSON); nil in backups made before reports could be saved.
     var savedReports: String?
+    /// Smart lists (JSON); nil in backups made before filters could be saved.
+    var smartLists: String?
 
     @MainActor
     static func capture(from settings: AppSettings) -> SettingsSnapshot {
@@ -88,7 +90,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             feeContactThreshold: settings.feeContactThreshold,
             requestSortKey: settings.requestSortKeyRaw,
             requestSortAscending: settings.requestSortAscending,
-            savedReports: settings.savedReportsJSON
+            savedReports: settings.savedReportsJSON,
+            smartLists: settings.smartListsJSON
         )
     }
 
@@ -115,6 +118,7 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let requestSortKey { settings.requestSortKeyRaw = requestSortKey }
         if let requestSortAscending { settings.requestSortAscending = requestSortAscending }
         if let savedReports { settings.savedReportsJSON = savedReports }
+        if let smartLists { settings.smartListsJSON = smartLists }
     }
 }
 

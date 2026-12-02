@@ -110,7 +110,11 @@ nonisolated enum AssistantParity {
               tools: ["save_report"]),
         .init("Reports", "Delete a saved report", labels: ["Delete Report", "Delete Report…"], tools: ["remove_report"]),
         .init("Dashboard", "Overdue and due requests", labels: ["Show All", "Show All Overdue Requests"], tools: ["get_dashboard", "list_deadlines", "search_requests"]),
-        .init("Search", "Search everything", labels: ["Search Everything…", "Reset Filters", "After", "Before", "Has fees", "Records received"], tools: ["search_requests"]),
+        .init("Search", "Search everything", labels: ["Search Everything…"], tools: ["search_requests"]),
+        .init("Request list", "Filter by status, agency, law, tag, place, date filed, fees and records received", labels: ["Clear Filters"],
+              tools: ["search_requests", "run_report"]),
+        .init("Request list", "Save, rename and delete smart lists", labels: ["Save Smart List", "Rename Smart List…", "Rename", "Delete Smart List…", "Delete Smart List"],
+              userOnly: "A smart list is a saved view in the user's own sidebar. Assistants filter with search_requests and keep a reusable list of requests as a saved report (save_report)."),
 
         // Library
         .init("Agencies", "New agency, federal agencies", labels: ["New Agency", "Add Federal Agencies…"], tools: ["create_agency"]),
