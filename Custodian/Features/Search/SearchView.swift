@@ -82,10 +82,12 @@ struct SearchFiltersColumnView: View {
                     get: { model.filters.county },
                     set: { model.filters.county = $0; model.perform(context: modelContext) }
                 ))
-                TextField("Assigned to", text: Binding(
-                    get: { model.filters.assignedTo },
-                    set: { model.filters.assignedTo = $0; model.perform(context: modelContext) }
-                ))
+                WhenAssigneeInUse(orWhen: !model.filters.assignedTo.isEmpty) {
+                    TextField("Assigned to", text: Binding(
+                        get: { model.filters.assignedTo },
+                        set: { model.filters.assignedTo = $0; model.perform(context: modelContext) }
+                    ))
+                }
                 TextField("Tag", text: Binding(
                     get: { model.filters.tagName },
                     set: { model.filters.tagName = $0; model.perform(context: modelContext) }
