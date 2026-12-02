@@ -26,6 +26,37 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 - **File on Request** in Documents also finds a request by its reference
   number.
 
+### Fixed
+
+- **Report charts were unreadable.** In every bar chart the names were
+  struck through by the bars and sat one row above their own bar, so
+  "Requests by Workspace" looked as if it disagreed with its table (the
+  figures were always the same; the labels were misplaced). Cause: the
+  charts relied on Swift Charts' automatic category axis, which draws
+  each name inside the plot at the top edge of its row. Names now have a
+  column of their own beside the bars, long agency names truncate with
+  the full name on hover, each figure sits after its bar, and the chart
+  is as tall as its bars need (up to 12; the table has every row).
+- **Charts drew "nothing to measure" as 0.** An agency with no
+  acknowledgement on record showed a stray "0" for its median. Groups
+  with no figure are left out of the chart, and a chart that would be
+  nothing but zeros is not drawn.
+- **Agency Response Times** charted days to acknowledge while sorted by
+  days to first response. It charts the figure it is sorted by.
+- **Column and line charts** wrap long group names onto two lines and
+  thin out month labels instead of cutting them to "Ja…"; count axes use
+  whole numbers; percentages always run 0 to 100%.
+- **Donuts** with more than eight groups sum the small ones into
+  "Other" so the ring still adds up, and the key shows each share.
+- **Report tables** open every column wide enough for its title
+  ("Median Days to First Response" was "Median Days t…"), and the totals
+  under the table keep their full titles, scrolling sideways in a narrow
+  window instead of shortening to "On-Time R…".
+- **Statistics:** the Deadlines, Deadlines by Law and Exemptions cards
+  had the same struck-through labels; "How Requests Were Sent" was a
+  single gray ring; bucket names were cut short. All fixed with the same
+  chart code the reports use.
+
 ## 1.3.2 (build 10) — 2026-12-01
 
 Assistants can do what you can do.
