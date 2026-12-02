@@ -21,6 +21,9 @@ struct CustodianApp: App {
     /// Answers notification clicks and their Snooze actions. Nil in the
     /// test host and the demo library, which schedule nothing.
     private let notificationResponder: NotificationResponder?
+    /// Keeps the Dock badge and the menu bar glance current. Nil in the
+    /// test host, which never badges the Dock of the Mac it runs on.
+    private let glanceCoordinator: GlanceCoordinator?
 
     init() {
         #if DEBUG
@@ -34,6 +37,7 @@ struct CustodianApp: App {
             DemoLibrary.applyLaunchNavigation(to: appState, environment: environment)
             environment.assistants.approver = AssistantApprovalPresenter()
             notificationResponder = nil
+            glanceCoordinator = nil
             return
         }
         #endif
@@ -48,17 +52,28 @@ struct CustodianApp: App {
         let appState = AppState()
         if AppEnvironment.isHostingTests {
             notificationResponder = nil
+            glanceCoordinator = nil
         } else {
             // Asks the user about each change in "approve changes" mode.
             environment.assistants.approver = AssistantApprovalPresenter()
             let responder = NotificationResponder(environment: environment, appState: appState)
             responder.install()
             notificationResponder = responder
+            let coordinator = GlanceCoordinator(environment: environment)
+            coordinator.start()
+            glanceCoordinator = coordinator
         }
         _environment = State(initialValue: environment)
         _appState = State(initialValue: appState)
         // The Shortcuts action imports through the same environment.
         AppDependencyManager.shared.add(dependency: environment)
+    }
+
+    private var menuBarItemIsInserted: Binding<Bool> {
+        Binding(
+            get: { MenuBarGlance.isAvailable && environment.settings.showMenuBarItem },
+            set: { environment.settings.showMenuBarItem = $0 }
+        )
     }
 
     var body: some Scene {
@@ -101,6 +116,18 @@ struct CustodianApp: App {
         }
         .modelContainer(environment.modelContainer)
         .defaultSize(width: 820, height: 560)
+
+        // What's overdue and due this week, from the menu bar. Dragging
+        // the item out of the menu bar turns the setting off.
+        MenuBarExtra(isInserted: menuBarItemIsInserted) {
+            MenuBarGlanceMenu()
+                .environment(environment)
+                .environment(appState)
+        } label: {
+            MenuBarGlanceLabel()
+                .environment(environment)
+        }
+        .modelContainer(environment.modelContainer)
 
         Settings {
             SettingsView()

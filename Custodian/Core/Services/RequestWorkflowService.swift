@@ -65,6 +65,8 @@ final class RequestWorkflowService {
     let ocr: OCRCoordinator
     /// Unpacks Acrobat PDF portfolios as they're attached.
     let portfolios: PortfolioUnpacker
+    /// The Dock badge and menu bar's copy of the agenda, kept current.
+    private let glance: DeadlineGlanceService?
     /// The in-flight notification rebuild; superseded (cancelled) by each
     /// newer reschedule so rebuilds apply in order.
     private var rescheduleTask: Task<Void, Never>?
@@ -76,8 +78,10 @@ final class RequestWorkflowService {
         settings: AppSettings,
         attachmentStore: AttachmentStore,
         ocr: OCRCoordinator,
-        portfolios: PortfolioUnpacker
+        portfolios: PortfolioUnpacker,
+        glance: DeadlineGlanceService? = nil
     ) {
+        self.glance = glance
         self.deadlineEngine = deadlineEngine
         self.statusCatalog = statusCatalog
         self.notifications = notifications
@@ -1042,10 +1046,13 @@ final class RequestWorkflowService {
 
     // MARK: Notifications
 
-    /// Rebuilds notification schedules from every request in the store.
+    /// Rebuilds notification schedules from every request in the store,
+    /// and has the Dock badge and menu bar glance catch up: every step
+    /// that changes a deadline ends here.
     /// Snapshots are taken synchronously so the async scheduling work never
     /// touches live models (they could be deleted mid-flight).
     func rescheduleNotifications(context: ModelContext) {
+        glance?.setNeedsRefresh(context: context)
         let reminders = deadlineReminders(context: context)
         let notifications = notifications
         let settings = settings

@@ -52,6 +52,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Reports | Save, duplicate and change My Reports | `save_report` |
 | Reports | Delete a saved report | `remove_report` |
 | Dashboard | Overdue and due requests | `get_dashboard`, `list_deadlines`, `search_requests` |
+| Menu bar item | Overdue, due this week and follow-ups due at a glance | `get_dashboard`, `list_deadlines`, `search_requests` |
 | Search | Search everything | `search_requests` |
 | Agencies | New agency, federal agencies | `create_agency` |
 | Agencies | Edit an agency | `update_agency`, `get_agency`, `list_agencies` |

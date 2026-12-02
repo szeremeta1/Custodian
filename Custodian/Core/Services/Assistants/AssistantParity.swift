@@ -111,6 +111,8 @@ nonisolated enum AssistantParity {
               tools: ["save_report"]),
         .init("Reports", "Delete a saved report", labels: ["Delete Report", "Delete Report…"], tools: ["remove_report"]),
         .init("Dashboard", "Overdue and due requests", labels: ["Show All", "Show All Overdue Requests"], tools: ["get_dashboard", "list_deadlines", "search_requests"]),
+        .init("Menu bar item", "Overdue, due this week and follow-ups due at a glance", labels: ["Open Custodian", "Open Request"],
+              tools: ["get_dashboard", "list_deadlines", "search_requests"]),
         .init("Search", "Search everything", labels: ["Search Everything…", "Reset Filters", "After", "Before", "Has fees", "Records received"], tools: ["search_requests"]),
 
         // Library
@@ -126,7 +128,8 @@ nonisolated enum AssistantParity {
 
         // Settings
         .init("Settings → General, Requester, Requests, Notifications, Storage", "Everyday settings",
-              labels: ["Enable deadline notifications", "Due soon", "Due today", "Overdue", "Link to files where they are instead of copying"],
+              labels: ["Enable deadline notifications", "A response is due soon", "A response is due today", "A response is overdue",
+                       "A follow-up is due", "Show Custodian in the menu bar", "Link to files where they are instead of copying"],
               tools: ["get_settings", "update_settings"]),
         .init("Settings → Requests", "Add, edit, delete statuses", labels: ["Edit Statuses…", "Counts as open", "Delete Status"], tools: ["list_statuses", "create_status", "update_status", "remove_status"]),
         .init("Settings → Notifications", "Reschedule notifications", labels: ["Reschedule All Notifications"], tools: ["update_settings"],
