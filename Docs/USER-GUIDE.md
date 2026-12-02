@@ -401,7 +401,7 @@ figure or a chart's arrow to open the report behind it.
 totals. Click a column header to sort. Double-click a row to open the
 request, or, for a group, to see the requests in it. **Notes** under the
 table say exactly how the figures are counted. The toolbar picks the
-workspace and period, **Export** saves CSV, CSV for Excel or PDF or
+workspace and period, **Export** saves CSV or PDF or
 prints, and **Edit Report** opens the builder:
 
 - **Kind:** a list of requests (one row each), a grouped summary (one
@@ -503,9 +503,10 @@ CSV.
 
 1. **Columns.** Custodian recognises the usual headings, in many
    spellings ("Sent to", "Date sent", "Tracking #", "Case No.") and shows
-   the first rows as they'll be stored. Change any column, or let Apple
-   Intelligence suggest them (**Suggest Columns**). Your choices are remembered for the next
-   sheet with the same headings.
+   the first rows as they'll be stored. Change any column. When a heading
+   isn't recognised, Apple Intelligence can suggest where it goes
+   (**Suggest Columns**). Your choices are remembered for the next sheet
+   with the same headings.
 
    ![Columns](Screenshots/import-columns.png)
 
@@ -591,9 +592,8 @@ reads the files you choose, and nothing leaves your Mac.
 
 ## Export
 
-**Export Requests…** (⇧⌘E) writes CSV, Excel-flavored CSV, JSON or Markdown
-for all workspaces or one, optionally open requests only. A CSV you export
-imports back cleanly.
+**Export Requests…** (⇧⌘E) writes CSV or JSON for all workspaces or one, optionally open requests
+only. The CSV opens in Excel and Numbers, and imports back cleanly.
 
 ## Settings
 

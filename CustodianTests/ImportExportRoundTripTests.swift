@@ -59,7 +59,7 @@ struct ImportExportRoundTripTests {
         try sourceContext.save()
 
         let csv = ExportService.csvData(
-            [foia, draft], statusCatalog: source.statusCatalog, excelFlavored: false
+            [foia, draft], statusCatalog: source.statusCatalog
         )
 
         // Fresh store: import with nothing but the header-alias guesses,
@@ -181,21 +181,33 @@ struct ImportExportRoundTripTests {
         request.requestText = "-all emails re: budget"
         source.modelContainer.mainContext.insert(request)
 
-        for excel in [false, true] {
-            let csv = ExportService.csvData([request], statusCatalog: source.statusCatalog, excelFlavored: excel)
-            let preview = try ImportService.preview(csvData: csv)
-            for cell in preview.rows[0] {
-                #expect(!(cell.first.map(ExportService.formulaTriggers.contains) ?? false), "Formula cell: \(cell)")
-            }
-
-            let destination = makeTestEnvironment()
-            let context = destination.modelContainer.mainContext
-            _ = ImportService.importThroughEngine(preview: preview, mapping: ImportService.guessMapping(headers: preview.headers), workspace: nil, environment: destination, context: context)
-            let landed = try #require(try context.fetch(FetchDescriptor<RecordsRequest>()).first)
-            #expect(landed.title == request.title)
-            #expect(landed.assignedTo == "@desk")
-            #expect(landed.requestText == request.requestText)
+        let csv = ExportService.csvData([request], statusCatalog: source.statusCatalog)
+        let preview = try ImportService.preview(csvData: csv)
+        for cell in preview.rows[0] {
+            #expect(!(cell.first.map(ExportService.formulaTriggers.contains) ?? false), "Formula cell: \(cell)")
         }
+
+        let destination = makeTestEnvironment()
+        let context = destination.modelContainer.mainContext
+        _ = ImportService.importThroughEngine(preview: preview, mapping: ImportService.guessMapping(headers: preview.headers), workspace: nil, environment: destination, context: context)
+        let landed = try #require(try context.fetch(FetchDescriptor<RecordsRequest>()).first)
+        #expect(landed.title == request.title)
+        #expect(landed.assignedTo == "@desk")
+        #expect(landed.requestText == request.requestText)
+    }
+
+    @Test("Requests export as CSV or JSON, and the CSV opens cleanly in Excel")
+    func csvStartsWithByteOrderMark() throws {
+        let source = makeTestEnvironment()
+        let request = RecordsRequest(title: "Señalización – café")
+        source.modelContainer.mainContext.insert(request)
+
+        #expect(ExportFormat.allCases == [.csv, .json])
+        let csv = try ExportService.data(for: .csv, requests: [request], statusCatalog: source.statusCatalog)
+        #expect(csv.starts(with: [0xEF, 0xBB, 0xBF]))
+        // The mark never reaches the first header on the way back in.
+        let preview = try ImportService.preview(csvData: csv)
+        #expect(preview.headers.first == "UID")
     }
 
     @Test("An imported completion date never leaves a request both open and resolved")

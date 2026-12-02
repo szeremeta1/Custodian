@@ -48,7 +48,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | File menu | Export requests | `export_requests` |
 | Reports | Statistics: headline figures and charts | `get_statistics`, `get_dashboard` |
 | Reports | Run a library or saved report, change its columns, grouping, figures, filters, order and chart | `list_reports`, `run_report` |
-| Reports | Export or print a report as CSV, CSV for Excel, or PDF | `run_report` |
+| Reports | Export or print a report as CSV or PDF | `run_report` |
 | Reports | Save, duplicate and change My Reports | `save_report` |
 | Reports | Delete a saved report | `remove_report` |
 | Dashboard | Overdue and due requests | `get_dashboard`, `list_deadlines`, `search_requests` |

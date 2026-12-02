@@ -104,7 +104,7 @@ nonisolated enum AssistantParity {
               labels: ["Edit Report", "Add Column", "Add Figure", "Remove", "Any", "Only overdue requests", "Only missed deadlines",
                        "Only follow-ups due", "Only requests with fees", "Only appealed requests", "Revert"],
               tools: ["list_reports", "run_report"]),
-        .init("Reports", "Export or print a report as CSV, CSV for Excel, or PDF", labels: ["Export", "CSV…", "CSV for Excel…", "PDF…", "Print…"],
+        .init("Reports", "Export or print a report as CSV or PDF", labels: ["Export", "CSV…", "PDF…", "Print…"],
               tools: ["run_report"]),
         .init("Reports", "Save, duplicate and change My Reports", labels: ["New Report", "Save", "Save Changes", "Save As New Report…", "Save as My Report…",
                                                                          "Save Report", "Duplicate Report", "Revert to Saved"],

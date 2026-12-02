@@ -89,7 +89,9 @@ struct RequestEditorView: View {
 
                     LawPicker(title: "Governing law", selection: $selectedLawID)
 
-                    TextField("Assigned To", text: $assignedTo)
+                    WhenAssigneeInUse(orWhen: !assignedTo.isEmpty) {
+                        TextField("Assigned To", text: $assignedTo)
+                    }
 
                     Toggle("Commercial use", isOn: $isCommercialUse)
                 }

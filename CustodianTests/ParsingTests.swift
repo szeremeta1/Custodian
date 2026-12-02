@@ -141,6 +141,20 @@ struct ImportMappingTests {
         #expect(mapping.columns[.statusName] == 4)
     }
 
+    @Test("Only named columns the header rules couldn't place count as missed")
+    func unmappedColumns() {
+        let recognised = ["Request Title", "Agency", "County", "Date Submitted", "Status"]
+        #expect(ImportService.guessMapping(headers: recognised).unmappedColumns(headers: recognised).isEmpty)
+
+        let odd = ["Request Title", "Zxqv", "", "Agency", "  "]
+        #expect(ImportService.guessMapping(headers: odd).unmappedColumns(headers: odd) == [1])
+
+        // Placing the column by hand leaves nothing to suggest.
+        var mapping = ImportService.guessMapping(headers: odd)
+        mapping.columns[.county] = 1
+        #expect(mapping.unmappedColumns(headers: odd).isEmpty)
+    }
+
     @Test("Parses the common date formats")
     func dateParsing() {
         #expect(ImportService.parseDate("2026-03-12") != nil)
