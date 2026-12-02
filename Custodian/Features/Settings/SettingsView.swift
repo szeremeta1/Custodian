@@ -3,54 +3,58 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Standard macOS Settings scene: General, Deadlines & Notifications,
-//  Statuses, Records Register, Agencies, Storage & Sync, Email,
-//  Assistants and Security.
+//  The Settings window, laid out like System Settings: a searchable
+//  sidebar of panes (see `SettingsPane`) beside the selected pane.
 //
 
 import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppEnvironment.self) private var environment
-    @State private var tab = SettingsView.initialTab
+    @Environment(AppState.self) private var appState
+    @State private var query = ""
 
-    /// The tab Settings opens on; a demo launch can name one.
-    private static var initialTab: String {
-        #if DEBUG
-        if DemoLibrary.isRequested, let tab = DemoLibrary.argument("-demoSettingsTab") { return tab }
-        #endif
-        // The library didn't open: Settings opens where Restore is.
-        return PersistenceController.openFailure == nil ? "general" : "storage"
+    private var visibleGroups: [[SettingsPane]] {
+        SettingsPane.groups(matching: query)
+    }
+
+    /// The sidebar's selection. Clearing it (a search that hides the
+    /// current pane) leaves the pane on screen.
+    private var selection: Binding<SettingsPane?> {
+        Binding(
+            get: { appState.settingsPane },
+            set: { pane in
+                if let pane { appState.settingsPane = pane }
+            }
+        )
     }
 
     var body: some View {
-        TabView(selection: $tab) {
-            GeneralSettingsPane()
-                .tabItem { Label("General", systemImage: "gearshape") }
-                .tag("general")
-            NotificationSettingsPane()
-                .tabItem { Label("Deadlines", systemImage: "bell.badge") }
-                .tag("deadlines")
-            StatusSettingsPane()
-                .tabItem { Label("Statuses", systemImage: "flag.2.crossed") }
-                .tag("statuses")
-            AgencyDirectorySettingsPane()
-                .tabItem { Label("Agencies", systemImage: "building.columns") }
-                .tag("agencies")
-            StorageSettingsPane()
-                .tabItem { Label("Storage & Sync", systemImage: "externaldrive") }
-                .tag("storage")
-            EmailSettingsPane()
-                .tabItem { Label("Email", systemImage: "envelope") }
-                .tag("email")
-            AssistantSettingsPane()
-                .tabItem { Label("Assistants", systemImage: "sparkles") }
-                .tag("assistants")
-            SecuritySettingsPane()
-                .tabItem { Label("Security", systemImage: "lock") }
-                .tag("security")
+        NavigationSplitView(columnVisibility: .constant(.all)) {
+            List(selection: selection) {
+                ForEach(visibleGroups, id: \.self) { group in
+                    Section {
+                        ForEach(group) { pane in
+                            SettingsPaneLabel(pane: pane)
+                                .tag(pane)
+                        }
+                    }
+                }
+            }
+            .overlay {
+                if visibleGroups.isEmpty {
+                    Text("No Results")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .searchable(text: $query, placement: .sidebar, prompt: "Search")
+            .navigationSplitViewColumnWidth(215)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            SettingsPaneContent(pane: appState.settingsPane)
+                .navigationTitle(appState.settingsPane.title)
         }
-        .frame(width: 560, height: 480)
+        .frame(minWidth: 740, idealWidth: 740, maxWidth: 740, minHeight: 440, idealHeight: 560, maxHeight: .infinity)
         // The Settings window is its own window: without its own gate it
         // would hand out backups, exports and the lock switch itself while
         // the main window is locked.
@@ -58,6 +62,43 @@ struct SettingsView: View {
             if environment.appLock.isLocked {
                 LockScreenView()
             }
+        }
+    }
+}
+
+/// A sidebar row: the pane's symbol on a colored tile, then its name.
+private struct SettingsPaneLabel: View {
+    let pane: SettingsPane
+
+    var body: some View {
+        Label {
+            Text(pane.title)
+        } icon: {
+            Image(systemName: pane.systemImage)
+                .font(.callout)
+                .imageScale(.small)
+                .foregroundStyle(.white)
+                .frame(width: 22, height: 22)
+                .background(pane.tint.gradient, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+        }
+    }
+}
+
+/// The view for each pane.
+private struct SettingsPaneContent: View {
+    let pane: SettingsPane
+
+    var body: some View {
+        switch pane {
+        case .general: GeneralSettingsPane()
+        case .requester: RequesterSettingsPane()
+        case .notifications: NotificationSettingsPane()
+        case .statuses: StatusSettingsPane()
+        case .agencies: AgencyDirectorySettingsPane()
+        case .storage: StorageSettingsPane()
+        case .backup: BackupSettingsPane()
+        case .assistants: AssistantSettingsPane()
+        case .security: SecuritySettingsPane()
         }
     }
 }

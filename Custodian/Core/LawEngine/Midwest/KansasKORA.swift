@@ -149,7 +149,7 @@ nonisolated struct KansasKORA: PublicRecordsLaw {
             issues.append(ValidationIssue(
                 severity: .info,
                 message: "This request would go out without your name.",
-                suggestion: "Agencies may require proof of identity and your name and address (K.S.A. 45-220(b)). Add your name in Settings → General."
+                suggestion: "Agencies may require proof of identity and your name and address (K.S.A. 45-220(b)). Add your name in Settings → Requester."
             ))
         }
 

@@ -19,6 +19,56 @@ struct SettingsTests {
         AppSettings(store: try #require(UserDefaults(suiteName: "SettingsTests-\(UUID().uuidString)")))
     }
 
+    // MARK: Panes
+
+    @Test("Every pane is in the sidebar exactly once")
+    func everyPaneListedOnce() {
+        let listed = SettingsPane.groups.flatMap { $0 }
+        #expect(listed.count == SettingsPane.allCases.count)
+        #expect(Set(listed) == Set(SettingsPane.allCases))
+        #expect(Set(SettingsPane.allCases.map(\.title)).count == SettingsPane.allCases.count)
+    }
+
+    @Test("Identifiers from the tabbed Settings window still open the right pane")
+    func olderIdentifiers() {
+        #expect(SettingsPane(identifier: "deadlines") == .notifications)
+        #expect(SettingsPane(identifier: "email") == .general)
+        #expect(SettingsPane(identifier: "storage") == .storage)
+        #expect(SettingsPane(identifier: "assistants") == .assistants)
+        #expect(SettingsPane(identifier: "security") == .security)
+        #expect(SettingsPane(identifier: "nonsense") == nil)
+    }
+
+    @Test("Search finds a pane by what's in it", arguments: [
+        ("touch id", SettingsPane.security),
+        ("restore", .backup),
+        ("Back Up", .backup),
+        ("dark", .general),
+        ("updates", .general),
+        ("usual law", .general),
+        ("phone", .requester),
+        ("fees", .requester),
+        ("overdue", .notifications),
+        ("color", .statuses),
+        ("foia.gov", .agencies),
+        ("attachments", .storage),
+        ("claude", .assistants),
+        ("privacy", .security),
+    ])
+    func searchFindsPane(query: String, pane: SettingsPane) {
+        #expect(SettingsPane.groups(matching: query).flatMap { $0 }.contains(pane))
+    }
+
+    @Test("An empty search shows every pane, and one that matches nothing shows none")
+    func searchEdges() {
+        #expect(SettingsPane.groups(matching: "") == SettingsPane.groups)
+        #expect(SettingsPane.groups(matching: "   ") == SettingsPane.groups)
+        #expect(SettingsPane.groups(matching: "zzzz").isEmpty)
+        // Every word has to match, in any order.
+        #expect(SettingsPane.groups(matching: "law usual").flatMap { $0 } == [.general])
+        #expect(SettingsPane.groups(matching: "usual zzzz").isEmpty)
+    }
+
     // MARK: Backups
 
     /// Preferences that describe this Mac or this installation and are

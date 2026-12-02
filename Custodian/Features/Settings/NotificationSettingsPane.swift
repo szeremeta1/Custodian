@@ -3,13 +3,14 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Settings → Deadlines: which deadline notifications macOS delivers.
+//  Settings → Notifications: which deadline reminders macOS delivers, and
+//  whether macOS lets Custodian deliver them at all.
 //
 
 import SwiftData
 import SwiftUI
 
-// MARK: - Deadlines & Notifications
+// MARK: - Notifications
 
 struct NotificationSettingsPane: View {
     @Environment(AppEnvironment.self) private var environment
@@ -21,6 +22,9 @@ struct NotificationSettingsPane: View {
         Form {
             Section {
                 Toggle("Enable deadline notifications", isOn: $settings.notificationsEnabled)
+                if settings.notificationsEnabled, !environment.notifications.isAuthorized {
+                    NotificationPermissionRow()
+                }
             } footer: {
                 Text("Notifications are delivered by macOS at 9 AM on the relevant day.")
                     .font(.caption)
@@ -29,35 +33,43 @@ struct NotificationSettingsPane: View {
 
             Section("Notify me when a response is…") {
                 Toggle("Due soon", isOn: $settings.notifyDueSoon)
-                    .disabled(!settings.notificationsEnabled)
                 if settings.notifyDueSoon {
                     Stepper(
                         "\(settings.dueSoonLeadDays) business day\(settings.dueSoonLeadDays == 1 ? "" : "s") before",
                         value: $settings.dueSoonLeadDays,
-                        in: 1...14
+                        in: AppSettings.dueSoonLeadDayRange
                     )
-                    .disabled(!settings.notificationsEnabled)
                     .help("Counted in business days, like the deadline badges. Appeal filing windows count calendar days.")
                 }
                 Toggle("Due today", isOn: $settings.notifyDueToday)
-                    .disabled(!settings.notificationsEnabled)
                 Toggle("Overdue", isOn: $settings.notifyOverdue)
-                    .disabled(!settings.notificationsEnabled)
             }
+            .disabled(!settings.notificationsEnabled)
 
             Section {
-                Button("Reschedule All Notifications") {
-                    environment.workflow.rescheduleNotifications(context: modelContext)
+                LabeledContent("Reminders out of date?") {
+                    Button("Reschedule All Notifications") {
+                        environment.workflow.rescheduleNotifications(context: modelContext)
+                    }
                 }
+            } footer: {
+                Text("Custodian reschedules reminders whenever a request or one of these settings changes. This rebuilds all of them.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
+        .task { await environment.notifications.refreshAuthorizationStatus() }
+        // Coming back from System Settings, where the answer may have changed.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await environment.notifications.refreshAuthorizationStatus() }
+        }
         .onChange(of: notificationPreferences) {
             environment.workflow.rescheduleNotifications(context: modelContext)
         }
     }
 
-    /// Every setting the schedule depends on; changing any one rebuilds it.
+    /// Everything the schedule depends on; changing any one rebuilds it.
     private var notificationPreferences: [Int] {
         let settings = environment.settings
         return [
@@ -66,6 +78,35 @@ struct NotificationSettingsPane: View {
             settings.dueSoonLeadDays,
             settings.notifyDueToday ? 1 : 0,
             settings.notifyOverdue ? 1 : 0,
+            environment.notifications.isAuthorized ? 1 : 0,
         ]
+    }
+}
+
+/// Shown while reminders are on but macOS won't deliver them: asks for
+/// permission the first time, and points at System Settings after that.
+private struct NotificationPermissionRow: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        LabeledContent {
+            if environment.notifications.canPromptForAuthorization {
+                Button("Allow Notifications…") {
+                    Task { await environment.notifications.requestAuthorizationIfNeeded() }
+                }
+            } else {
+                Button("Open Notification Settings…", action: openNotificationSettings)
+            }
+        } label: {
+            Label("macOS isn’t allowing Custodian to show notifications, so no reminders will appear.",
+                  systemImage: "exclamationmark.triangle.fill")
+                .symbolRenderingMode(.multicolor)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func openNotificationSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") else { return }
+        NSWorkspace.shared.open(url)
     }
 }

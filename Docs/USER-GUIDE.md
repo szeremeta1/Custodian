@@ -52,10 +52,11 @@ empty request list.
    through the steps; **Explore with Sample Data** loads a few invented
    requests instead (see below).
 2. **About You.** Your name and email for the letters Custodian drafts,
-   and the law you usually file under. (Settings → General.)
-3. **Storage and Sync.** Whether documents you add are copied into
+   and the law you usually file under. (Settings → Requester and
+   Settings → General.)
+3. **Storage.** Whether documents you add are copied into
    Custodian or linked where they are. Decide this before
-   bringing anything in. (Settings → Storage & Sync.)
+   bringing anything in. (Settings → Storage.)
 4. **Workspaces.** Rename the ones you have, or tick Personal, Work or
    Research to add them.
 5. **Bring In What You Have.** The same choices as File → Import… (see
@@ -64,7 +65,7 @@ empty request list.
 6. **Deadlines and Reminders.** Turn reminders on and choose how many
    business days ahead to warn. A worked example shows when a request
    filed today is due under your usual law, in business and calendar days.
-   (Settings → Deadlines.)
+   (Settings → Notifications.)
 7. **Done.** What's in the library, and anything worth a look first:
    documents that need a request confirmed and requests already past due.
 
@@ -142,7 +143,7 @@ Inside the app:
 | Return | Note field on a request | Add the note |
 | Return / Esc | Sheets | Confirm / Cancel |
 
-While the app is locked (Settings → Security), every menu command is
+While the app is locked (Settings → Privacy & Security), every menu command is
 disabled.
 
 ## Dashboard
@@ -576,19 +577,27 @@ imports back cleanly.
 
 ## Settings
 
+Settings (⌘,) is laid out like System Settings: panes in a sidebar on the
+left, with a search field above them. Type what you're looking for
+("restore", "touch id", "dark") and the sidebar narrows to the panes that
+have it.
+
 | Pane | What it holds |
 | --- | --- |
-| General | Requester identity, the fee threshold letters quote ("contact me if fees exceed"), appearance, Software Update (check automatically or only when you choose Custodian → Check for Updates…, install automatically, Check Now) |
-| Deadlines | Deadline notifications (due soon, due today, overdue) and Reschedule All Notifications |
+| General | Appearance, the law new requests usually use (with a worked example of its deadline), which mail app composes messages, Software Update (check automatically or only when you choose Custodian → Check for Updates…, install automatically, Check Now) |
+| Requester | Your name, address, email and phone for letters and forms, and the fee threshold letters quote ("contact me if fees exceed") |
+| Notifications | Deadline notifications (due soon, due today, overdue), a warning with a button when macOS isn't letting Custodian show them, and Reschedule All Notifications |
 | Statuses | Rename and recolor statuses, add your own, mark which count as open |
-| Storage & Sync | Attachment storage (copy in or reference in place), library location and size, Back Up Now…, Restore from Backup… |
-| Email | Which mail app composes messages |
 | Agencies | Refresh the federal directory from FOIA.gov, go back to the bundled one, and an optional api.data.gov key |
+| Storage | Whether added files are copied in or linked in place, and the size and location of the attachment library and the database |
+| Backup | When you last backed up, Back Up Now…, Restore from Backup… |
 | Assistants | Let AI assistants such as Claude read Custodian, and optionally record changes; which workspaces they see; setup for each assistant (see [ASSISTANTS.md](ASSISTANTS.md)) |
-| Security | Require Touch ID or your password to open Custodian; Lock Now |
+| Privacy & Security | Require Touch ID or your password to open Custodian; Lock Now |
 
-**Backups** are one zip with the database, attachments and settings. A
-restore is staged, applied on the next launch before the library opens,
+**Backups** are one zip with the database, attachments and settings
+(everything except assistant access, which a restore never turns on). The
+Backup pane says so when you've never backed up or the last one is a month
+old. A restore is staged, applied on the next launch before the library opens,
 and keeps the replaced data in a `PreRestore-<date>` folder.
 
 Your library stays on this Mac; it doesn't sync through iCloud. Each time

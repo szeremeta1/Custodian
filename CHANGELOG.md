@@ -25,6 +25,33 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   of every request it ever received.
 - **File on Request** in Documents also finds a request by its reference
   number.
+- **Settings is reorganized** like System Settings: a sidebar of panes
+  with a search field, in place of a row of tabs that had run out of
+  room. Requester details have their own pane, Backup has its own pane
+  (out of "Storage & Sync", which no longer syncs anything), the mail app
+  choice moved into General, and the law new requests usually use can be
+  changed in General, with a worked example of its deadline. Before, it
+  could only be set in the Setup Assistant.
+- The Backup pane says when you've never backed up, or the last backup is
+  a month old.
+
+### Fixed
+
+- **Reminders could be on and never arrive.** If macOS wasn't allowing
+  Custodian to show notifications, Settings said nothing. Notifications
+  now shows a warning with a button that asks macOS, or opens its
+  notification settings.
+- **Backups left out three settings**: the usual law, the column mappings
+  Import remembers, and whether the sample library is loaded. They now
+  round-trip, and a test fails when a new setting is neither backed up
+  nor deliberately left out.
+- **Renaming a status only stuck if you pressed Return**, and changing
+  "Counts as open" wasn't saved until something else saved. Both now save
+  when you finish the edit. A status's color swatch, which had been
+  drawn as a bare arrow, shows its color and opens a palette of named
+  colors, and adding a status whose name is taken says so.
+- **Assistants could set a reminder lead time of at most 10 business
+  days** while Settings allowed 14. One limit (14) applies everywhere.
 
 ### Fixed
 

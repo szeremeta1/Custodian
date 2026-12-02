@@ -205,7 +205,7 @@ nonisolated struct VirginiaFOIA: PublicRecordsLaw {
             issues.append(ValidationIssue(
                 severity: .warning,
                 message: "This request would go out without your name.",
-                suggestion: "Virginia custodians may require your name and legal address before processing (§ 2.2-3704(A)). Add your name in Settings → General."
+                suggestion: "Virginia custodians may require your name and legal address before processing (§ 2.2-3704(A)). Add your name in Settings → Requester."
             ))
         }
         return issues
