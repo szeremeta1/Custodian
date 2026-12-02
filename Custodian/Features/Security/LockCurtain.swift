@@ -13,6 +13,7 @@
 //
 
 import AppKit
+import OSLog
 import Quartz
 import SwiftUI
 
@@ -21,6 +22,7 @@ final class LockCurtain {
     private let environment: AppEnvironment
     private var covers: [ObjectIdentifier: NSView] = [:]
     private var windowObserver: (any NSObjectProtocol)?
+    private let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "AppLock")
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -53,6 +55,8 @@ final class LockCurtain {
     }
 
     private func update() {
+        let windows = NSApplication.shared.windows
+        logger.debug("locked=\(self.environment.appLock.isLocked) windows=\(windows.count) sheets=\(windows.filter { $0.sheetParent != nil }.count) attached=\(windows.filter { $0.attachedSheet != nil }.count)")
         if environment.appLock.isLocked {
             for window in NSApplication.shared.windows where window.sheetParent != nil {
                 cover(window)

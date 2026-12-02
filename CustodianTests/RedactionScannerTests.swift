@@ -131,7 +131,8 @@ struct RedactionScannerTests {
             let document = try pdf { context in draw(secret, at: secretOrigin, in: context) }
             make(try #require(document.page(at: 0)))
             // Through a save, as the file would arrive.
-            return try #require(PDFDocument(data: try #require(document.dataRepresentation())))
+            let saved = try #require(document.dataRepresentation())
+            return try #require(PDFDocument(data: saved))
         }
 
         let square = try document { page in
@@ -166,7 +167,8 @@ struct RedactionScannerTests {
             context.fill(secretBox)
         }
         first.insert(try #require(second.page(at: 0)), at: 1)
-        let combined = try #require(PDFDocument(data: try #require(first.dataRepresentation())))
+        let saved = try #require(first.dataRepresentation())
+        let combined = try #require(PDFDocument(data: saved))
         let report = try #require(RedactionScanner.scan(combined))
         #expect(report.pageCount == 2)
         #expect(report.affectedPages == [2])
