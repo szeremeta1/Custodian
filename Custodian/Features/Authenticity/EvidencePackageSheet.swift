@@ -39,7 +39,7 @@ struct EvidencePackageSheet: View {
                 LabeledContent("Saved messages", value: "\(request.emailList.count(where: { !$0.storedFileRelativePath.isEmpty }))")
                 LabeledContent("Timeline entries", value: "\(request.eventList.count)")
             } footer: {
-                Text("A zip of the files exactly as Custodian holds them, the request and its timeline, and a list of SHA-256 fingerprints anyone can check without Custodian. It says which files still match the fingerprint taken when they were filed.")
+                Text("A zip of the files exactly as Custodian holds them, the request and its sealed timeline, and a list of SHA-256 fingerprints anyone can check without Custodian. It says which files still match the fingerprint taken when they were filed.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
