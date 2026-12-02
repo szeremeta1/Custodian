@@ -123,8 +123,11 @@ struct EvidencePackageTests {
         _ = try EvidencePackage.write(input(files: []), to: destination)
         let files = try unpack(destination)
 
-        let request = try #require(try JSONSerialization.jsonObject(with: try #require(files["request.json"])) as? [String: Any])
-        let timeline = try #require(try JSONSerialization.jsonObject(with: try #require(files["timeline.json"])) as? [[String: Any]])
+        func json(_ name: String) throws -> Any {
+            try JSONSerialization.jsonObject(with: files[name] ?? Data())
+        }
+        let request = try #require(try json("request.json") as? [String: Any])
+        let timeline = try #require(try json("timeline.json") as? [[String: Any]])
         let entry = try #require(timeline.first)
         let seal = try #require(entry["seal"] as? [String: Any])
         let earlier = (seal["earlierNumbers"] as? [Int] ?? []).map(String.init).joined(separator: ",")
@@ -148,7 +151,7 @@ struct EvidencePackageTests {
         }
         #expect(FileHasher.sha256(of: bytes) == seal["seal"] as? String)
 
-        let manifest = try #require(try JSONSerialization.jsonObject(with: try #require(files["manifest.json"])) as? [String: Any])
+        let manifest = try #require(try json("manifest.json") as? [String: Any])
         let summary = try #require(manifest["timelineSeal"] as? [String: Any])
         #expect(summary["newestSeal"] as? String == seal["seal"] as? String)
         let readme = String(decoding: try #require(files["README.txt"]), as: UTF8.self)
