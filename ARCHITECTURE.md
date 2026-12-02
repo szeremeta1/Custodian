@@ -406,7 +406,7 @@ Feature seams that accept a smarter implementation without UI changes:
 
 `ExportService` projects requests into a flat, Codable
 `RequestExportRecord` (the stable export/import vocabulary) and encodes
-CSV, Excel-flavored CSV (UTF-8 BOM), JSON, and Markdown.
+CSV (with a UTF-8 byte-order mark, so Excel reads it) and JSON.
 
 Reports live in `Core/Services/Reporting`. `ReportingService` (built in
 `AppEnvironment`) turns each request into a `ReportFact`: a plain,

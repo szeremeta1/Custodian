@@ -7,6 +7,10 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Changed
 
+- **Export has two formats, CSV and JSON.** "CSV for Excel" and Markdown
+  are gone: the one CSV now opens correctly in Excel and Numbers alike,
+  and still imports back. Assistants' `export_requests` takes `csv` or
+  `json`.
 - **Choosing an agency, a request or a law no longer opens a menu the
   size of the screen.** With hundreds of requests and agencies, every
   such pop-up listed one item per record. They are now a small searchable
