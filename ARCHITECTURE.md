@@ -537,6 +537,22 @@ opens by itself when the library is empty and `AppSettings.setupCompleted`
 is false, keeps its step in `AppSettings.setupStep` so a quit resumes it,
 and writes straight to the same settings the Settings window shows.
 
+## Choosing from long lists
+
+Anything chosen from a list that grows with the library (agencies,
+requests, tags) or is long by nature (the laws) uses the searchable
+pickers in `Features/Shared`, never a pop-up `Picker` or a `Menu` with one
+item per record: with a few hundred records those open taller than the
+screen. `SearchablePicker` (one value) and `SearchableMultiPicker` (a set)
+open a popover with a search field, a short suggested section and the full
+list; `AgencyPicker`, `RequestPicker` and `LawPicker` in
+`LibraryPickers.swift` are the ready-made ones. What typing matches is one
+pure function, `ChoiceSearch` (`Core/Utilities`): every typed word must
+match, in any order, ignoring case and accents, and initials find an
+agency. The suggestions come from `ChoiceSuggestions` (`Core/Services`),
+derived from the requests themselves, so nothing is stored. A plain
+`Picker` stays right for short fixed lists: statuses, workspaces, methods.
+
 ## Demo library (DEBUG)
 
 `DemoLibrary` (`Core/Persistence/DemoLibrary.swift`, compiled only in

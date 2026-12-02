@@ -83,18 +83,18 @@ private struct AgencyRow: View {
     let agencies: [String]
 
     var body: some View {
-        Picker(selection: Binding(
-            get: { resolutions[suggestion.written] ?? .new(suggestion.written) },
-            set: { resolutions[suggestion.written] = $0 }
-        )) {
-            Text("Create “\(suggestion.written)”").tag(AgencyResolution.new(suggestion.written))
-            if case .new(let other) = suggestion.suggested, other != suggestion.written {
-                Text("Create as “\(other)”").tag(suggestion.suggested)
-            }
-            Divider()
-            ForEach(agencies, id: \.self) { name in
-                Text(name).tag(AgencyResolution.existing(name))
-            }
+        LabeledContent {
+            SearchablePicker(
+                title: "Agency for “\(suggestion.written)”",
+                selection: Binding(
+                    get: { resolutions[suggestion.written] ?? .new(suggestion.written) },
+                    set: { resolutions[suggestion.written] = $0 }
+                ),
+                pinned: creations,
+                choices: agencies.map { PickerChoice(value: .existing($0), title: $0) },
+                prompt: "Search agencies"
+            )
+            .labelsHidden()
         } label: {
             HStack(spacing: 6) {
                 Text(suggestion.written)
@@ -105,5 +105,15 @@ private struct AgencyRow: View {
             }
             Text(suggestion.rowCount == 1 ? "1 row · \(suggestion.reason)" : "\(suggestion.rowCount) rows · \(suggestion.reason)")
         }
+    }
+
+    /// The "make a new agency" choices: as written, and as the planner
+    /// would spell it when that differs.
+    private var creations: [PickerChoice<AgencyResolution>] {
+        var result = [PickerChoice(value: AgencyResolution.new(suggestion.written), title: "Create “\(suggestion.written)”")]
+        if case .new(let other) = suggestion.suggested, other != suggestion.written {
+            result.append(PickerChoice(value: suggestion.suggested, title: "Create as “\(other)”"))
+        }
+        return result
     }
 }

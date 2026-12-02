@@ -3,6 +3,29 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
+## Unreleased
+
+### Changed
+
+- **Choosing an agency, a request or a law no longer opens a menu the
+  size of the screen.** With hundreds of requests and agencies, every
+  such pop-up listed one item per record. They are now a small searchable
+  list: type any part of the name (any word order, accents ignored,
+  initials like "fbi" work), move with ↑ ↓, press Return. The agencies
+  and requests you used most recently are on top; laws are alphabetical
+  with the ones your library files under first. This covers the request
+  editor and inspector, the Generator, Templates, Contacts, Forms, the
+  agency and workspace editors, the Setup Assistant, and the import
+  review (where a document goes, and which agency a spelling means).
+- **The Generator can write for any request**, not only the 40 most
+  recently changed.
+- **Tags:** the inspector lists the tags you already have, searchable, so
+  the same tag isn't typed twice under two spellings.
+- **An agency's page** shows its newest 8 requests with Show All, instead
+  of every request it ever received.
+- **File on Request** in Documents also finds a request by its reference
+  number.
+
 ## 1.3.2 (build 10) — 2026-12-01
 
 Assistants can do what you can do.

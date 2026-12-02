@@ -72,11 +72,7 @@ struct SetupAboutYouStep: View {
                 TextField("Name", text: $settings.requesterName, prompt: Text("Your name"))
                 TextField("Email", text: $settings.requesterEmail, prompt: Text("you@example.com"))
                     .textContentType(.emailAddress)
-                Picker("Usual law", selection: $settings.defaultLawID) {
-                    ForEach(environment.deadlineEngine.lawRegistry.all, id: \.id) { law in
-                        Text(law.displayName).tag(law.id)
-                    }
-                }
+                LawPicker(title: "Usual law", selection: $settings.defaultLawID)
             }
             .formStyle(.grouped)
             SetupSettingsNote(text: "Change these later in Settings → General.")

@@ -125,7 +125,6 @@ struct TemplateListView: View {
 struct TemplateDetailView: View {
     @Environment(AppState.self) private var appState
     @Bindable var template: RequestTemplate
-    @Query(sort: \Agency.name) private var agencies: [Agency]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -137,12 +136,7 @@ struct TemplateDetailView: View {
                         Label(kind.displayName, systemImage: kind.systemImage).tag(kind)
                     }
                 }
-                Picker("Agency (optional)", selection: $template.agency) {
-                    Text("Any Agency").tag(Agency?.none)
-                    ForEach(agencies) { agency in
-                        Text(agency.displayName).tag(Agency?.some(agency))
-                    }
-                }
+                AgencyPicker(title: "Agency (optional)", selection: $template.agency, noneTitle: "Any Agency")
             }
             .formStyle(.grouped)
             .frame(maxHeight: 210)
