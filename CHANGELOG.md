@@ -5,6 +5,32 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ## Unreleased
 
+### Added
+
+- **Follow-up reminders.** A request's follow-up date used to have a
+  badge and a filter but never told you. It now gets a notification at
+  9 AM that day, like deadlines do (Settings → Notifications → A
+  follow-up is due). When it falls on the morning of the request's
+  overdue alert, the one alert says both.
+- **Snooze a follow-up.** Chased an agency and want to look again later?
+  **Snooze Follow-Up** for 1 day, 3 days, 1 week or 2 weeks: from the
+  notification itself (1 day or 1 week), the Request menu, the
+  right-click menu on one or many requests, the calendar menu on the
+  Tracking card, or the menu bar. The request leaves the Follow-Up Due
+  filter and badge until then and reminds you again that morning. A
+  snooze that would end on a weekend or holiday ends the next business
+  day, and each one is logged on the timeline. It changes nothing about
+  the response deadline: an overdue request stays overdue.
+- **A badge on the Dock icon** with the number of overdue requests, the
+  same number as the dashboard's Overdue tile. Settings → Notifications
+  can make it count follow-ups due instead, or turn it off.
+- **Custodian in the menu bar.** A menu of what is overdue, due this week
+  and ready for a follow-up, with each request one click from opening
+  and Snooze on each follow-up. Titles are hidden while the app is
+  locked. Turn it off in Settings → General.
+- **Clicking a Custodian notification opens its request**, and reminders
+  now appear while Custodian is the app in front.
+
 ### Changed
 
 - **"Assigned to" shows only in a library that uses it.** If no request

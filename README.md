@@ -85,8 +85,14 @@ can trail it; [CHANGELOG.md](CHANGELOG.md) marks what isn't released yet.
   calendar days on that jurisdiction's own holiday calendar, with
   extensions, manual overrides, overdue highlighting, countdowns and macOS
   notifications. Overdue, due this week and days late come from one
-  service, so the dashboard, the list, Reports and notifications always
-  agree.
+  service, so the dashboard, the list, Reports, notifications, the Dock
+  badge and the menu bar item always agree.
+- **Follow-ups you can work down.** Each open request has a follow-up
+  date; it reminds you that morning, and **Snooze Follow-Up** (from the
+  notification, the Request menu, a right-click or the menu bar) puts it
+  off for a day to two weeks once you've chased. The Dock icon carries a
+  badge and a menu bar item lists what is overdue, due this week and
+  ready for a follow-up.
 - **Stopping and correcting the clock.** **Record Tolling…** when an agency
   stops the clock on grounds its law allows (FOIA, Virginia and a few
   other states); **Stop Clock…** and
@@ -557,7 +563,7 @@ Custodian/
 │   │   │                       providers · Northeast/ · Midwest/ · West/ · FollowUpPolicy
 │   │   ├── Models/             SwiftData schema (V1–V7) and @Model types
 │   │   ├── Persistence/        PersistenceController · SeedService · DemoLibrary (DEBUG)
-│   │   ├── Services/           Workflow · DeadlineAgenda · Attachments · OCR · PDF portfolios ·
+│   │   ├── Services/           Workflow · DeadlineAgenda · DeadlineGlance · Attachments · OCR · PDF portfolios ·
 │   │   │                       Notifications · Email · Export · Search · Backup · Generator ·
 │   │   │                       Federal directory · Filing Helper · Updates · AI ·
 │   │   │                       Import/ (ImportEngine) · Assistants/ (MCP)
@@ -565,7 +571,7 @@ Custodian/
 │   ├── Features/               SwiftUI views by feature (Root, Requests, Documents, Dashboard,
 │   │                           Search, Reports, Import, ImportExport, Setup, Assistants,
 │   │                           Agencies, Contacts, Templates, Forms, Generator, Workspaces,
-│   │                           Settings, Security, Shared)
+│   │                           Settings, Security, MenuBar, Shared)
 │   ├── Resources/              FederalAgencies.json (409 federal FOIA offices from FOIA.gov)
 │   └── Assets.xcassets/        App icon, accent color
 ├── CustodianAssistantBridge/   custodian-mcp, the helper assistants start
