@@ -13,7 +13,6 @@
 //
 
 import AppKit
-import OSLog
 import Quartz
 import SwiftUI
 
@@ -22,7 +21,6 @@ final class LockCurtain {
     private let environment: AppEnvironment
     private var covers: [ObjectIdentifier: NSView] = [:]
     private var windowObserver: (any NSObjectProtocol)?
-    private let logger = Logger(subsystem: "aszeremeta.CustodianApp", category: "AppLock")
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -31,7 +29,6 @@ final class LockCurtain {
     /// Follows the lock from now on. Called once by the app.
     func start() {
         guard windowObserver == nil else { return }
-        logger.notice("curtain started")
         // A sheet can also appear while the app is already locked (a
         // window restored at launch): cover it when it shows up.
         windowObserver = NotificationCenter.default.addObserver(
@@ -56,8 +53,6 @@ final class LockCurtain {
     }
 
     private func update() {
-        let windows = NSApplication.shared.windows
-        logger.notice("curtain locked=\(self.environment.appLock.isLocked) windows=\(windows.count) sheets=\(windows.filter { $0.sheetParent != nil }.count) attached=\(windows.filter { $0.attachedSheet != nil }.count)")
         if environment.appLock.isLocked {
             for window in NSApplication.shared.windows where window.sheetParent != nil {
                 cover(window)
@@ -75,17 +70,17 @@ final class LockCurtain {
 
     private func cover(_ window: NSWindow) {
         let id = ObjectIdentifier(window)
-        logger.notice("curtain cover window=\(String(describing: type(of: window)), privacy: .public) content=\(String(describing: window.contentView.map { type(of: $0) }), privacy: .public)")
-        guard covers[id] == nil, let content = window.contentView else { return }
+        // The sheet's own content view is SwiftUI's hosting view, which
+        // lays out and draws over anything added inside it. The frame view
+        // around it takes a plain subview and clips it to the sheet's
+        // rounded corners.
+        guard covers[id] == nil, let frame = window.contentView?.superview else { return }
         let cover = NSHostingView(rootView: LockScreenView().environment(environment))
-        cover.translatesAutoresizingMaskIntoConstraints = false
-        content.addSubview(cover, positioned: .above, relativeTo: nil)
-        NSLayoutConstraint.activate([
-            cover.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            cover.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            cover.topAnchor.constraint(equalTo: content.topAnchor),
-            cover.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-        ])
+        // The cover takes the sheet's size; it never asks for its own.
+        cover.sizingOptions = []
+        cover.frame = frame.bounds
+        cover.autoresizingMask = [.width, .height]
+        frame.addSubview(cover, positioned: .above, relativeTo: nil)
         // Keystrokes go to the cover, not to the fields underneath.
         window.makeFirstResponder(cover)
         covers[id] = cover
