@@ -61,12 +61,13 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Workspaces | Delete a workspace and its requests | Not offered. Deletes every request in it for good; only the user can. |
 | Templates | Templates: new, edit, duplicate, delete | `create_template`, `update_template`, `remove_template`, `list_templates` |
 | Forms | Blank forms: add, delete | `add_form`, `remove_form`, `list_forms` |
-| Settings → General, Requester, Notifications, Documents | Everyday settings | `get_settings`, `update_settings` |
-| Settings → Statuses | Add, edit, delete statuses | `list_statuses`, `create_status`, `update_status`, `remove_status` |
+| Settings → General, Requester, Requests, Notifications, Storage | Everyday settings | `get_settings`, `update_settings` |
+| Settings → Requests | Add, edit, delete statuses | `list_statuses`, `create_status`, `update_status`, `remove_status` |
 | Settings → Notifications | Reschedule notifications | `update_settings` (Maintenance with no data in it; every assistant change already reschedules reminders.) |
-| Settings → Storage & Sync | Back up and restore | Not offered. Backups are written where the user chooses, and restoring replaces the whole library. |
+| Settings → Notifications | Let macOS show notifications | Not offered. macOS asks the user, and only the user can answer. |
+| Settings → Backup | Back up and restore | Not offered. Backups are written where the user chooses, and restoring replaces the whole library. |
 | Settings → Agencies | Refresh the federal directory from FOIA.gov | Not offered. Going online and storing an API key in the Keychain are the user's decisions. |
-| Settings → Security | App lock | Not offered. Security settings are the user's alone. |
+| Settings → Privacy & Security | App lock | Not offered. Security settings are the user's alone. |
 | Settings → Assistants | Assistant access | Not offered. Assistants can never change their own access. |
 | Custodian menu | Updates | Not offered. Installing software is the user's decision. |
 | Help menu | Setup Assistant | `update_settings`, `import_requests`, `bulk_attach`, `create_workspace` |

@@ -31,7 +31,7 @@ for you; you send it.
    workspaces assistants may see. Requests outside them are invisible to
    assistants and can't be changed by them.
 
-While Custodian is locked (Settings → Security), assistants get nothing.
+While Custodian is locked (Settings → Privacy & Security), assistants get nothing.
 
 ## Connecting an assistant
 

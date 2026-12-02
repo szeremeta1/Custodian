@@ -21,7 +21,7 @@ enum SetupStep: Int, CaseIterable, Identifiable {
         switch self {
         case .welcome: "Welcome"
         case .aboutYou: "About You"
-        case .storage: "Storage and Sync"
+        case .storage: "Storage"
         case .workspaces: "Workspaces"
         case .bringIn: "Bring In What You Have"
         case .deadlines: "Deadlines and Reminders"

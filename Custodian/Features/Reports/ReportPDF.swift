@@ -41,7 +41,7 @@ enum ReportPDF {
     static func render(_ result: ReportResult, subtitle: String) -> Data? {
         let size = pageSize(for: result)
         let landscape = size.width > size.height
-        let hasChart = result.definition.layout == .grouped && result.definition.chart != .none && !result.chart.isEmpty
+        let hasChart = ReportChartLayout.hasMarks(result, isPrinted: true)
         let chunks = pageChunks(rowCount: result.rows.count, landscape: landscape, hasChart: hasChart)
         let generated = result.generatedAt.formatted(date: .long, time: .shortened)
         let rows = result.displayRows
@@ -62,7 +62,7 @@ enum ReportPDF {
                     VStack(alignment: .leading, spacing: 12) {
                         if index == 0, hasChart {
                             ReportChartView(result: result, isPrinted: true)
-                                .frame(height: landscape ? 190 : 210)
+                                .frame(height: min(ReportChartLayout.height(for: result, isPrinted: true), landscape ? 190 : 210))
                         }
                         ReportPDFTable(
                             columns: result.columns,
