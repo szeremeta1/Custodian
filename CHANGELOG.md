@@ -56,9 +56,6 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   colors, and adding a status whose name is taken says so.
 - **Assistants could set a reminder lead time of at most 10 business
   days** while Settings allowed 14. One limit (14) applies everywhere.
-
-### Fixed
-
 - **Report charts were unreadable.** In every bar chart the names were
   struck through by the bars and sat one row above their own bar, so
   "Requests by Workspace" looked as if it disagreed with its table (the
