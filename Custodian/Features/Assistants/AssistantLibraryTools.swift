@@ -157,9 +157,9 @@ extension AssistantToolCatalog {
                       description: "Turns an Acrobat PDF portfolio into a PDF of the documents inside, as Documents → Unpack does. The original portfolio is kept beside it. This rewrites a file, so it can't be undone from the Activity log.",
                       kind: .write, properties: [("attachment", string("The portfolio's id."))], required: ["attachment"]),
         AssistantTool(name: "export_requests", title: "Export requests",
-                      description: "The requests as File → Export Requests… writes them: CSV, Excel CSV, JSON or Markdown text, returned here rather than saved." + untrustedNote,
+                      description: "The requests as File → Export Requests… writes them: CSV or JSON text, returned here rather than saved." + untrustedNote,
                       kind: .read,
-                      properties: [("format", enumeration(ExportFormat.allCases.map(\.rawValue), "csv, excel-csv, json or markdown (default csv).")),
+                      properties: [("format", enumeration(ExportFormat.allCases.map(\.rawValue), "csv or json (default csv).")),
                                    ("workspace", string("Only this workspace (id or name).")),
                                    ("open_only", ["type": "boolean", "description": "Only open requests."]),
                                    ("include_archived", ["type": "boolean", "description": "Include archived requests."])],
@@ -808,8 +808,11 @@ extension CustodianAssistantToolbox {
         if try arguments.bool("open_only") ?? false { requests = requests.filter { statusCatalog.isOpen($0.statusKey) } }
         requests.sort { ($0.submittedAt ?? $0.createdAt) < ($1.submittedAt ?? $1.createdAt) }
         let data = try ExportService.data(for: format, requests: requests, statusCatalog: statusCatalog)
+        // The byte-order mark is for spreadsheet apps opening a file.
+        var content = String(decoding: data, as: UTF8.self)
+        if content.hasPrefix(ExportService.byteOrderMark) { content.removeFirst() }
         return AssistantReadOutcome(
-            result: ["format": .string(format.rawValue), "count": .int(requests.count), "content": untrusted(String(decoding: data, as: UTF8.self))],
+            result: ["format": .string(format.rawValue), "count": .int(requests.count), "content": untrusted(content)],
             summary: "Exported \(requests.count) requests as \(format.displayName)",
             request: nil
         )

@@ -134,8 +134,7 @@ struct ReportDetailView: View {
         }
         ToolbarItem {
             Menu("Export", systemImage: "square.and.arrow.up") {
-                Button("CSV…") { exportCSV(result, excel: false) }
-                Button("CSV for Excel…") { exportCSV(result, excel: true) }
+                Button("CSV…") { exportCSV(result) }
                 Button("PDF…") { exportPDF(result) }
                 Divider()
                 Button("Print…") { print(result) }
@@ -206,13 +205,9 @@ struct ReportDetailView: View {
         return "Custodian \(safe)"
     }
 
-    private func exportCSV(_ result: ReportResult, excel: Bool) {
-        var text = CSV.encode(result.csvRows(calendar: environment.reporting.calendar))
-        if excel {
-            // UTF-8 BOM so Excel reads accented names correctly.
-            text = "\u{FEFF}" + text
-        }
-        let format: ExportFormat = excel ? .excelCSV : .csv
+    private func exportCSV(_ result: ReportResult) {
+        let text = ExportService.byteOrderMark + CSV.encode(result.csvRows(calendar: environment.reporting.calendar))
+        let format = ExportFormat.csv
         ExportService.save(data: Data(text.utf8), suggestedName: "\(fileName).\(format.fileExtension)", contentType: format.contentType)
     }
 

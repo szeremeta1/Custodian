@@ -247,7 +247,7 @@ struct ArchiveTests {
         workflow.archive([request], on: archivedOn, context: context)
         let visible = workflow.createRequest(title: "Overtime", in: nil, agency: nil, context: context)
 
-        let csv = ExportService.csvData([request, visible], statusCatalog: environment.statusCatalog, excelFlavored: false)
+        let csv = ExportService.csvData([request, visible], statusCatalog: environment.statusCatalog)
         let json = try ExportService.jsonData([request, visible], statusCatalog: environment.statusCatalog)
 
         for preview in [try ImportService.preview(csvData: csv), try ImportService.preview(jsonData: json)] {
