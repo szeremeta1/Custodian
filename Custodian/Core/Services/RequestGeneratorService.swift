@@ -4,9 +4,8 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Produces finished request letters and certifications from templates.
-//  `DocumentComposing` is the seam where AI-assisted drafting plugs in
-//  later: the default composer performs token substitution; a future
-//  composer can rewrite, tighten, or tailor language via `AIServiceRegistry`.
+//  `DocumentComposing` is the seam for other ways of writing a letter;
+//  the default composer performs token substitution.
 //
 
 import Foundation
