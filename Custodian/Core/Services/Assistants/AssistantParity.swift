@@ -78,6 +78,7 @@ nonisolated enum AssistantParity {
               tools: ["remove_note", "remove_fee", "remove_email", "remove_exemption", "remove_timeline_event"]),
         .init("Request detail", "Add a note, milestone or exemption", tools: ["add_note", "add_milestone", "add_exemption", "update_exemption"]),
         .init("Request detail", "Follow-up date", labels: ["Set Follow-Up Date…", "Use Computed Date"], tools: ["set_follow_up"]),
+        .init("Request menu, request list, menu bar item", "Snooze a follow-up", labels: ["Snooze Follow-Up"], tools: ["set_follow_up"]),
         .init("Request detail", "Appeals: withdraw, delete, record a decision", labels: ["Withdraw Appeal", "Delete Appeal", "Delete Appeal…"], tools: ["update_appeal", "remove_appeal"]),
         .init("Request detail", "Open an email's original", labels: ["Open Original"], userOnly: "Opens a file in another app on the user's screen; assistants read its text with get_attachment."),
 
@@ -158,7 +159,7 @@ nonisolated enum AssistantParity {
         "overrideDeadline": "update_request", "recordExemption": "add_exemption", "setExemptionOutcome": "update_exemption",
         "removeExemption": "remove_exemption", "recordResponse": "record_response", "removeAttachment": "remove_attachment",
         "removeEmail": "remove_email", "rescheduleNotifications": "(internal: every change reschedules)",
-        "setFollowUpOverride": "set_follow_up", "editDetails": "update_request",
+        "setFollowUpOverride": "set_follow_up", "snoozeFollowUp": "set_follow_up", "editDetails": "update_request",
         "setReferenceNumber": "update_request", "nextReferenceNumber": "create_request", "requestUsing": "(internal: reference numbers are unique)", "setAgencyReceivedDate": "update_request", "correctFiledDate": "update_request",
         "setLastReplyDate": "update_request", "changeAgency": "update_request", "changeLaw": "update_request",
         "recordReply": "record_reply", "recordTolling": "record_tolling", "pauseClock": "pause_clock", "resumeClock": "resume_clock",

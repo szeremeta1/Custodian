@@ -651,6 +651,28 @@ final class RequestWorkflowService {
             detail: day.map { "Follow up on \(Formatters.date.string(from: $0))." } ?? "Using the computed follow-up date."
         )
         save(context, undoName: "Change Follow-Up Date")
+        rescheduleNotifications(context: context)
+    }
+
+    /// Puts off a follow-up that has come due: the request leaves every
+    /// Follow up badge, filter and count until the snoozed day, when it
+    /// is due (and reminds) again. Stored as the manual follow-up date,
+    /// so backups, exports and assistants already carry it. Does nothing
+    /// when no follow-up is due.
+    func snoozeFollowUp(_ request: RecordsRequest, for snooze: FollowUpSnooze, asOf now: Date = .now, context: ModelContext) {
+        guard !request.isArchived,
+              deadlineEngine.isFollowUpDue(for: request, statusCatalog: statusCatalog, asOf: now) else { return }
+        let day = deadlineEngine.snoozedFollowUpDate(snooze, lawID: request.lawID, asOf: now)
+        request.followUpOverrideAt = day
+        request.updatedAt = .now
+        appendEvent(
+            .custom,
+            to: request,
+            title: "Follow-Up Snoozed",
+            detail: "Follow up on \(Formatters.date.string(from: day))."
+        )
+        save(context, undoName: "Snooze Follow-Up")
+        rescheduleNotifications(context: context)
     }
 
     // MARK: Attachments

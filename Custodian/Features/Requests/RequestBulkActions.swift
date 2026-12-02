@@ -31,6 +31,7 @@ struct RequestActionsMenuContent: View {
     var body: some View {
         statusMenu
         moveMenu
+        SnoozeFollowUpMenu(requests: requests)
         exportMenu
         if let single {
             Divider()

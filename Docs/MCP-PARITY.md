@@ -31,6 +31,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Request detail | Delete a note, fee, email, exemption or timeline entry | `remove_note`, `remove_fee`, `remove_email`, `remove_exemption`, `remove_timeline_event` |
 | Request detail | Add a note, milestone or exemption | `add_note`, `add_milestone`, `add_exemption`, `update_exemption` |
 | Request detail | Follow-up date | `set_follow_up` |
+| Request menu, request list, menu bar item | Snooze a follow-up | `set_follow_up` |
 | Request detail | Appeals: withdraw, delete, record a decision | `update_appeal`, `remove_appeal` |
 | Request detail | Open an email's original | Not offered. Opens a file in another app on the user's screen; assistants read its text with get_attachment. |
 | Request detail | Attach files and emails | `attach_file`, `file_correspondence`, `begin_upload`, `upload_chunk`, `finish_upload` |

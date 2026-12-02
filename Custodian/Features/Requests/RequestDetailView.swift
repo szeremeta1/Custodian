@@ -253,6 +253,9 @@ struct RequestDetailView: View {
             addFee: { isFeeSheetPresented = true },
             startAppeal: canStartAppeal ? { isStartAppealPresented = true } : nil,
             draftFollowUp: hasIntelligence && submitted ? { isFollowUpPresented = true } : nil,
+            snoozeFollowUp: environment.agenda.isFollowUpDue(request) ? { snooze in
+                environment.workflow.snoozeFollowUp(request, for: snooze, context: modelContext)
+            } : nil,
             emailCustodian: hasCustodianEmail ? { emailCustodian() } : nil,
             generateLetter: { generateDocuments() },
             openFilingHelper: { isFilingHelperPresented = true },
