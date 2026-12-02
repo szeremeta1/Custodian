@@ -6,7 +6,8 @@
 //  The single source of truth for "what is due and what is late". The
 //  dashboard tiles, Up Next, Needs Attention, and the request list's
 //  Overdue / Due This Week filters all read the same agenda, so their counts
-//  and day figures can never disagree. Archived requests are left out
+//  and day figures can never disagree. The Dock badge, the menu bar item
+//  and follow-up reminders read it too. Archived requests are left out
 //  here, once, so none of those places ever counts one. All day counting
 //  is delegated to the deadline engine.
 //
@@ -54,6 +55,20 @@ struct AgendaEntry: Identifiable {
     }
 }
 
+/// A request whose follow-up date has arrived: it is the requester's
+/// turn to chase the agency.
+@MainActor
+struct FollowUpEntry: Identifiable {
+    let request: RecordsRequest
+    /// The follow-up date (computed, set by hand, or snoozed to).
+    let date: Date
+    /// Business days since that date, on the request's own holiday
+    /// calendar: 0 on the day itself.
+    let businessDaysLate: Int
+
+    var id: UUID { request.uid }
+}
+
 /// A snapshot of every running deadline at one moment.
 @MainActor
 struct DeadlineAgenda {
@@ -65,6 +80,9 @@ struct DeadlineAgenda {
     /// Every running obligation (responses and appeal filings) in date
     /// order — the Up Next column.
     let upNext: [AgendaEntry]
+    /// Requests whose follow-up date is today or earlier, longest
+    /// waiting first.
+    let followUpsDue: [FollowUpEntry]
 
     var overdueRequests: [RecordsRequest] { overdue.map(\.request) }
     var dueThisWeekRequests: [RecordsRequest] { dueThisWeek.map(\.request) }
@@ -112,6 +130,13 @@ final class DeadlineAgendaService {
         return isDueThisWeek(dueDate: due, assessment: assessment(for: request, asOf: now), asOf: now)
     }
 
+    /// Whether it is time to chase a request: its follow-up date is today
+    /// or earlier and it isn't archived. The rule behind every Follow up
+    /// badge, the Follow-Up Due filter, reports and reminders.
+    func isFollowUpDue(_ request: RecordsRequest, asOf now: Date = .now) -> Bool {
+        !request.isArchived && deadlineEngine.isFollowUpDue(for: request, statusCatalog: statusCatalog, asOf: now)
+    }
+
     private func isDueThisWeek(dueDate: Date, assessment: DeadlineAssessment, asOf now: Date) -> Bool {
         let calendar = deadlineEngine.calendar
         let today = calendar.startOfDay(for: now)
@@ -126,7 +151,16 @@ final class DeadlineAgendaService {
 
         var responses: [AgendaEntry] = []
         var appeals: [AgendaEntry] = []
+        var followUps: [FollowUpEntry] = []
         for request in requests.unarchived {
+            if isFollowUpDue(request, asOf: now),
+               let date = deadlineEngine.followUpDate(for: request, statusCatalog: statusCatalog) {
+                followUps.append(FollowUpEntry(
+                    request: request,
+                    date: date,
+                    businessDaysLate: -deadlineEngine.businessDaysUntilFollowUp(date, lawID: request.lawID, asOf: now)
+                ))
+            }
             if deadlineEngine.deadlineRuns(for: request, statusCatalog: statusCatalog), let due = request.effectiveDueDate {
                 responses.append(AgendaEntry(
                     request: request,
@@ -162,6 +196,8 @@ final class DeadlineAgendaService {
             .sorted { $0.dueDate < $1.dueDate }
         let upNext = (responses + appeals).sorted { $0.dueDate < $1.dueDate }
 
-        return DeadlineAgenda(overdue: overdue, dueThisWeek: dueThisWeek, upNext: upNext)
+        let followUpsDue = followUps.sorted { $0.date < $1.date }
+
+        return DeadlineAgenda(overdue: overdue, dueThisWeek: dueThisWeek, upNext: upNext, followUpsDue: followUpsDue)
     }
 }

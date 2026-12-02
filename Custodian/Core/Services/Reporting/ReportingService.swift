@@ -197,7 +197,7 @@ final class ReportingService {
             compliance: compliance,
             overdueBusinessDays: overdueDays,
             isDueThisWeek: agenda.isDueThisWeek(request, asOf: now),
-            isFollowUpDue: !request.isArchived && deadlineEngine.isFollowUpDue(for: request, statusCatalog: statusCatalog, asOf: now),
+            isFollowUpDue: agenda.isFollowUpDue(request, asOf: now),
             wasExtended: request.extendedDueAt != nil || !request.extensionTierID.isEmpty,
             fees: request.feeSettlement,
             feesEstimated: request.feeTotal(.estimated),
