@@ -119,7 +119,9 @@ struct RequestInspectorView: View {
             Section("Tracking") {
                 InspectorReferenceNumber(request: request)
                     .id(request.uid)
-                TextField("Assigned to", text: tracked(\.assignedTo))
+                WhenAssigneeInUse(orWhen: !request.assignedTo.isEmpty) {
+                    TextField("Assigned to", text: tracked(\.assignedTo))
+                }
                 TextField("Reference URL", text: tracked(\.referenceURLString))
                 Toggle("Commercial use", isOn: tracked(\.isCommercialUse))
                 TextField("Records received", text: tracked(\.recordsReceivedSummary), axis: .vertical)

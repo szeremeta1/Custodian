@@ -7,6 +7,10 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Changed
 
+- **"Assigned to" shows only in a library that uses it.** If no request
+  has an assignee, the field is gone from the New Request sheet, the
+  inspector and the Search filters. Any value you have stays, and still
+  exports, imports and shows to assistants.
 - **Export has two formats, CSV and JSON.** "CSV for Excel" and Markdown
   are gone: the one CSV now opens correctly in Excel and Numbers alike,
   and still imports back. Assistants' `export_requests` takes `csv` or
