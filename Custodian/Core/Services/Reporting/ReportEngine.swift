@@ -233,7 +233,11 @@ nonisolated enum ReportEngine {
         let chartMeasure = definition.effectiveChartMeasure ?? measures[0]
         let chartIndex = (measures.firstIndex(of: chartMeasure) ?? 0) + 1
         let chart: [ReportChartPoint] = definition.chart == .none ? [] : rows.map { row in
-            ReportChartPoint(id: row.id, label: row.values[0].displayText, value: row.values[chartIndex].number ?? 0, colorHex: row.colorHex)
+            let value = row.values[chartIndex]
+            return ReportChartPoint(
+                id: row.id, label: row.values[0].displayText, value: value.number ?? 0,
+                colorHex: row.colorHex, isBlank: value.isBlank
+            )
         }
 
         var footnotes: [String] = []
