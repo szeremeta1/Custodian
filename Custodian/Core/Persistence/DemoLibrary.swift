@@ -35,6 +35,8 @@
 //    -demoWindow <name>          also open assistant-activity or settings
 //    -demoSettingsTab <pane>     the Settings pane to show (e.g. assistants)
 //    -demoSettingsSheet statuses with -demoSettingsTab requests: open the status editor
+//    -demoSettingsSheet passphrase with -demoSettingsTab backup: open the passphrase sheet
+//    -demoLocked                 lock the app once everything is on screen
 //    -demoEmpty                  start with an empty library
 //    -demoSample                 load the removable sample data
 //    -demoSetup <step>           open the Setup Assistant at a step
@@ -208,6 +210,14 @@ enum DemoLibrary {
             case "settings": performMenuItem(titled: "Settings…")
             case "import-history": performMenuItem(titled: "Import History")
             default: break
+            }
+
+            if arguments.contains("-demoLocked") {
+                // After the windows and sheets are up, as the idle timer
+                // would find them.
+                try? await Task.sleep(for: .seconds(2))
+                environment.settings.appLockEnabled = true
+                environment.appLock.lock()
             }
 
             if let seconds = argument("-demoQuitAfter").flatMap(Double.init) {

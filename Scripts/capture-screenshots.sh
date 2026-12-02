@@ -116,6 +116,10 @@ TITLE="Assistants" shoot "assistants-settings" light -demoAssistants read-write 
 TITLE="Assistant Activity" shoot "assistants-activity" light -demoAssistants read-write \
   -demoAssistantActivity -demoWindow assistant-activity
 
+# The lock screen, over the main window, in both appearances.
+shoot "lock" light -demoScreen dashboard -demoLocked
+shoot "lock-dark" dark -demoScreen dashboard -demoLocked
+
 # Optional lossy-but-invisible compression (about 4x smaller).
 if command -v pngquant >/dev/null; then
   pngquant --quality=85-98 --speed 1 --skip-if-larger --force --ext .png "$OUT"/*.png || true

@@ -153,6 +153,50 @@ struct BackupTests {
         #expect(target.requestSortAscending == source.requestSortAscending)
     }
 
+    @Test("Restoring a backup made with the app lock off never switches the lock off")
+    @MainActor
+    func restoreNeverTurnsTheLockOff() throws {
+        var unlocked = SettingsSnapshot()
+        unlocked.appLockEnabled = false
+        let locked = AppSettings(store: try #require(UserDefaults(suiteName: "BackupTests-\(UUID().uuidString)")))
+        locked.appLockEnabled = true
+        unlocked.apply(to: locked)
+        #expect(locked.appLockEnabled)
+
+        var lockedSnapshot = SettingsSnapshot()
+        lockedSnapshot.appLockEnabled = true
+        let open = AppSettings(store: try #require(UserDefaults(suiteName: "BackupTests-\(UUID().uuidString)")))
+        lockedSnapshot.apply(to: open)
+        #expect(open.appLockEnabled)
+    }
+
+    @Test("Restoring a backup never switches backup encryption off, and can switch it on")
+    @MainActor
+    func restoreNeverTurnsBackupEncryptionOff() throws {
+        var plain = SettingsSnapshot()
+        plain.encryptBackups = false
+        let encrypting = AppSettings(store: try #require(UserDefaults(suiteName: "BackupTests-\(UUID().uuidString)")))
+        encrypting.encryptBackups = true
+        plain.apply(to: encrypting)
+        #expect(encrypting.encryptBackups)
+
+        let fresh = AppSettings(store: try #require(UserDefaults(suiteName: "BackupTests-\(UUID().uuidString)")))
+        #expect(!fresh.encryptBackups)
+        SettingsSnapshot.capture(from: encrypting).apply(to: fresh)
+        #expect(fresh.encryptBackups)
+    }
+
+    @Test("An encrypted backup is not named like a zip")
+    func encryptedBackupFileName() throws {
+        let day = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(
+            timeZone: .gmt, year: 2026, month: 12, day: 2, hour: 12
+        )))
+        #expect(BackupService.suggestedFileName(encrypted: false, now: day).hasSuffix(".zip"))
+        let encrypted = BackupService.suggestedFileName(encrypted: true, now: day)
+        #expect(encrypted.hasPrefix("Custodian-Backup-2026-12-0"))
+        #expect(encrypted.hasSuffix(".custodianbackup"))
+    }
+
     @Test("Settings from a backup made by an older build, with the retired register keys, still restore")
     @MainActor
     func olderSettingsSnapshotStillRestores() throws {

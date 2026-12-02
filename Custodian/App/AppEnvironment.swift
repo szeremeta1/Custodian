@@ -35,6 +35,7 @@ final class AppEnvironment {
     let notifications: NotificationService
     let email: EmailService
     let appLock: AppLockService
+    let integrity: IntegrityService
     let generator: RequestGeneratorService
     let workflow: RequestWorkflowService
     /// Every import (requests and documents, from any entry point).
@@ -97,6 +98,7 @@ final class AppEnvironment {
         self.appLock = appLock
         self.generator = RequestGeneratorService()
         self.backup = BackupService()
+        self.integrity = IntegrityService(attachmentStore: attachmentStore)
         self.updates = updates
         self.federalDirectory = FederalDirectoryStore(cacheURL: federalDirectoryCacheURL)
         self.intelligence = intelligence

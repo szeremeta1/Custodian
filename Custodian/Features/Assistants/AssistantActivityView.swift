@@ -136,11 +136,7 @@ struct AssistantActivityView: View {
         } message: {
             Text(errorMessage ?? "")
         }
-        .overlay {
-            if environment.appLock.isLocked {
-                LockScreenView()
-            }
-        }
+        .appLockGate()
     }
 
     /// "7:56 AM" today, "Nov 29, 7:56 AM" before.

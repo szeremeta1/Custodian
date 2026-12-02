@@ -67,6 +67,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Settings → Requests | Add, edit, delete statuses | `list_statuses`, `create_status`, `update_status`, `remove_status` |
 | Settings → Notifications | Reschedule notifications | `update_settings` (Maintenance with no data in it; every assistant change already reschedules reminders.) |
 | Settings → Notifications | Let macOS show notifications | Not offered. macOS asks the user, and only the user can answer. |
+| Documents | Clean copies and fingerprints | Not offered. The clean copy is written where the user chooses, and the fingerprint goes to the user's clipboard. |
 | Settings → Backup | Back up and restore | Not offered. Backups are written where the user chooses, and restoring replaces the whole library. |
 | Settings → Agencies | Refresh the federal directory from FOIA.gov | Not offered. Going online and storing an API key in the Keychain are the user's decisions. |
 | Settings → Privacy & Security | App lock | Not offered. Security settings are the user's alone. |

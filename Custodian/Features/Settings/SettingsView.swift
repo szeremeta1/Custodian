@@ -58,11 +58,7 @@ struct SettingsView: View {
         // The Settings window is its own window: without its own gate it
         // would hand out backups, exports and the lock switch itself while
         // the main window is locked.
-        .overlay {
-            if environment.appLock.isLocked {
-                LockScreenView()
-            }
-        }
+        .appLockGate()
     }
 }
 

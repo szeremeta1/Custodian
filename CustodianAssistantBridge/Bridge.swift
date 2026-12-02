@@ -73,6 +73,14 @@ final class Bridge: Sendable {
         let method = object?["method"] as? String
         let id = object?["id"]
         let isInitialize = method == "initialize"
+        if let refusal = refusedFile(in: object) {
+            guard let id, !(id is NSNull) else { return }
+            write(response(id: id, result: [
+                "content": [["type": "text", "text": refusal]],
+                "isError": true,
+            ]))
+            return
+        }
         let message = uploadingFiles(in: object) ?? raw
         if isInitialize {
             state.withLock { $0.initializeMessage = message }
@@ -206,9 +214,25 @@ final class Bridge: Sendable {
         return try? JSONSerialization.data(withJSONObject: object)
     }
 
+    /// The reason a tool call names a file the helper won't read (see
+    /// AssistantFilePolicy), or nil when every file it names is fine.
+    private func refusedFile(in object: [String: Any]?) -> String? {
+        guard let object, object["method"] as? String == "tools/call",
+              let params = object["params"] as? [String: Any],
+              let arguments = params["arguments"] as? [String: Any] else { return nil }
+        var paths: [String] = []
+        if let path = arguments["path"] as? String { paths.append(path) }
+        if let files = arguments["files"] as? [Any] {
+            paths += files.compactMap { ($0 as? [String: Any])?["path"] as? String }
+        }
+        return paths.lazy.compactMap { AssistantFilePolicy.refusal(forPath: $0) }.first
+    }
+
+
     /// Uploads one file to the app; its upload_id, or nil if it can't be
     /// read, is too large, or the app refused it.
     func upload(fileAt path: String) -> String? {
+        guard AssistantFilePolicy.refusal(forPath: path) == nil else { return nil }
         let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
         guard let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > 0,
               Int64(size) <= Self.maximumFileBytes,
