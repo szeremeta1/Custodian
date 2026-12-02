@@ -22,6 +22,8 @@
 //                                forms, or workspace:<name>
 //    -demoRequest <text>         select the first request whose title
 //                                contains <text>
+//    -demoRequestSheet verify|evidence with -demoRequest: open Verify
+//                                Integrity or Export Evidence Package
 //    -demoFilter <filter>        request list filter (open, overdue, …)
 //    -demoSearch <text>          run a search in the Search section
 //    -demoInspector on|off       show or hide the request inspector

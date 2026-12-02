@@ -27,11 +27,20 @@ struct RequestDetailView: View {
     @State private var isMilestoneSheetPresented = false
     @State private var isFollowUpPresented = false
     @State private var isStartAppealPresented = false
-    @State private var isVerifyingFiles = false
-    @State private var isExportingEvidence = false
+    @State private var isVerifyingFiles = RequestDetailView.demoSheet == "verify"
+    @State private var isExportingEvidence = RequestDetailView.demoSheet == "evidence"
     @State private var newNoteText = ""
     @State private var isAddingCustomExemption = false
     @State private var customExemptionText = ""
+
+    /// A demo launch can open one of these sheets for a screenshot.
+    private static var demoSheet: String? {
+        #if DEBUG
+        DemoLibrary.isRequested ? DemoLibrary.argument("-demoRequestSheet") : nil
+        #else
+        nil
+        #endif
+    }
 
     var body: some View {
         @Bindable var appState = appState
