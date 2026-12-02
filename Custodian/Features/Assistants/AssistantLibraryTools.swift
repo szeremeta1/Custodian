@@ -159,6 +159,11 @@ extension AssistantToolCatalog {
                       properties: [("attachment", string("The PDF's id from list_documents or get_request.")),
                                    ("again", ["type": "boolean", "description": "true: look again even if it was already checked."])],
                       required: ["attachment"]),
+        AssistantTool(name: "verify_files", title: "Verify a request's files",
+                      description: "Compares every document and saved message on a request with the SHA-256 fingerprint taken when it was filed, as Request → Verify Files does. Says which files changed or are missing; a changed file is not the one Custodian received. Never changes, repairs or removes anything.",
+                      kind: .read,
+                      properties: [("request", string("The request (id, reference number or confirmation number)."))],
+                      required: ["request"]),
         AssistantTool(name: "unpack_portfolio", title: "Unpack a PDF portfolio",
                       description: "Turns an Acrobat PDF portfolio into a PDF of the documents inside, as Documents → Unpack does. The original portfolio is kept beside it. This rewrites a file, so it can't be undone from the Activity log.",
                       kind: .write, properties: [("attachment", string("The portfolio's id."))], required: ["attachment"]),
@@ -804,6 +809,38 @@ extension CustodianAssistantToolbox {
                 ? "Checked redactions in “\(attachment.fileName)”: \(result.placeText)"
                 : "Checked redactions in “\(attachment.fileName)”",
             request: attachment.request
+        )
+    }
+
+    func verifyFiles(_ arguments: AssistantArguments, _ scope: AssistantScope) async throws -> AssistantReadOutcome {
+        let request = try resolveRequest(try arguments.requiredString("request"), scope)
+        // A read tool writes nothing, not even a missing fingerprint.
+        let report = await integrity.verify(request: request, context: context, recordMissing: false)
+        let problems: [JSONValue] = report.problems.map { finding in
+            .object([
+                "name": .string(finding.name),
+                "kind": .string(finding.kind == .email ? "message" : "document"),
+                "status": .string(finding.status.rawValue),
+                "linked": .bool(finding.isLinked),
+                "sha256_when_filed": .string(finding.recordedSHA256),
+                "sha256_now": .string(finding.currentSHA256),
+            ])
+        }
+        return AssistantReadOutcome(
+            result: [
+                "request_id": .string(request.uid.uuidString),
+                "files": .int(report.findings.count),
+                "verified": .int(report.count(.verified)),
+                "changed": .int(report.count(.changed)),
+                "missing": .int(report.count(.missing)),
+                "no_fingerprint_on_record": .int(report.count(.recorded)),
+                "problems": .array(problems),
+                "note": "A changed file differs from the one Custodian received. Linked files live outside Custodian, where other apps can edit them. Nothing was changed.",
+            ],
+            summary: report.isClean
+                ? "Verified the files on “\(request.displayTitle)”"
+                : "Verified the files on “\(request.displayTitle)”: \(report.problems.count) changed or missing",
+            request: request
         )
     }
 

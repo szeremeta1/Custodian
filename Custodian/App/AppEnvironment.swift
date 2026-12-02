@@ -34,6 +34,8 @@ final class AppEnvironment {
     let email: EmailService
     let appLock: AppLockService
     let integrity: IntegrityService
+    /// Packages a request's files with a fingerprint manifest.
+    let evidence: EvidenceService
     let generator: RequestGeneratorService
     let workflow: RequestWorkflowService
     /// Every import (requests and documents, from any entry point).
@@ -93,7 +95,8 @@ final class AppEnvironment {
         self.appLock = appLock
         self.generator = RequestGeneratorService()
         self.backup = BackupService()
-        self.integrity = IntegrityService(attachmentStore: attachmentStore)
+        let integrity = IntegrityService(attachmentStore: attachmentStore)
+        self.integrity = integrity
         self.updates = updates
         self.federalDirectory = FederalDirectoryStore(cacheURL: federalDirectoryCacheURL)
         self.intelligence = intelligence
@@ -109,6 +112,7 @@ final class AppEnvironment {
             portfolios: portfolios
         )
         self.workflow = workflow
+        self.evidence = EvidenceService(integrity: integrity, statusCatalog: statusCatalog, workflow: workflow)
         self.importEngine = ImportEngine(
             deadlineEngine: deadlineEngine,
             statusCatalog: statusCatalog,

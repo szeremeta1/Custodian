@@ -44,6 +44,20 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Added
 
+- **Verify Files.** Request → Verify Files… (one request) and File →
+  Verify All Files… compare every document and saved message with the
+  SHA-256 fingerprint taken when it was filed, and list any that changed
+  or went missing. Files from before fingerprints were kept get one on
+  the first check. Nothing is repaired or removed. Assistants have the
+  same check as `verify_files`.
+- **Evidence packages.** Request → Export Evidence Package… writes one
+  request as a zip for an editor, a lawyer or the GRC: the files byte
+  for byte, the request and its timeline, a manifest saying which files
+  still match their intake fingerprint, and a `SHA256SUMS` anyone can
+  check with `shasum -a 256 -c` and no Custodian. The package's own
+  fingerprint is shown, and noted on the request's timeline. It can be
+  encrypted with a passphrase (`.custodianevidence`); File → Open
+  Encrypted Package… opens one.
 - **Redactions that didn't redact are flagged.** Every PDF is checked
   when you attach or import it (and once for the PDFs already in your
   library) for boxes, white-out, black highlights and unapplied redaction

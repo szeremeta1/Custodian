@@ -107,7 +107,16 @@ final class IntegrityService {
     /// records a fingerprint for any file that never had one. Nothing
     /// else is changed: a file that fails is reported, never repaired,
     /// replaced or removed.
-    func verify(request: RecordsRequest? = nil, context: ModelContext, now: Date = .now) async -> IntegrityReport {
+    ///
+    /// With `recordMissing` false nothing at all is written: files without
+    /// a fingerprint are still reported as `.recorded`, but the one taken
+    /// is not kept (what a read-only assistant gets).
+    func verify(
+        request: RecordsRequest? = nil,
+        context: ModelContext,
+        recordMissing: Bool = true,
+        now: Date = .now
+    ) async -> IntegrityReport {
         let attachments: [Attachment]
         let emails: [EmailMessage]
         if let request {
@@ -124,7 +133,7 @@ final class IntegrityService {
         }.value
 
         var recordedAny = false
-        for finding in findings where finding.status == .recorded {
+        for finding in findings where recordMissing && finding.status == .recorded {
             if let attachment = context.model(for: finding.id) as? Attachment, attachment.sha256.isEmpty {
                 attachment.sha256 = finding.currentSHA256
                 recordedAny = true

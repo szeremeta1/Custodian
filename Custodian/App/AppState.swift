@@ -115,6 +115,8 @@ final class AppState {
     var importToResume: ImportBatch?
     var isSetupAssistantPresented = false
     var isExportPresented = false
+    /// Verify All Files, from the File menu.
+    var isVerifyingFiles = false
     var workspaceBeingEdited: Workspace?
     var isCreatingWorkspace = false
     var isInspectorPresented = true

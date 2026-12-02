@@ -28,6 +28,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
     let generator: RequestGeneratorService
     let reporting: ReportingService
     let redactions: RedactionCheckService
+    let integrity: IntegrityService
     /// The moment "now" is; fixed in tests.
     var now: () -> Date = { .now }
 
@@ -50,6 +51,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         generator = environment.generator
         reporting = environment.reporting
         redactions = environment.redactions
+        integrity = environment.integrity
         uploads = AssistantUploadStore()
     }
 
@@ -85,6 +87,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "list_forms": return listForms()
         case "list_documents": return try listDocuments(arguments, scope)
         case "check_redactions": return try await checkRedactions(arguments, scope)
+        case "verify_files": return try await verifyFiles(arguments, scope)
         case "export_requests": return try exportRequests(arguments, scope)
         case "list_reports": return listReports()
         case "run_report": return try runReport(arguments, scope)

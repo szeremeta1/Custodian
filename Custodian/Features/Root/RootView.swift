@@ -96,6 +96,9 @@ struct RootView: View {
         .sheet(isPresented: $appState.isExportPresented) {
             ExportView()
         }
+        .sheet(isPresented: $appState.isVerifyingFiles) {
+            IntegrityCheckSheet(request: nil)
+        }
         .overlay {
             // The palette is shown from AppCommands and dismissed from within
             // the palette itself, so no withAnimation wraps those toggles;

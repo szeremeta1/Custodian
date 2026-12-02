@@ -23,6 +23,8 @@ struct RequestCommandActions {
     var emailCustodian: (() -> Void)?
     var generateLetter: (() -> Void)?
     var openFilingHelper: (() -> Void)?
+    var verifyFiles: (() -> Void)?
+    var exportEvidence: (() -> Void)?
     var duplicate: (() -> Void)?
     /// Exactly one of these two applies: Archive for requests in view,
     /// Unarchive for archived ones.
