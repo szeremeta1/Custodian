@@ -562,7 +562,7 @@ Custodian/
 │   │   │                       Notifications · Email · Export · Search · Backup · Generator ·
 │   │   │                       Federal directory · Filing Helper · Updates · AI ·
 │   │   │                       Import/ (ImportEngine) · Assistants/ (MCP)
-│   │   └── Utilities/          CSV · ColorHex · Formatters · MoneyInput · WebAddress
+│   │   └── Utilities/          CSV · ChoiceSearch · ColorHex · Formatters · MoneyInput · WebAddress
 │   ├── Features/               SwiftUI views by feature (Root, Requests, Documents, Dashboard,
 │   │                           Search, Reports, Import, ImportExport, Setup, Assistants,
 │   │                           Agencies, Contacts, Templates, Forms, Generator, Workspaces,
