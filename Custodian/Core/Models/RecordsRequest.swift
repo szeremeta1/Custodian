@@ -180,17 +180,20 @@ final class RecordsRequest {
         self.title = title
         self.workspace = workspace
         self.agency = agency
-        if let workspace {
-            self.lawID = workspace.defaultLawID
-        }
-        // The agency knows its own law best: picking the FBI makes this a
-        // FOIA request regardless of the workspace default.
-        if let agencyLaw = agency?.defaultLawID, !agencyLaw.isEmpty {
-            self.lawID = agencyLaw
-        }
+        self.lawID = Self.defaultLawID(workspace: workspace, agency: agency)
         if let agency {
             adoptAgencyDefaults(from: agency)
         }
+    }
+
+    /// The law a new request to `agency` in `workspace` starts under. The
+    /// agency knows its own law best: picking the FBI makes this a FOIA
+    /// request regardless of the workspace default.
+    static func defaultLawID(workspace: Workspace?, agency: Agency?) -> String {
+        if let agencyLaw = agency?.defaultLawID, !agencyLaw.isEmpty {
+            return agencyLaw
+        }
+        return workspace?.defaultLawID ?? NewJerseyOPRA.lawID
     }
 }
 
