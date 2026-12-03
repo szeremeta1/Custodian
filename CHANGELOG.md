@@ -3,7 +3,7 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
-## Unreleased
+## 1.4 (build 11) — 2026-12-02
 
 ### Security
 
