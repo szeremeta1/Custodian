@@ -61,6 +61,12 @@ nonisolated enum AssistantParity {
         .init("Request menu", "Record an extension", labels: ["Grant Extension…"], tools: ["grant_extension"]),
         .init("Request menu", "Record FOIA tolling", labels: ["Record Tolling…"], tools: ["record_tolling"]),
         .init("Request menu", "Add a fee", labels: ["Add Fee…"], tools: ["add_fee", "mark_fee_paid"]),
+        .init("Request menu", "Link a request to the one it builds on", labels: ["Link to Request…", "Link Request", "Remove Link"],
+              tools: ["link_requests", "unlink_requests", "get_request"]),
+        .init("Request window", "Open a linked request", labels: ["Open Request"], tools: ["get_request"]),
+        .init("Request menu", "Release ledger: pages released in full, in part and withheld",
+              labels: ["Record Release…", "Edit Release…", "Delete Release…", "Delete Release"], tools: ["record_release", "update_release", "remove_release"]),
+        .init("Request menu", "Log a call, portal message or conversation", labels: ["Log Contact…", "Log Contact"], tools: ["log_contact"]),
         .init("Request menu", "Start an appeal", labels: ["Start Appeal…"], tools: ["add_appeal"]),
         .init("Request menu", "Generate a letter", labels: ["Generate Letter", "Revert to Template"], tools: ["generate_letter", "list_templates"]),
         .init("Request menu", "Draft a follow-up", labels: ["Draft Follow-Up…"], tools: ["generate_letter"]),
@@ -129,7 +135,10 @@ nonisolated enum AssistantParity {
         .init("Workspaces", "Delete a workspace and its requests", labels: ["Delete Workspace…", "Delete Workspace and "],
               userOnly: "Deletes every request in it for good; only the user can."),
         .init("Templates", "Templates: new, edit, duplicate, delete", labels: ["Delete Template"], tools: ["create_template", "update_template", "remove_template", "list_templates"]),
-        .init("Forms", "Blank forms: add, delete", labels: ["Delete Form", "Delete Form…"], tools: ["add_form", "remove_form", "list_forms"]),
+        .init("Agencies", "Blank forms on an agency's page: add, rename, move to another agency, delete",
+              labels: ["Add Form…", "Form Details…", "Delete Form", "Delete Form…"], tools: ["add_form", "update_form", "remove_form", "list_forms"]),
+        .init("Agencies", "Preview or open a blank form", labels: ["Quick Look", "Open Form"],
+              userOnly: "Opening a file on screen is the user's. Assistants see which forms an agency has with list_forms."),
 
         // Settings
         .init("Settings → General, Requester, Requests, Notifications, Storage", "Everyday settings",
@@ -178,6 +187,8 @@ nonisolated enum AssistantParity {
         "recordReply": "record_reply", "recordTolling": "record_tolling", "pauseClock": "pause_clock", "resumeClock": "resume_clock",
         "renameAttachment": "rename_attachment", "moveFiled": "move_attachment",
         "removeAttachmentKeepingFile": "remove_attachment", "removeEmailKeepingFile": "remove_email",
+        "linkRequests": "link_requests", "removeLink": "unlink_requests", "recordRelease": "record_release",
+        "updateRelease": "update_release", "deleteRelease": "remove_release", "logContact": "log_contact",
     ]
 
     /// Every tool any entry names.

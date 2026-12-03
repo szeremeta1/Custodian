@@ -1025,6 +1025,8 @@ final class RequestWorkflowService {
         request.appealList.filter { isAdded("appeals", $0) }.forEach(context.delete)
         request.exemptionList.filter { isAdded("exemptions", $0) }.forEach(context.delete)
         request.clockPauseList.filter { isAdded("clock_pauses", $0) }.forEach(context.delete)
+        (request.linksOut ?? []).filter { isAdded("links", $0) }.forEach(context.delete)
+        request.releaseList.filter { isAdded("releases", $0) }.forEach(context.delete)
         try? context.save()
         context.undoManager = undoManager
         undoManager?.removeAllActions()

@@ -86,6 +86,9 @@ struct RequestSnapshot: Codable, Equatable {
             "appeals": Self.sortedIDs(request.appealList.map(\.persistentModelID)),
             "exemptions": Self.sortedIDs(request.exemptionList.map(\.persistentModelID)),
             "clock_pauses": Self.sortedIDs(request.clockPauseList.map(\.persistentModelID)),
+            // A link belongs to the request it was made from.
+            "links": Self.sortedIDs((request.linksOut ?? []).map(\.persistentModelID)),
+            "releases": Self.sortedIDs(request.releaseList.map(\.persistentModelID)),
         ]
         updatedAt = request.updatedAt
         workspaceName = request.workspace?.displayName
@@ -170,6 +173,7 @@ struct RequestSnapshot: Codable, Equatable {
     static let childPrefixes: [String: String] = [
         "events": "event", "notes": "note", "fees": "fee", "attachments": "attachment",
         "emails": "email", "appeals": "appeal", "exemptions": "exemption", "clock_pauses": "pause",
+        "links": "link", "releases": "release",
     ]
 
     /// Assistant ids of the child rows present in `after` but not in

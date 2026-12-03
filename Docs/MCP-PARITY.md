@@ -18,6 +18,10 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Request menu | Record an extension | `grant_extension` |
 | Request menu | Record FOIA tolling | `record_tolling` |
 | Request menu | Add a fee | `add_fee`, `mark_fee_paid` |
+| Request menu | Link a request to the one it builds on | `link_requests`, `unlink_requests`, `get_request` |
+| Request window | Open a linked request | `get_request` |
+| Request menu | Release ledger: pages released in full, in part and withheld | `record_release`, `update_release`, `remove_release` |
+| Request menu | Log a call, portal message or conversation | `log_contact` |
 | Request menu | Start an appeal | `add_appeal` |
 | Request menu | Generate a letter | `generate_letter`, `list_templates` |
 | Request menu | Draft a follow-up | `generate_letter` |
@@ -64,7 +68,8 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Workspaces | New and edit workspaces | `create_workspace`, `update_workspace`, `list_workspaces` |
 | Workspaces | Delete a workspace and its requests | Not offered. Deletes every request in it for good; only the user can. |
 | Templates | Templates: new, edit, duplicate, delete | `create_template`, `update_template`, `remove_template`, `list_templates` |
-| Forms | Blank forms: add, delete | `add_form`, `remove_form`, `list_forms` |
+| Agencies | Blank forms on an agency's page: add, rename, move to another agency, delete | `add_form`, `update_form`, `remove_form`, `list_forms` |
+| Agencies | Preview or open a blank form | Not offered. Opening a file on screen is the user's. Assistants see which forms an agency has with list_forms. |
 | Settings → General, Requester, Requests, Notifications, Storage | Everyday settings | `get_settings`, `update_settings` |
 | Settings → Requests | Add, edit, delete statuses | `list_statuses`, `create_status`, `update_status`, `remove_status` |
 | Settings → Notifications | Reschedule notifications | `update_settings` (Maintenance with no data in it; every assistant change already reschedules reminders.) |
@@ -105,6 +110,7 @@ Read tools work in any access mode. Write tools need write access, are logged in
 | `generate_letter` | read | Generate a letter |
 | `list_forms` | read | List blank forms |
 | `add_form` | write | Add a blank form |
+| `update_form` | write | Edit a blank form |
 | `remove_form` | write | Remove a blank form |
 | `list_documents` | read | List documents to review |
 | `file_document` | write | File a document |
@@ -113,6 +119,12 @@ Read tools work in any access mode. Write tools need write access, are logged in
 | `verify_integrity` | read | Verify a request's files and timeline |
 | `unpack_portfolio` | write | Unpack a PDF portfolio |
 | `export_requests` | read | Export requests |
+| `link_requests` | write | Link two requests |
+| `unlink_requests` | write | Remove a link between requests |
+| `record_release` | write | Record released pages |
+| `update_release` | write | Correct a release ledger line |
+| `remove_release` | write | Remove a release ledger line |
+| `log_contact` | write | Log a call or conversation |
 | `remove_attachment` | write | Remove a document |
 | `remove_email` | write | Remove an email |
 | `remove_note` | write | Remove a note |

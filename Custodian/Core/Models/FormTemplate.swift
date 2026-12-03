@@ -3,9 +3,10 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  A stored form document — typically a municipality's official OPRA
-//  request PDF. The file itself lives in the attachment store; this model
-//  carries the metadata that makes the library browsable.
+//  A blank form: typically an agency's official request PDF. The file
+//  itself lives in the attachment store; this model carries its name and
+//  the agency it belongs to. Forms are kept on the agency's page; one
+//  with no agency waits in Agencies to be given one.
 //
 
 import Foundation
@@ -44,5 +45,12 @@ extension FormTemplate {
 
     var category: AttachmentCategory {
         AttachmentCategory(contentTypeIdentifier: contentTypeIdentifier, fileName: fileName)
+    }
+
+    /// "opra-form.pdf · 212 KB", with the municipality and county a form
+    /// from before forms lived on agencies may still carry.
+    var fileSummary: String {
+        let size = ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
+        return ([fileName, size] + [municipality, county]).filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }

@@ -30,7 +30,6 @@ enum NavigationRestoration {
         case .contacts: "contacts"
         case .generator: "generator"
         case .templates: "templates"
-        case .forms: "forms"
         case .workspace(let workspace):
             if let data = try? JSONEncoder().encode(workspace.persistentModelID) {
                 workspacePrefix + data.base64EncodedString()

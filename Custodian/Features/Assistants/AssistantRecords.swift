@@ -156,6 +156,8 @@ extension CustodianAssistantToolbox {
                 ]
             }),
         ]
+        detail["linked_requests"] = linkedRequestsJSON(request)
+        detail["releases"] = releasesJSON(request)
         detail["timeline"] = .array(request.eventsByDate.map { event in
             [
                 "id": .string(event.assistantID),

@@ -25,7 +25,6 @@ nonisolated enum SidebarItem: Hashable {
     case contacts
     case generator
     case templates
-    case forms
     case workspace(Workspace)
     /// A saved filter over every unarchived request (`SmartList.id`).
     case smartList(UUID)
@@ -50,7 +49,6 @@ final class AppState {
     var selectedAgency: Agency?
     var selectedContact: Contact?
     var selectedTemplate: RequestTemplate?
-    var selectedForm: FormTemplate?
 
     /// The request the Generator should compose for (set by "Generate" on a
     /// request; cleared when the user picks a different subject).
@@ -166,7 +164,6 @@ final class AppState {
         if let agency = selectedAgency, gone(agency) { selectedAgency = nil }
         if let contact = selectedContact, gone(contact) { selectedContact = nil }
         if let template = selectedTemplate, gone(template) { selectedTemplate = nil }
-        if let form = selectedForm, gone(form) { selectedForm = nil }
         if let workspace = selectedWorkspace, gone(workspace) { sidebarSelection = .allRequests }
         if let workspace = workspaceBeingEdited, gone(workspace) { workspaceBeingEdited = nil }
     }
