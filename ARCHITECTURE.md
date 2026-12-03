@@ -3,7 +3,7 @@
 This document explains how Custodian is put together and, more importantly,
 why: so that new jurisdictions, smarter providers behind the existing
 seams, and new export formats land as additions, not rewrites. It
-describes `main` (schema V8). For using the app, see
+describes `main` (schema V9). For using the app, see
 [Docs/USER-GUIDE.md](Docs/USER-GUIDE.md); for adding a law, see
 [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 
@@ -14,7 +14,7 @@ describes `main` (schema V8). For using the app, see
 │ Features/            SwiftUI views + screen-level models   │
 │   Root · Requests · Documents · Attachments · Dashboard ·  │
 │   Reports · Agencies · Contacts · Generator ·              │
-│   Templates · Forms · Import · ImportExport · Setup ·      │
+│   Templates · Import · ImportExport · Setup ·              │
 │   Assistants · Workspaces · Settings · Security · Shared   │
 ├────────────────────────────────────────────────────────────┤
 │ App/                 Composition root & window state       │
@@ -159,9 +159,9 @@ appeal filing windows, and delegates all day counting to the engine.
 
 ## Data model
 
-Seventeen `@Model` types under a versioned schema. `CustodianSchemaV1`
-through `CustodianSchemaV7` are frozen snapshots (nested model classes
-that exist only for the migration plan); `CustodianSchemaV8` lists the
+Nineteen `@Model` types under a versioned schema. `CustodianSchemaV1`
+through `CustodianSchemaV8` are frozen snapshots (nested model classes
+that exist only for the migration plan); `CustodianSchemaV9` lists the
 live classes, and `CustodianMigrationPlan` carries lightweight V1 → V2
 (six additive FOIA fields), V2 → V3 (the `ExemptionClaim` model plus
 `RecordsRequest.extensionTierID` / `.extensionNoticeOn`), V3 → V4
@@ -171,7 +171,8 @@ defaulted provenance, dedupe and threading attributes such as
 `importBatchID`, `Attachment.sha256` and `EmailMessage.messageID`) and
 V6 → V7 (the `ClockPause` model and
 `RecordsRequest.agencyReceivedAt`) and V7 → V8 stages (the timeline
-seal: five attributes on `TimelineEvent`, two on `RecordsRequest`). Real
+seal: five attributes on `TimelineEvent`, two on `RecordsRequest`), and
+one custom stage, V8 → V9, described below. Real
 on-disk migration tests (`MigrationTests`) write data under the frozen
 snapshots and reopen them under the plan, and one test holds the newest
 frozen snapshot to the live models minus the newest stage's fields.
@@ -348,11 +349,46 @@ schema so every existing library opens unchanged. `registerID` holds the
 request's reference number (see below); `recipient`, `topic` and
 `identifiers` are still written through `update_request` and searched;
 `channelDetail`, `lastReplyAt` and `agencyStatedDueAt` still show on the
-tracking card. `requestTypeRaw`, `requestKindRaw`, `registerStatusNote`,
-`fileReferences`, `relatedRegisterIDs`, `registerSyncedStatusKey` and
-`registerSyncedAt` are kept as stored but nothing writes or shows them;
-`RequestSnapshot` still carries them so an assistant undo restores a
-request completely.
+tracking card, where `topic` and `identifiers` now show too (and are
+edited in the inspector).
+
+**Schema V9** retires the seven register fields nothing wrote or showed
+(`requestTypeRaw`, `requestKindRaw`, `registerStatusNote`,
+`fileReferences`, `relatedRegisterIDs`, `registerSyncedStatusKey`,
+`registerSyncedAt`) and adds two models. Because dropping a column
+drops what is in it, V8 → V9 is a custom stage, and
+`RegisterFieldRetirement` (Core/Persistence) does the moving. Before
+the schema changes (`willMigrate`, on the V8 models) every request with
+anything in those fields gets one note, "Kept from the records
+register", holding all seven values word for word, and the fields are
+blanked in the same save, so a migration that is interrupted and run
+again writes no second note. After it (`didMigrate`, on the live
+models) each related-request number that matches another request's
+reference number becomes a `RequestLink`; a number that matches nothing
+stays in the note. Nothing is deleted.
+
+- `RequestLink` joins two requests: `source` is the later one (the
+  follow-up, resubmission, narrowed version or appeal), `target` the one
+  it builds on, with a kind and a note. A pair carries one link at most,
+  whichever way it points; deleting a request deletes its links and
+  leaves the other request alone.
+- `ReleaseEntry` is one line of a request's release ledger: the day a
+  response arrived and how many pages it released in full, released in
+  part and withheld. `ReleaseTotals` adds them up.
+- The contact log has no model: a call, portal message or conversation
+  is a `TimelineEvent` of kind `contactLogged`, so it is sealed like the
+  rest of the timeline.
+
+All three go through `RequestWorkflowService` (`+Links.swift`), have
+assistant tools with Undo, and the flat export carries page totals and
+links (`RequestLinkExport`), which import reads back.
+
+**Blank forms** (`FormTemplate`) are kept on the agency's page; the
+Forms sidebar section is gone, the model is unchanged. A form saved
+before that with a municipality but no agency is given the one agency
+in that municipality at launch (`AgencyForms.placeUnassignedForms`);
+where none or several fit, it waits under "forms have no agency" in
+Agencies for the user to place. No form is ever removed by this.
 
 A request's **reference number** is the user's own name for it ("R-042"),
 stored in `registerID` and unique without regard to case.

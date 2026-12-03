@@ -322,7 +322,7 @@ names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 ### Mac conventions
 
 - One window in three columns with an inspector, menu commands for every
-  request action, ⌘1–⌘9 for the sidebar, ⌘K to search everything,
+  request action, ⌘1–⌘8 for the sidebar, ⌘K to search everything,
   right-click menus, multi-select, drag and drop, Undo and Redo, Quick
   Look on Space, and state restored on relaunch. Every shortcut is listed
   in the [user guide](Docs/USER-GUIDE.md#keyboard-shortcuts).
@@ -587,7 +587,7 @@ Custodian/
 │   │   │                       Northeast/ · States/ (the South) · Midwest/ · West/
 │   │   ├── DeadlineEngine/     BusinessDayCalculator · DeadlineEngine · tolling · holiday
 │   │   │                       providers · Northeast/ · Midwest/ · West/ · FollowUpPolicy
-│   │   ├── Models/             SwiftData schema (V1–V8) and @Model types
+│   │   ├── Models/             SwiftData schema (V1–V9) and @Model types
 │   │   ├── Persistence/        PersistenceController · SeedService · DemoLibrary (DEBUG)
 │   │   ├── Services/           Workflow · DeadlineAgenda · DeadlineGlance · Attachments · OCR · PDF portfolios ·
 │   │   │                       Notifications · Email · Export · Search · Request filters ·
@@ -597,7 +597,7 @@ Custodian/
 │   │   └── Utilities/          CSV · ChoiceSearch · ColorHex · Formatters · MoneyInput · WebAddress
 │   ├── Features/               SwiftUI views by feature (Root, Requests, Documents, Dashboard,
 │   │                           Reports, Import, ImportExport, Setup, Assistants,
-│   │                           Agencies, Contacts, Templates, Forms, Generator, Workspaces,
+│   │                           Agencies, Contacts, Templates, Generator, Workspaces,
 │   │                           Settings, Security, MenuBar, Shared)
 │   ├── Resources/              FederalAgencies.json (409 federal FOIA offices from FOIA.gov)
 │   └── Assets.xcassets/        App icon, accent color
