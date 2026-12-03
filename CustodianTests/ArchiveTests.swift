@@ -188,9 +188,8 @@ struct ArchiveTests {
         #expect(metrics.submittedCount == 1)
         #expect(metrics.feesOutstanding == 0)
         #expect(metrics.feesBilled == 0)
-        #expect(metrics.perMonth.map(\.count).reduce(0, +) == 1)
+        #expect(metrics.feesOwed.isEmpty)
         #expect(metrics.statusBreakdown.map(\.count).reduce(0, +) == 1)
-        #expect(metrics.agencyCount == 1)
         #expect(metrics.topAgencies.allSatisfy { $0.name != "Maple Township" })
     }
 

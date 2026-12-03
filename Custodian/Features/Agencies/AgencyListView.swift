@@ -4,7 +4,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  The agency directory: reusable custodian and contact details for every
-//  public body the user works with.
+//  public body the user works with, and the people at each one.
 //
 
 import SwiftData
@@ -24,12 +24,30 @@ struct AgencyListView: View {
     @Query(filter: #Predicate<FormTemplate> { $0.agency == nil }) private var unfiledForms: [FormTemplate]
     @State private var isUnfiledFormsPresented = false
 
+    /// Contacts no agency's page lists.
+    @Query(filter: #Predicate<Contact> { $0.agency == nil }) private var unfiledContacts: [Contact]
+    @State private var isUnfiledContactsPresented = false
+
     private var filtered: [Agency] {
         guard !searchText.isEmpty else { return agencies }
         return agencies.filter {
-            "\($0.name) \($0.municipality) \($0.county) \($0.custodianName) \($0.fax) \($0.parentOrganization)"
+            "\($0.name) \($0.municipality) \($0.county) \($0.custodianName) \($0.fax) \($0.parentOrganization) \($0.contactNames)"
                 .localizedCaseInsensitiveContains(searchText)
         }
+    }
+
+    /// What deleting an agency leaves behind: its requests and its
+    /// contacts are kept, without the agency.
+    static func deleteMessage(requestCount: Int, contactCount: Int) -> String {
+        var sentences = [
+            requestCount == 0
+                ? "This removes the agency from your directory."
+                : "\(requestCount) request\(requestCount == 1 ? " references" : "s reference") this agency; requests keep their venue text but lose the directory link.",
+        ]
+        if contactCount > 0 {
+            sentences.append("Its \(contactCount) contact\(contactCount == 1 ? " is" : "s are") kept, with no agency.")
+        }
+        return sentences.joined(separator: " ")
     }
 
     var body: some View {
@@ -49,6 +67,20 @@ struct AgencyListView: View {
                 }
                 .buttonStyle(.link)
                 .help("Give each form its agency")
+            }
+            if !unfiledContacts.isEmpty {
+                let count = unfiledContacts.count
+                Button {
+                    isUnfiledContactsPresented = true
+                } label: {
+                    Label(
+                        "\(count) contact\(count == 1 ? " has" : "s have") no agency",
+                        systemImage: "person.crop.circle.badge.questionmark"
+                    )
+                    .lineLimit(1)
+                }
+                .buttonStyle(.link)
+                .help("Open these contacts, or give each its agency")
             }
             ForEach(filtered) { agency in
                 VStack(alignment: .leading, spacing: 3) {
@@ -104,9 +136,7 @@ struct AgencyListView: View {
                 agencyPendingDelete = nil
             }
         } message: { agency in
-            Text(agency.requestList.isEmpty
-                 ? "This removes the agency from your directory."
-                 : "\(agency.requestList.count) request\(agency.requestList.count == 1 ? " references" : "s reference") this agency; requests keep their venue text but lose the directory link.")
+            Text(Self.deleteMessage(requestCount: agency.requestList.count, contactCount: agency.contactList.count))
         }
         .searchable(text: $searchText, placement: .sidebar, prompt: "Filter agencies")
         .navigationTitle("Agencies")
@@ -146,6 +176,9 @@ struct AgencyListView: View {
         }
         .sheet(isPresented: $isUnfiledFormsPresented) {
             UnfiledFormsSheet()
+        }
+        .sheet(isPresented: $isUnfiledContactsPresented) {
+            UnfiledContactsSheet()
         }
     }
 }
@@ -194,6 +227,8 @@ struct AgencyDetailView: View {
                     }
                 }
             }
+
+            AgencyContactsSection(agency: agency)
 
             AgencyFormsSection(agency: agency)
 

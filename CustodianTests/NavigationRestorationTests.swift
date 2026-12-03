@@ -40,6 +40,14 @@ struct NavigationRestorationTests {
         #expect(NavigationRestoration.sidebarItem(forKey: key, context: context) == nil)
     }
 
+    @Test("A window left on a merged section reopens where its content went")
+    func mergedSections() {
+        #expect(NavigationRestoration.sidebarItem(forKey: "contacts", context: context) == .agencies)
+        #expect(NavigationRestoration.sidebarItem(forKey: "generator", context: context) == .letters)
+        #expect(NavigationRestoration.sidebarItem(forKey: "templates", context: context) == .letters)
+        #expect(NavigationRestoration.key(for: .letters) == "letters")
+    }
+
     @Test("Unknown keys restore to nothing")
     func unknownKey() {
         #expect(NavigationRestoration.sidebarItem(forKey: "inbox", context: context) == nil)

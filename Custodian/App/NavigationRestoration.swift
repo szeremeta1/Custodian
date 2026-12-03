@@ -16,6 +16,17 @@ enum NavigationRestoration {
     private static let workspacePrefix = "workspace:"
     private static let smartListPrefix = "smart-list:"
 
+    /// Where the content of a section since merged into another went, so
+    /// a window last left on one reopens there instead of on the
+    /// Dashboard. Nil for every other key.
+    private static func successor(ofMergedSection key: String) -> SidebarItem? {
+        switch key {
+        case "contacts": .agencies
+        case "generator", "templates": .letters
+        default: nil
+        }
+    }
+
     // MARK: Sidebar
 
     /// A stable string for a sidebar selection.
@@ -27,9 +38,7 @@ enum NavigationRestoration {
         case .documents: "documents"
         case .reports: "reports"
         case .agencies: "agencies"
-        case .contacts: "contacts"
-        case .generator: "generator"
-        case .templates: "templates"
+        case .letters: "letters"
         case .workspace(let workspace):
             if let data = try? JSONEncoder().encode(workspace.persistentModelID) {
                 workspacePrefix + data.base64EncodedString()
@@ -43,7 +52,8 @@ enum NavigationRestoration {
 
     /// The sidebar selection a stored key names, or nil when it names
     /// nothing: an unknown key (such as a section a later version
-    /// removed), or a workspace or smart list since deleted.
+    /// removed), or a workspace or smart list since deleted. A section
+    /// merged into another restores to the one that took it in.
     static func sidebarItem(forKey key: String, context: ModelContext, smartLists: [SmartList] = []) -> SidebarItem? {
         if key.hasPrefix(smartListPrefix) {
             guard let id = UUID(uuidString: String(key.dropFirst(smartListPrefix.count))),
@@ -55,6 +65,9 @@ enum NavigationRestoration {
                   let id = try? JSONDecoder().decode(PersistentIdentifier.self, from: data) else { return nil }
             let descriptor = FetchDescriptor<Workspace>(predicate: #Predicate { $0.persistentModelID == id })
             return (try? context.fetch(descriptor).first).map(SidebarItem.workspace)
+        }
+        if let successor = successor(ofMergedSection: key) {
+            return successor
         }
         return (SidebarItem.fixedDestinations + [.archive]).first { self.key(for: $0) == key }
     }

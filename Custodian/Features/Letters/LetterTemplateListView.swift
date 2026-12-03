@@ -1,16 +1,18 @@
 //
-//  TemplateListView.swift
+//  LetterTemplateListView.swift
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  The reusable language library: request letters, certifications,
-//  follow-ups, and appeals. Built-ins are editable but not deletable.
+//  The content column of Letters: the reusable language library (request
+//  letters, certifications, follow-ups and appeals). Selecting a template
+//  shows the letter it writes, or its wording to edit. Built-ins are
+//  editable but not deletable.
 //
 
 import SwiftData
 import SwiftUI
 
-struct TemplateListView: View {
+struct LetterTemplateListView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
 
@@ -23,6 +25,16 @@ struct TemplateListView: View {
             let items = templates.filter { $0.kind == kind }
             return items.isEmpty ? nil : (kind, items)
         }
+    }
+
+    /// Lands on a template that suits the letter's subject, so "Generate
+    /// Letter" on a FOIA request opens the FOIA letter.
+    private func chooseTemplate() {
+        appState.selectedTemplate = LetterTemplateChoice.template(
+            current: appState.selectedTemplate,
+            subjectLawID: appState.selectedRequestForGeneration?.lawID,
+            among: templates
+        )
     }
 
     var body: some View {
@@ -66,6 +78,7 @@ struct TemplateListView: View {
                                 modelContext.insert(copy)
                                 try? modelContext.save()
                                 appState.selectedTemplate = copy
+                                appState.letterPane = .template
                             }
                             if !template.isBuiltIn {
                                 Button("Delete…", role: .destructive) {
@@ -104,7 +117,8 @@ struct TemplateListView: View {
         } message: { _ in
             Text("This custom template will be removed from your library.")
         }
-        .navigationTitle("Templates")
+        .navigationTitle("Letters")
+        .onAppear { chooseTemplate() }
         .toolbar {
             ToolbarItem {
                 Button {
@@ -112,73 +126,13 @@ struct TemplateListView: View {
                     modelContext.insert(template)
                     try? modelContext.save()
                     appState.selectedTemplate = template
+                    // A new template has no wording to preview yet.
+                    appState.letterPane = .template
                 } label: {
                     Label("New Template", systemImage: "plus")
                 }
+                .help("New template")
             }
-        }
-    }
-}
-
-// MARK: - Editor
-
-struct TemplateDetailView: View {
-    @Environment(AppState.self) private var appState
-    @Bindable var template: RequestTemplate
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                TextField("Name", text: $template.name)
-                TextField("Summary", text: $template.summary)
-                Picker("Kind", selection: $template.kind) {
-                    ForEach(TemplateKind.allCases) { kind in
-                        Label(kind.displayName, systemImage: kind.systemImage).tag(kind)
-                    }
-                }
-                AgencyPicker(title: "Agency (optional)", selection: $template.agency, noneTitle: "Any Agency")
-            }
-            .formStyle(.grouped)
-            .frame(maxHeight: 210)
-
-            Divider()
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("Body")
-                        .font(.headline)
-                    Spacer()
-                    let tokens = TemplateRenderer.placeholders(in: template.bodyText)
-                    if !tokens.isEmpty {
-                        Text("Tokens: " + tokens.map { "{{\($0)}}" }.joined(separator: "  "))
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                            .help("These placeholders are filled in by the Generator.")
-                    }
-                }
-                TextEditor(text: $template.bodyText)
-                    .font(.system(.body, design: .monospaced))
-                    .scrollContentBackground(.hidden)
-                    .padding(8)
-                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
-            }
-            .padding()
-        }
-        .navigationTitle(template.displayName)
-        .toolbar {
-            ToolbarItem {
-                Button {
-                    appState.selectedTemplate = template
-                    appState.sidebarSelection = .generator
-                } label: {
-                    Label("Use in Generator", systemImage: "wand.and.stars")
-                }
-                .help("Generate a document from this template")
-            }
-        }
-        .onChange(of: template.bodyText) {
-            template.updatedAt = .now
         }
     }
 }

@@ -19,6 +19,31 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   time (12 requests answered)." once the agency has answered something.
 - Assistants get it too: `get_agency` returns the agency's scorecard.
 
+### Changed
+
+- **The sidebar has six sections instead of eight:** Dashboard, All
+  Requests, Documents, Reports, Agencies and Letters, in one block above
+  your smart lists and workspaces. ⌘1–⌘6 count down them. A window last
+  left on Contacts, Generator or Templates reopens on the section that
+  took it in. Nothing stored changes.
+- **Contacts live on their agency's page.** Each agency lists its people
+  under Contacts, with New Contact, email and delete; clicking one opens
+  its details. The agency list's filter matches contact names, ⌘K still
+  finds people, and contacts with no agency wait at the top of the agency
+  list until you open them or give each an agency. Deleting an agency
+  keeps its contacts and says so.
+- **Generator and Templates are one Letters section.** Templates on the
+  left; on the right, the Letter | Template control switches between the
+  finished letter and the template's wording. Generate Letter on a
+  request opens it on that law's request letter, as before.
+- **The Dashboard is about today.** It keeps Up Next, Overdue, Due This
+  Week and Open Requests, adds Follow-Ups Due, documents waiting for
+  review and Fees to Pay, and says All Caught Up when nothing needs you.
+  The charts, response-time and rate cards and the exemption list it
+  shared with Statistics are gone from here; they are all in Reports →
+  Statistics, one click from the bottom of the Dashboard. The assistant
+  `get_dashboard` tool returns what it always did.
+
 ## 1.4 (build 11) — 2026-12-02
 
 ### Security
