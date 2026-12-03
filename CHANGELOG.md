@@ -5,6 +5,20 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ## Unreleased
 
+### Added
+
+- **Agency track record.** An agency's page now opens with how it has
+  treated your requests: median days to its first real answer, the share
+  of deadlines it kept, the share of decided requests it denied, the
+  typical fee (the median it charged) and the exemptions it cites most.
+  Each figure says how many requests it rests on. They are the same
+  figures Statistics and the By Agency reports print, and archived
+  requests aren't counted.
+- **The same in a line when you pick an agency.** The request editor
+  says, under the agency, "Usually answers in 31 days, on time 60% of the
+  time (12 requests answered)." once the agency has answered something.
+- Assistants get it too: `get_agency` returns the agency's scorecard.
+
 ### Changed
 
 - **The sidebar has six sections instead of eight:** Dashboard, All

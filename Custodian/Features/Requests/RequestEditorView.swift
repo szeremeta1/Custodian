@@ -86,6 +86,9 @@ struct RequestEditorView: View {
                     }
 
                     AgencyPicker(title: "Agency", selection: $selectedAgency)
+                    if let selectedAgency {
+                        AgencyTrackRecordHint(agency: selectedAgency)
+                    }
 
                     LawPicker(title: "Governing law", selection: $selectedLawID)
 

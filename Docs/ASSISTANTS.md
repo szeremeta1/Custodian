@@ -117,7 +117,7 @@ Reading:
 | `get_statistics` | The Statistics page's figures and chart series: deadlines kept, response times, release and denial rates, fees, backlog by month, agency scorecard, exemptions. |
 | `list_reports`, `run_report` | The Reports library and your saved reports, and running any of them (or one described on the spot) to get the same rows, totals and notes the app shows, as rows or CSV. |
 | `list_deadlines` | What falls due in the next N days, and what's overdue. |
-| `list_agencies`, `get_agency` | Agencies, and one agency in full with its requests. |
+| `list_agencies`, `get_agency` | Agencies, and one agency in full with its requests and its scorecard (response time, deadlines kept, denial rate, typical fee, usual exemptions). |
 | `list_contacts` | Contacts, optionally at one agency. |
 | `get_attachment` | A document's extracted text, or an email's body, a page at a time. |
 | `find_duplicates` | Whether a request, or one about to be filed, looks like one already there. |

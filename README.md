@@ -234,6 +234,11 @@ names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
   agency's own appeal window and office. Portal-only intake is flagged. An
   opt-in **Refresh from FOIA.gov** in Settings → Agencies updates it.
   Picking a federal agency makes the request a FOIA request.
+- **Agency track record.** Each agency's page shows how it has treated
+  your requests: median days to a first answer, deadlines kept, denial
+  rate, typical fee and the exemptions it cites most, each with the
+  number of requests behind it. The same line appears when you pick the
+  agency on a new request.
 - **Filing Helper.** Each answer FOIA.gov and agency portals ask for, with
   its own Copy button, and buttons that open the agency's FOIA.gov form,
   its portal or a new email. Nothing is submitted for you.

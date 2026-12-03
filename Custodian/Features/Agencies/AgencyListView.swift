@@ -198,6 +198,8 @@ struct AgencyDetailView: View {
 
     var body: some View {
         Form {
+            AgencyScorecardSection(agency: agency)
+
             Section("Agency") {
                 TextField("Name", text: $agency.name, prompt: Text("e.g. Township of Maplewood"))
                 TextField("Parent organization", text: $agency.parentOrganization,
