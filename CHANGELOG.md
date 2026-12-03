@@ -7,6 +7,29 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Added
 
+- **Appeal packets.** Request → Export Appeal Packet… (and Export
+  Packet… on the appeal card) writes the record an appeal attaches as
+  one PDF: a summary, the request, the chronology, the exemptions
+  claimed and pages released, an exhibit index with page numbers, then
+  each exhibit behind a cover page, oldest first. Choose the venue and
+  the exhibits; records the agency released start unticked.
+  - The wording comes from the request's law. A GRC complaint names a
+    Complainant and a Custodian of Record, a FOIA appeal a Requester
+    and an Agency, a court a Plaintiff and a Defendant; the other 56
+    laws get wording from their own terminology
+    (`PublicRecordsLaw.appealPacketProfile(for:)`).
+  - PDF exhibits go in page for page, untouched and still searchable.
+    Images, saved emails (headers and the whole text) and text files
+    are set on pages. A file that can't be shown as pages is listed in
+    the index, with its fingerprint, to send beside the packet.
+  - The index says which exhibits still match the SHA-256 fingerprint
+    taken when they were filed, and the last section prints each
+    fingerprint and the timeline's newest seal. The PDF has a bookmark
+    for every section and exhibit, and every page the packet sets is
+    numbered against the whole file.
+  - Making a packet adds one timeline entry with the PDF's fingerprint
+    and changes nothing else. No schema change.
+
 - **Agency track record.** An agency's page now opens with how it has
   treated your requests: median days to its first real answer, the share
   of deadlines it kept, the share of decided requests it denied, the

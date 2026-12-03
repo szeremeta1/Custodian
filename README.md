@@ -380,6 +380,11 @@ request or workspace. See [Docs/ASSISTANTS.md](Docs/ASSISTANTS.md), and
   one request's files, record and sealed timeline as a zip with a
   manifest and a `SHA256SUMS` anyone can check without Custodian,
   optionally encrypted.
+- **Appeal packets.** Request → **Export Appeal Packet…** assembles the
+  record a GRC complaint, FOIA appeal or court complaint attaches as one
+  PDF: summary in the venue's own words, the request, the chronology,
+  the exemption ledger, an exhibit index with page numbers, and every
+  exhibit behind a cover page, with bookmarks and fingerprints.
 - **Copies without metadata.** Right-click a document → **Save a Copy
   Without Metadata…** for a PDF or image with the author, software, GPS
   and device details stripped, before you send it to anyone.

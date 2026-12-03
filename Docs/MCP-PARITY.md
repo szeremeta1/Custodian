@@ -76,6 +76,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Settings → Notifications | Let macOS show notifications | Not offered. macOS asks the user, and only the user can answer. |
 | Request menu | Verify files against their fingerprints and the timeline against its seals | `verify_integrity` |
 | Request menu | Evidence packages | Not offered. The package is written where the user chooses, and its passphrase is the user's. |
+| Request menu | Appeal packets | Not offered. The packet is a PDF written where the user chooses. Assistants read the same record with get_request and run_report. |
 | Documents | Clean copies and fingerprints | Not offered. The clean copy is written where the user chooses, and the fingerprint goes to the user's clipboard. |
 | Settings → Backup | Back up and restore | Not offered. Backups are written where the user chooses, and restoring replaces the whole library. |
 | Settings → Agencies | Refresh the federal directory from FOIA.gov | Not offered. Going online and storing an API key in the Keychain are the user's decisions. |

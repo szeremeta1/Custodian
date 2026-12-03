@@ -29,6 +29,7 @@ describes `main` (schema V9). For using the app, see
 │   RedactionScanner · RedactionCheckService ·               │
 │   Notifications · Email/EML · CorrespondenceTripwire ·     │
 │   Generator/Templates · PDFRenderer · Export ·             │
+│   AppealPacket (contents, renderer, service) ·             │
 │   Import/ (ImportEngine) · Search · Backup · AppSettings · │
 │   AppLock · AI · FederalDirectoryStore · Filing Helper ·   │
 │   UpdateService · Assistants/ (AssistantHub, MCPServer)    │
@@ -95,6 +96,10 @@ an `exemptionCatalog`, and `officialResources` (`LawResource`: https-only
 links to the statute, portals, forms, guidance and appeal bodies, shown
 as the inspector's Official links). Those are the vocabularies behind the
 extension and tolling sheets, the exemption ledger and the inspector.
+`appealPacketProfile(for:)` words the record that goes with an appeal
+to one of the law's venues (the filing's name, the two sides, the
+provision): NJ and FOIA answer for their own venues, and every other
+provider gets wording from its terminology.
 
 `LawRegistry.standard()` is the single registration point. It holds 58
 providers: `NewJerseyOPRA`; `FederalFOIA` (built from the sourced brief in
@@ -156,6 +161,26 @@ what is late": the dashboard tiles, Up Next, Needs Attention, and the
 request list's Overdue and Due This Week filters all read one agenda, so
 their counts can never disagree. It covers both response deadlines and
 appeal filing windows, and delegates all day counting to the engine.
+
+## Appeal packet
+
+Request → Export Appeal Packet… writes the record an appeal attaches as
+one PDF, in three layers. `AppealPacket` (pure values) decides what the
+packet says: summary, request, chronology, exemption and release
+ledgers, exhibit index, in that order, from an `AppealPacketInput` and
+the law provider's `AppealPacketProfile`. `AppealPacketRenderer`
+(nonisolated; CoreText and PDFKit) typesets that front on US Letter
+pages, copies each PDF exhibit's own pages in untouched behind a cover
+page, sets emails and text files on pages, and lays the front out until
+the page numbers the index prints agree with where the exhibits land.
+`AppealPacketService` (MainActor) gathers the input from a request,
+runs the renderer off the main thread and notes the export on the
+timeline with the PDF's SHA-256. It reuses the evidence package's
+pieces: `IntegrityService` to find each file, `FileHasher` and the
+`verified / changed / unrecorded / missing` statuses for the exhibit
+fingerprints, and the timeline seal summary. The chronology leaves out
+the same bookkeeping entries the reports do
+(`ReportingService.bookkeepingKinds`).
 
 ## Data model
 

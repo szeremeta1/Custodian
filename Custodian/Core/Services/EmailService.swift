@@ -123,6 +123,14 @@ nonisolated enum EMLParser {
     /// not just the 600-character preview.
     static func searchableText(data: Data) -> String {
         let email = parse(data: data)
+        return [email.subject, email.from, email.to, bodyText(data: data)]
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+    }
+
+    /// The whole decoded body of a message, as plain text: what a person
+    /// reading the email sees, not the 600-character preview.
+    static func bodyText(data: Data) -> String {
         let text = String(decoding: data, as: UTF8.self)
         let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
         let sections = normalized.split(separator: "\n\n", maxSplits: 1, omittingEmptySubsequences: false)
@@ -138,11 +146,7 @@ nonisolated enum EMLParser {
                 transferEncoding = String(line.dropFirst("content-transfer-encoding:".count)).trimmingCharacters(in: .whitespaces)
             }
         }
-
-        let decoded = decodedBody(from: body, contentType: contentType, transferEncoding: transferEncoding)
-        return [email.subject, email.from, email.to, decoded]
-            .filter { !$0.isEmpty }
-            .joined(separator: "\n")
+        return decodedBody(from: body, contentType: contentType, transferEncoding: transferEncoding)
     }
 
     /// "<a@b> <c@d>" → ["a@b", "c@d"]; a bare id without brackets too.
