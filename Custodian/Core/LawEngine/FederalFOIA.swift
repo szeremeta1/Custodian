@@ -269,6 +269,29 @@ nonisolated struct FederalFOIA: PublicRecordsLaw {
         """
     }
 
+    /// An administrative appeal and OGIS mediation are between a
+    /// requester and an agency; district court is a civil action.
+    func appealPacketProfile(for venue: AppealVenue?) -> AppealPacketProfile {
+        var profile = AppealPacketProfile.standard(for: self, venue: venue)
+        profile.filingName = "Freedom of Information Act Appeal"
+        profile.respondentRole = "Agency"
+        switch venue?.id {
+        case "foia-agency-appeal":
+            profile.citation = "5 U.S.C. § 552(a)(6)(A)"
+        case "foia-ogis":
+            profile.filingName = "Request for OGIS Mediation"
+            profile.citation = "5 U.S.C. § 552(h)"
+        case "foia-district-court":
+            profile.filingName = "Complaint"
+            profile.filerRole = "Plaintiff"
+            profile.respondentRole = "Defendant"
+            profile.citation = "5 U.S.C. § 552(a)(4)(B)"
+        default:
+            break
+        }
+        return profile
+    }
+
     var practiceNotes: [String] {
         [
             "The 20-working-day clock excludes Saturdays, Sundays, and federal holidays; agencies may claim one extension of up to 10 additional working days for \u{201C}unusual circumstances\u{201D} by written notice (§ 552(a)(6)(B)).",

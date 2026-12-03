@@ -60,6 +60,11 @@ nonisolated protocol PublicRecordsLaw: Sendable {
 
     /// Jurisdiction-specific review of a draft request.
     func validate(_ draft: RequestDraft) -> [ValidationIssue]
+
+    /// How the record that goes with an appeal to `venue` is worded: the
+    /// filing's name, the two sides and the provision. `venue` is nil
+    /// when no venue has been chosen yet.
+    func appealPacketProfile(for venue: AppealVenue?) -> AppealPacketProfile
 }
 
 nonisolated extension PublicRecordsLaw {
@@ -74,6 +79,12 @@ nonisolated extension PublicRecordsLaw {
 
     /// Providers without curated links show none.
     var officialResources: [LawResource] { [] }
+
+    /// Providers that don't word their own venues get wording from their
+    /// terminology.
+    func appealPacketProfile(for venue: AppealVenue?) -> AppealPacketProfile {
+        .standard(for: self, venue: venue)
+    }
 
     /// The response due date for a request submitted on `date`. The
     /// submission day itself is day zero, per common statutory practice.
