@@ -219,6 +219,7 @@ What each requirement drives:
 | `forms` | Form metadata for the law (the files themselves live in Forms) |
 | `appealOptions` | The Appeal sheet's venues; `filingWindow` feeds `DeadlineEngine.appealFilingDeadline` (nil = no fixed window). Set `isCourt: true` on a court, suit or writ: the appeal-letter draft is offered only for the other venues |
 | `appealGuidance`, `practiceNotes` | Guidance on denial and pointers in the request editor |
+| `appealPacketProfile(for:)` | The appeal packet's wording for a venue: the filing's name, what the two sides are called, the provision. Optional: the default builds "<statute> Appeal", Requester against `terminology.custodianTitle`. Override it when a venue has its own words (the GRC's Complainant and Custodian of Record) |
 | `extensionTiers` | The Grant Extension sheet's reasons; `requiresNoticeWithinOriginalWindow` drives the sheet's late-notice warning (note that `RecordsRequest.extensionNoticeWasLate`, which flags the timeline and inspector, applies to every tier) |
 | `tollingRules` | The Record Tolling sheet's grounds (FOIA: request for information, fee clarification); empty hides the action |
 | `exemptionCatalog` | The Exemptions Cited menu and the dashboard's win rates (free-form codes still work without it) |

@@ -153,6 +153,8 @@ nonisolated enum AssistantParity {
         .init("Request menu", "Verify files against their fingerprints and the timeline against its seals", labels: ["Verify Integrity…", "Verify Library Integrity…", "Copy Timeline Seal"], tools: ["verify_integrity"]),
         .init("Request menu", "Evidence packages", labels: ["Export Evidence Package…", "Open Encrypted Package…", "Encrypt with a passphrase", "Export…"],
               userOnly: "The package is written where the user chooses, and its passphrase is the user's."),
+        .init("Request menu", "Appeal packets", labels: ["Export Appeal Packet…"],
+              userOnly: "The packet is a PDF written where the user chooses. Assistants read the same record with get_request and run_report."),
         .init("Documents", "Clean copies and fingerprints", labels: ["Save a Copy Without Metadata…", "Copy SHA-256 Fingerprint"],
               userOnly: "The clean copy is written where the user chooses, and the fingerprint goes to the user's clipboard."),
         .init("Settings → Backup", "Back up and restore", labels: ["Back Up Now…", "Restore from Backup…", "Restore and Quit", "Encrypt backups with a passphrase", "Open Backup"],

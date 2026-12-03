@@ -41,6 +41,8 @@ final class AppEnvironment {
     let integrity: IntegrityService
     /// Packages a request's files with a fingerprint manifest.
     let evidence: EvidenceService
+    /// Assembles the record that goes with an appeal as one PDF.
+    let appealPackets: AppealPacketService
     let generator: RequestGeneratorService
     let workflow: RequestWorkflowService
     /// Every import (requests and documents, from any entry point).
@@ -124,6 +126,10 @@ final class AppEnvironment {
         )
         self.workflow = workflow
         self.evidence = EvidenceService(integrity: integrity, statusCatalog: statusCatalog, workflow: workflow)
+        self.appealPackets = AppealPacketService(
+            integrity: integrity, attachmentStore: attachmentStore, statusCatalog: statusCatalog,
+            lawRegistry: lawRegistry, deadlineEngine: deadlineEngine, settings: settings, workflow: workflow
+        )
         self.importEngine = ImportEngine(
             deadlineEngine: deadlineEngine,
             statusCatalog: statusCatalog,

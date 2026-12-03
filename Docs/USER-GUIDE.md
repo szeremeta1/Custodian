@@ -788,6 +788,23 @@ and that your log of the request wasn't rewritten afterwards.
   noted on the timeline; send it separately from the package. Add a
   passphrase and the package is encrypted (`.custodianevidence`); File →
   **Open Encrypted Package…** opens one.
+- **Appeal packets.** Request → **Export Appeal Packet…** (or **Export
+  Packet…** on the appeal card) writes the record an appeal attaches as
+  one PDF: a summary in the venue's own words (a GRC complaint names a
+  Complainant and a Custodian of Record, a FOIA appeal a Requester and
+  an Agency), the request, the chronology, the exemptions claimed and
+  pages released, an exhibit index with page numbers, then each exhibit
+  behind a cover page, oldest first. Pick the venue and tick the
+  exhibits; records the agency released start unticked. PDFs go in page
+  for page, untouched and still searchable; images, saved emails and
+  text files are set on pages; anything else (a spreadsheet, a
+  recording) is listed in the index with its fingerprint, to send
+  beside the packet. The index says which exhibits still match the
+  fingerprint taken when they were filed, the PDF has a bookmark for
+  every section and exhibit, and the file's own fingerprint is noted on
+  the timeline. The packet is the record, not the argument: the
+  complaint or appeal letter itself is still yours to write, from a
+  template or by hand.
 - **Copies without metadata.** Right-click a PDF or image → **Save a
   Copy Without Metadata…** before you send a file on. The copy has no
   author, software, GPS or device details. Your original is untouched.

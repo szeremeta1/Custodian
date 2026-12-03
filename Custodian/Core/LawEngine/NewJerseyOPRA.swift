@@ -221,6 +221,26 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
         """
     }
 
+    /// The GRC's own words for the two sides of a Denial of Access
+    /// Complaint; Superior Court is an ordinary civil action.
+    func appealPacketProfile(for venue: AppealVenue?) -> AppealPacketProfile {
+        var profile = AppealPacketProfile.standard(for: self, venue: venue)
+        profile.citation = "N.J.S.A. 47:1A-6"
+        switch venue?.id {
+        case "nj-grc":
+            profile.filingName = "Denial of Access Complaint"
+            profile.filerRole = "Complainant"
+            profile.respondentRole = "Custodian of Record"
+        case "nj-superior-court":
+            profile.filingName = "Verified Complaint"
+            profile.filerRole = "Plaintiff"
+            profile.respondentRole = "Defendant"
+        default:
+            profile.filingName = "Challenge to a Denial of Access"
+        }
+        return profile
+    }
+
     var practiceNotes: [String] {
         [
             "Budgets, bills, vouchers, contracts, and salary information are “immediate access” records — though under the 2024 amendments, immediate access no longer applies to records older than 24 months.",

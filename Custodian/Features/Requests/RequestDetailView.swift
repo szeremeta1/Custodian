@@ -32,6 +32,7 @@ struct RequestDetailView: View {
     @State private var isStartAppealPresented = false
     @State private var isVerifyingFiles = RequestDetailView.demoSheet == "verify"
     @State private var isExportingEvidence = RequestDetailView.demoSheet == "evidence"
+    @State private var isExportingAppealPacket = RequestDetailView.demoSheet == "appeal-packet"
     @State private var newNoteText = ""
     @State private var isAddingCustomExemption = false
     @State private var customExemptionText = ""
@@ -167,6 +168,7 @@ struct RequestDetailView: View {
         .sheet(isPresented: $isStartAppealPresented) { StartAppealSheet(request: request) }
         .sheet(isPresented: $isVerifyingFiles) { IntegrityCheckSheet(request: request) }
         .sheet(isPresented: $isExportingEvidence) { EvidencePackageSheet(request: request) }
+        .sheet(isPresented: $isExportingAppealPacket) { AppealPacketSheet(request: request) }
         .dropDestination(for: URL.self) { urls, _ in
             let workflow = environment.workflow
             let context = modelContext
@@ -291,6 +293,7 @@ struct RequestDetailView: View {
             openFilingHelper: { isFilingHelperPresented = true },
             verifyFiles: { isVerifyingFiles = true },
             exportEvidence: { isExportingEvidence = true },
+            exportAppealPacket: { isExportingAppealPacket = true },
             duplicate: {
                 appState.selectedRequest = environment.workflow.duplicate(request, context: modelContext)
             },

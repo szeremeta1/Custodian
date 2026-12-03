@@ -126,6 +126,7 @@ struct AppCommands: Commands {
 
             requestButton("Verify Integrity…", requestActions?.verifyFiles)
             requestButton("Export Evidence Package…", requestActions?.exportEvidence)
+            requestButton("Export Appeal Packet…", requestActions?.exportAppealPacket)
 
             Divider()
 
