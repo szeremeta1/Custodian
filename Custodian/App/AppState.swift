@@ -45,6 +45,9 @@ nonisolated enum SidebarItem: Hashable {
     case workspace(Workspace)
     /// A saved filter over every unarchived request (`SmartList.id`).
     case smartList(UUID)
+    /// One request sent to many agencies: the batch's requests, and its
+    /// grid when none of them is selected.
+    case batch(RequestBatch)
 }
 
 @MainActor
@@ -89,6 +92,10 @@ final class AppState {
     // Presentation
     var isCommandPalettePresented = false
     var isNewRequestPresented = false
+    /// The New Batch sheet: one request drafted for many agencies.
+    var isNewBatchPresented = false
+    /// Requests waiting for the name of the new batch that groups them.
+    var requestsForNewBatch: [RecordsRequest] = []
     var isImportPresented = false
     /// Files the Import sheet starts with: dropped on the window or the
     /// Dock icon, or handed over by Shortcuts.
@@ -120,6 +127,14 @@ final class AppState {
     var selectedSmartListID: UUID? {
         if case .smartList(let id) = sidebarSelection {
             return id
+        }
+        return nil
+    }
+
+    /// The batch scoping the current request list, if any.
+    var selectedBatch: RequestBatch? {
+        if case .batch(let batch) = sidebarSelection {
+            return batch
         }
         return nil
     }
@@ -186,6 +201,15 @@ final class AppState {
         if let template = selectedTemplate, gone(template) { selectedTemplate = nil }
         if let workspace = selectedWorkspace, gone(workspace) { sidebarSelection = .allRequests }
         if let workspace = workspaceBeingEdited, gone(workspace) { workspaceBeingEdited = nil }
+        if let batch = selectedBatch, gone(batch) { sidebarSelection = .allRequests }
+        requestsForNewBatch.removeAll(where: gone)
+    }
+
+    /// Shows a batch's grid: its requests in the list, none selected.
+    func open(_ batch: RequestBatch) {
+        sidebarSelection = .batch(batch)
+        selectedRequests = []
+        isCommandPalettePresented = false
     }
 
     func open(_ agency: Agency) {

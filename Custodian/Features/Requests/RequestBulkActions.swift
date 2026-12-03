@@ -14,7 +14,7 @@ import SwiftUI
 
 // MARK: - Menu
 
-/// Set Status, Move to Workspace, Export, Duplicate, Archive and Delete
+/// Set Status, Move to Workspace, Add to Batch, Export, Duplicate, Archive and Delete
 /// for the given requests. Single-request items appear only for one
 /// request.
 struct RequestActionsMenuContent: View {
@@ -22,6 +22,7 @@ struct RequestActionsMenuContent: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Workspace.sortOrder) private var workspaces: [Workspace]
+    @Query(sort: \RequestBatch.createdAt, order: .reverse) private var batches: [RequestBatch]
 
     let requests: [RecordsRequest]
     @Binding var pendingDelete: [RecordsRequest]
@@ -31,6 +32,7 @@ struct RequestActionsMenuContent: View {
     var body: some View {
         statusMenu
         moveMenu
+        batchMenu
         SnoozeFollowUpMenu(requests: requests)
         exportMenu
         if let single {
@@ -84,6 +86,35 @@ struct RequestActionsMenuContent: View {
             if requests.contains(where: { $0.workspace != nil }) {
                 Divider()
                 Button("No Workspace") { move(to: nil) }
+            }
+        }
+    }
+
+    /// Groups requests already in the library: into a batch that exists,
+    /// a new one, or back out of theirs.
+    private var batchMenu: some View {
+        Menu("Add to Batch") {
+            ForEach(batches) { batch in
+                Button {
+                    environment.workflow.addRequests(requests, to: batch, context: modelContext)
+                } label: {
+                    if requests.allSatisfy({ $0.batch == batch }) {
+                        Label(batch.displayName, systemImage: "checkmark")
+                    } else {
+                        Text(batch.displayName)
+                    }
+                }
+                .disabled(requests.allSatisfy { $0.batch == batch })
+            }
+            if !batches.isEmpty {
+                Divider()
+            }
+            Button("New Batch…") { appState.requestsForNewBatch = requests }
+            if requests.contains(where: { $0.batch != nil }) {
+                Divider()
+                Button("Remove from Batch") {
+                    environment.workflow.removeFromBatch(requests, context: modelContext)
+                }
             }
         }
     }

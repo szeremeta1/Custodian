@@ -82,6 +82,13 @@ nonisolated struct BatchRow: Identifiable, Equatable, Sendable {
     var fees: FeeSettlement
 
     var id: UUID { requestUID }
+
+    // Sort keys for the grid's columns: a blank date sorts after every
+    // real one, and stages sort in the order a request moves through them.
+    var filedSortKey: Date { filedOn ?? .distantFuture }
+    var dueSortKey: Date { dueOn ?? .distantFuture }
+    var answeredSortKey: Date { answeredOn ?? .distantFuture }
+    var stageSortKey: Int { BatchStage.allCases.firstIndex(of: stage) ?? 0 }
 }
 
 /// A batch at a glance. Pure: counts and sums over its rows.
@@ -262,6 +269,20 @@ final class RequestBatchService {
             }
             return BatchLetter(requestUID: request.uid, agencyName: agencyName, fileName: name, document: document)
         }
+    }
+
+    /// Writes each letter as a PDF into `folder`, replacing a file of the
+    /// same name. Returns the files written, in the letters' order.
+    @discardableResult
+    func writeLetters(_ letters: [BatchLetter], to folder: URL) throws -> [URL] {
+        var written: [URL] = []
+        for letter in letters {
+            guard let data = PDFRenderer.renderLetter(title: letter.document.title, body: letter.document.body) else { continue }
+            let url = folder.appending(path: letter.fileName + ".pdf")
+            try data.write(to: url, options: .atomic)
+            written.append(url)
+        }
+        return written
     }
 
     /// "R-042 Township of Example": safe as a file name on any volume.

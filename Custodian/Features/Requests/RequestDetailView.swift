@@ -66,6 +66,10 @@ struct RequestDetailView: View {
                     AppealCardView(request: request, appeal: appeal)
                 }
 
+                if let batch = request.batch {
+                    BatchMembershipRow(batch: batch)
+                }
+
                 LinkedRequestsSection(request: request)
 
                 requestTextSection

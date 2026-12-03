@@ -32,6 +32,7 @@ extension SidebarItem {
         // The list's own name lives in the settings; the sidebar and the
         // request list show that.
         case .smartList: "Smart List"
+        case .batch(let batch): batch.displayName
         }
     }
 
@@ -46,11 +47,15 @@ extension SidebarItem {
         case .letters: "doc.text"
         case .workspace(let workspace): workspace.iconSystemName
         case .smartList: Self.smartListSystemImage
+        case .batch: Self.batchSystemImage
         }
     }
 
     /// The symbol every smart list carries, as smart mailboxes do in Mail.
     static let smartListSystemImage = "folder.badge.gearshape"
+
+    /// The symbol every batch carries: a stack of trays, one per agency.
+    static let batchSystemImage = "tray.2"
 
     /// "1"…"9" for the first nine fixed destinations (⌘1–⌘6 in the Go
     /// menu today); nil for the rest and for workspaces.
@@ -64,9 +69,9 @@ extension SidebarItem {
 
 extension SidebarItem {
     /// Whether the request list for this sidebar item shows `request`:
-    /// Archived shows archived requests only; All Requests, workspaces and
-    /// smart lists show everything else (a smart list then narrows it
-    /// with its filter). Destinations without a request list fall
+    /// Archived shows archived requests only; All Requests, workspaces,
+    /// batches and smart lists show everything else (a smart list then
+    /// narrows it with its filter). Destinations without a request list fall
     /// back to All Requests, as the content column does.
     @MainActor
     func listIncludes(_ request: RecordsRequest) -> Bool {
@@ -75,6 +80,8 @@ extension SidebarItem {
             request.isArchived
         case .workspace(let workspace):
             !request.isArchived && request.workspace?.persistentModelID == workspace.persistentModelID
+        case .batch(let batch):
+            !request.isArchived && request.batch?.persistentModelID == batch.persistentModelID
         default:
             !request.isArchived
         }

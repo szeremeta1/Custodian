@@ -37,6 +37,12 @@ struct AppCommands: Commands {
             .keyboardShortcut("n", modifiers: .command)
             .disabled(isLocked)
 
+            Button("New Batch…") {
+                appState.isNewBatchPresented = true
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+            .disabled(isLocked)
+
             Button("New Workspace") {
                 appState.isCreatingWorkspace = true
             }

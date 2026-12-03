@@ -4,7 +4,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  The content-column list of requests, scoped to the selected workspace,
-//  smart list, all requests, or the archive, with the filter bar, search,
+//  smart list, batch, all requests, or the archive, with the filter bar, search,
 //  multi-select, and context menus that act on the whole selection.
 //
 
@@ -152,6 +152,7 @@ struct RequestListView: View {
             _ = environment.settings.smartListsJSON
             return environment.requestFilters.smartList(id: id)?.displayName ?? SidebarItem.smartList(id).title
         }
+        if let batch = appState.selectedBatch { return batch.displayName }
         return appState.selectedWorkspace?.displayName ?? "All Requests"
     }
 
