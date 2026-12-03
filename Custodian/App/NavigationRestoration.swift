@@ -16,14 +16,16 @@ enum NavigationRestoration {
     private static let workspacePrefix = "workspace:"
     private static let smartListPrefix = "smart-list:"
 
-    /// Keys of sections since merged into another, and where each one's
-    /// content went, so a window last left on one reopens there instead
-    /// of on the Dashboard.
-    private static let mergedSections: [String: SidebarItem] = [
-        "contacts": .agencies,
-        "generator": .letters,
-        "templates": .letters,
-    ]
+    /// Where the content of a section since merged into another went, so
+    /// a window last left on one reopens there instead of on the
+    /// Dashboard. Nil for every other key.
+    private static func successor(ofMergedSection key: String) -> SidebarItem? {
+        switch key {
+        case "contacts": .agencies
+        case "generator", "templates": .letters
+        default: nil
+        }
+    }
 
     // MARK: Sidebar
 
@@ -64,7 +66,7 @@ enum NavigationRestoration {
             let descriptor = FetchDescriptor<Workspace>(predicate: #Predicate { $0.persistentModelID == id })
             return (try? context.fetch(descriptor).first).map(SidebarItem.workspace)
         }
-        if let successor = mergedSections[key] {
+        if let successor = successor(ofMergedSection: key) {
             return successor
         }
         return (SidebarItem.fixedDestinations + [.archive]).first { self.key(for: $0) == key }
