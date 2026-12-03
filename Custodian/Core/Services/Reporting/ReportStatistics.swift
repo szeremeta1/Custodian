@@ -191,17 +191,22 @@ nonisolated struct ReportStatistics: Sendable {
             }
             .sorted { $0.requests != $1.requests ? $0.requests > $1.requests : $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 
-        var exemptionRows: [String: ExemptionRow] = [:]
+        exemptions = Self.exemptionRows(for: facts)
+    }
+
+    /// Every exemption claimed on these requests, the most claimed first.
+    static func exemptionRows(for facts: [ReportFact]) -> [ExemptionRow] {
+        var rows: [String: ExemptionRow] = [:]
         for exemption in facts.flatMap(\.exemptions) {
-            var row = exemptionRows[exemption.code] ?? ExemptionRow(
+            var row = rows[exemption.code] ?? ExemptionRow(
                 id: exemption.code, name: exemption.name.isEmpty ? exemption.code : exemption.name, claims: 0, wins: 0, challenged: 0
             )
             row.claims += 1
             if exemption.outcome.isResolved { row.challenged += 1 }
             if exemption.outcome.isWin { row.wins += 1 }
-            exemptionRows[exemption.code] = row
+            rows[exemption.code] = row
         }
-        exemptions = exemptionRows.values.sorted { $0.claims != $1.claims ? $0.claims > $1.claims : $0.id < $1.id }
+        return rows.values.sorted { $0.claims != $1.claims ? $0.claims > $1.claims : $0.id < $1.id }
     }
 
     /// The trailing months ending with `now`'s, oldest first, zero-filled.
