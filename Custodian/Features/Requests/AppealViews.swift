@@ -62,6 +62,7 @@ struct AppealCardView: View {
 
     @State private var isFiledSheetPresented = false
     @State private var isDecisionSheetPresented = false
+    @State private var isPacketSheetPresented = false
     @State private var isConfirmingDelete = false
 
     var body: some View {
@@ -156,6 +157,14 @@ struct AppealCardView: View {
                     }
                     .buttonStyle(.borderedProminent)
                 }
+                if appeal.status.isActive {
+                    Button {
+                        isPacketSheetPresented = true
+                    } label: {
+                        Label("Export Packet…", systemImage: "doc.on.doc")
+                    }
+                    .help("One PDF of the request, the chronology and the exhibits, to file with \(appeal.displayVenueName)")
+                }
             }
             .controlSize(.regular)
         }
@@ -184,6 +193,9 @@ struct AppealCardView: View {
         }
         .sheet(isPresented: $isDecisionSheetPresented) {
             AppealDecisionSheet(appeal: appeal)
+        }
+        .sheet(isPresented: $isPacketSheetPresented) {
+            AppealPacketSheet(request: request, venueID: appeal.venueID)
         }
     }
 

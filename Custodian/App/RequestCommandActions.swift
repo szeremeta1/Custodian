@@ -30,6 +30,7 @@ struct RequestCommandActions {
     var openFilingHelper: (() -> Void)?
     var verifyFiles: (() -> Void)?
     var exportEvidence: (() -> Void)?
+    var exportAppealPacket: (() -> Void)?
     var duplicate: (() -> Void)?
     /// Exactly one of these two applies: Archive for requests in view,
     /// Unarchive for archived ones.
