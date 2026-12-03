@@ -423,8 +423,11 @@ Friday" has a dated record.
 ### Follow-ups and snooze
 
 Every open request has a follow-up date: the business day after its
-deadline (or after a later date the agency gave you), or twenty weekdays
-after the last contact when no statute sets a clock. When it arrives the
+due date, or twenty weekdays after the last contact when no statute sets
+a clock. The agency has until the end of the due date, so a request is
+never overdue, and never due a follow-up, on the due date itself. When
+the agency gives a later date than the law's (a receipt that says "due
+December 3"), that date is the due date. When it arrives the
 request shows a **Follow up** badge, joins the **Follow-Up Due** filter
 and, at 9 AM, sends a notification.
 
@@ -627,6 +630,13 @@ Search by name or department; nothing is added until you choose.
 **Settings → Agencies → Refresh from FOIA.gov** downloads the current list
 when you press it (the only time Custodian goes online for it); add your
 own free api.data.gov key there if the shared demo key is busy.
+
+**Closed Days** on an agency's page lists days its offices are shut that
+its law's holiday calendar doesn't know: a town hall closed the day
+before Christmas, a county holiday, a snow day the clerk mentions. Write
+one per line, like `2026-12-24 Christmas Eve`. Those days stop counting
+as business days for that agency's requests, and the due dates of its
+open requests are counted again (each says so on its timeline).
 
 An agency's page lists its **Contacts**: the people there (clerks,
 liaisons, lawyers), each with a role, email, phone and notes. **New

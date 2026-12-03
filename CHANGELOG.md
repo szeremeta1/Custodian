@@ -5,7 +5,80 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ## Unreleased
 
+## 1.4.1 (build 12) — 2026-12-03
+
+Version 1.4 (build 11) was never published; 1.4.1 is the first release
+after 1.3.2 and carries everything under 1.4 below as well.
+
+### Fixed
+
+- **Due dates could be a day or two early.** A New Jersey township
+  received a request on Thursday, November 19, 2026 and was closed
+  November 26 and 27. Custodian counted November 27 as a business day,
+  showed the request due December 1 and overdue from December 2; the
+  township's own receipt said December 3. Four things are corrected:
+  - **The Friday after Thanksgiving is closed in New Jersey.** The State
+    works that day, but counties and towns close, and most OPRA
+    requests go to them. A State agency's date is one business day late
+    in that week, never early.
+  - **A request that arrives on a weekend or holiday is received the
+    next business day**, under every law counted in business days. A
+    request sent on a Saturday used to count Monday as day one; Monday
+    is day zero.
+  - **A later date the agency gives is the due date.** When a receipt
+    or reply says "due December 3" and the law's count says December 2,
+    the request is due December 3 everywhere: badges, lists, the
+    Dashboard, reminders and exports. An earlier date from the agency
+    never shortens the deadline. The Tracking card shows both.
+  - **Due means by the end of the day.** A request is "Due today" all
+    day on its due date, and overdue (and due a follow-up) from the
+    next business day. Assistants can no longer set a follow-up on or
+    before the due date without giving a reason.
+- **Federal FOIA: December 24 and 26, 2025 were not working days**
+  (Executive Order 14371 closed executive departments and agencies).
+- **Open requests are counted again once**, the first time this version
+  opens a library. A due date only ever moves later; one that is
+  already later (the agency's own date, an imported date) is kept, and
+  finished requests keep the dates they had. Nothing is added or
+  removed.
+
 ### Added
+
+- **An agency's own closed days.** An agency's page has Closed Days: one
+  date per line, like `2026-12-24 Christmas Eve`. They stop counting as
+  business days for that agency's requests, and its open requests are
+  recounted, each with a timeline entry. Schema V11 adds the one field;
+  the upgrade is automatic.
+- **UK Freedom of Information Act 2000** as a law: 20 working days from
+  receipt, leaving out bank holidays in any part of the United Kingdom
+  (so St Andrew's Day and 2 January don't count for an authority in
+  England), with the public-interest extension, internal review, the
+  Information Commissioner and the Tribunal.
+- **Holiday calendars are pinned to what governments published** for
+  2025 through 2028: New Jersey (State payroll calendars), federal (OPM)
+  and the United Kingdom (gov.uk), each with its source in the code and
+  a test for every year.
+- **Assistants: a request under no statute.** `create_request` and
+  `update_request` take law `other` for an archive, a company or a
+  foreign body: no due date is invented, and the follow-up counts from
+  the last contact. Correcting the law of a request already filed works
+  its due date out again and says so on the timeline.
+- **Assistants: filing an email keeps the request in step.**
+  `file_correspondence` moves the last reply date when the email is from
+  the agency; with `reply_kind` it records the acknowledgement (or other
+  reply) and with `confirmation_number` the agency's number, in one
+  call. `record_reply` takes `confirmation_number` too.
+- **Assistants: a warning when an email looks misfiled.** If the sender
+  matches neither the request's agency nor anyone on its mail, or the
+  email names another request's confirmation number, the answer carries
+  `warnings` and names the requests it does match; the email's date is
+  not taken as a reply, and recording a reply or number from it is
+  refused unless the assistant confirms.
+- **Assistants: "may this be chased yet?"** Every request reports
+  `due_basis`, `deadline.past_due` and `deadline.earliest_chase_date`.
+
+### Also added since 1.4
+
 
 - **Reading a reply.** Drop an agency's reply on a request (PDF, scan,
   .eml or text) and Custodian files it as before, reads it on this Mac

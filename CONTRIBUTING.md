@@ -124,8 +124,11 @@ has settled on:
   event and saves. `RequestWorkflowService` is the only writer of lifecycle
   transitions.
 - `BusinessDayCalculator` is the only place that counts days; deadline
-  precedence (override > extension > statutory) lives in
-  `RecordsRequest.effectiveDueDate`.
+  precedence (a manual override, then the later of the extension or
+  statutory date and the agency's own date) lives in
+  `RecordsRequest.effectiveDueDate`. The day of receipt is day zero, and
+  a response is due by the end of its due date: nothing is overdue, or
+  chased, on the due date itself.
 - Engines and parsers are `nonisolated` value types with no SwiftData or
   SwiftUI imports, so they can be tested without an event loop.
 - Concurrency is opt-in through actors (`AttachmentStore`,
@@ -144,7 +147,7 @@ The schema is versioned (`Custodian/Core/Models/CustodianSchema*.swift`).
 To change it:
 
 1. Freeze the current live schema as a snapshot (nested model classes that
-   exist only for the migration plan), as `CustodianSchemaV1`–`V6` are.
+   exist only for the migration plan), as `CustodianSchemaV1`–`V10` are.
 2. Add the next `CustodianSchemaV…` listing the live classes and point
    `CurrentSchema` at it.
 3. Add a migration stage to `CustodianMigrationPlan` (lightweight when

@@ -147,9 +147,9 @@ Key sources:
   - Lunar New Year (commemorative, 36:2-455);
   - Eid (not designated);
   - Patriot Day (A1080 of 2026 only pre-filed).
-- **Local agencies** may follow different calendars (UNVERIFIED).
+- **Local agencies follow their own calendars.** The Friday after Thanksgiving is the common case: it is a working day on the State's payroll calendars (below), but counties and municipalities close. In 2026 a township left both Thursday, November 26 and Friday, November 27 out of its seven business days because its offices were closed for the Thanksgiving holiday, and county holiday schedules list the Friday as a county holiday. Custodian therefore counts the Friday after Thanksgiving as closed for every New Jersey agency (`PublishedHolidayTables.newJerseyLocalClosures`): a State agency's date comes out one business day late that week, never early. Any other local closure goes on the agency itself (Agencies → Closed Days, or `update_agency closed_days`).
 
-| Holiday | 2025 (official, njgin.nj.gov) | 2026 (computed) | 2027 (computed) |
+| Holiday | 2025 (official) | 2026 (official) | 2027 (official) |
 |---|---|---|---|
 | New Year's Day | Wed 01/01 | Thu 01/01 | Fri 01/01 |
 | MLK Day | Mon 01/20 | Mon 01/19 | Mon 01/18 |
@@ -166,7 +166,14 @@ Key sources:
 | Christmas | Thu 12/25 | Fri 12/25 | Fri 12/24 (obs.) |
 | New Year's 2028 (obs.) | — | — | Fri 12/31/2027 |
 
-The 2026 and 2027 dates are computed from statute and rule. They are **UNVERIFIED against a published State list**: the OMB payroll calendars exist but their holiday shading was unreadable. Ad-hoc executive-order closures (e.g., Christmas Eve) are not included (UNVERIFIED).
+All three years match the "Holiday-Day Observed" days of the State's payroll calendars (OMB, Centralized Payroll), read on December 3, 2026:
+- 2025: https://nj.gov/treasury/omb/payroll/pdf/calendar2025.pdf
+- 2026: https://www.nj.gov/treasury/omb/pdf/Calendar2026.pdf
+- 2027: https://www.nj.gov/treasury/omb/payroll/pdf/calendar2027.pdf
+
+The 2028 calendar is not published yet; `PublishedHolidayTables` carries 2028 as the statute and observance rule give it (New Year's Day 2028 observed Friday, December 31, 2027; Veterans Day observed Friday, November 10; Juneteenth Friday, June 16), to be checked when the State issues it. None of the three calendars marks the Friday after Thanksgiving or February 12 as a State holiday. Ad-hoc closures by executive order (a Christmas Eve, a snow emergency) are not included; record one on the agency it affects.
+
+**Counting, as Custodian does it.** Day of receipt is day 0. A request that arrives on a Saturday, Sunday, holiday or closed day is received on the next business day. The response is due by the end of the seventh business day. Example: received Thursday, November 19, 2026: days 1 to 4 are November 20, 23, 24 and 25; November 26 and 27 are closed; days 5 to 7 are November 30, December 1 and December 2. A date the agency itself gives that is later (a portal receipt that says December 3) becomes the due date.
 
 ## 10. Practice notes
 - Send the request to the **custodian**, because the clock starts only on custodian receipt. Use the agency's form, or make sure a letter or email contains every form element and both certifications (commercial purpose, legal proceeding).

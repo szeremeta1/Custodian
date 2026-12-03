@@ -607,7 +607,7 @@ Custodian/
 │   │   │                       Northeast/ · States/ (the South) · Midwest/ · West/
 │   │   ├── DeadlineEngine/     BusinessDayCalculator · DeadlineEngine · tolling · holiday
 │   │   │                       providers · Northeast/ · Midwest/ · West/ · FollowUpPolicy
-│   │   ├── Models/             SwiftData schema (V1–V10) and @Model types
+│   │   ├── Models/             SwiftData schema (V1–V11) and @Model types
 │   │   ├── Persistence/        PersistenceController · SeedService · DemoLibrary (DEBUG)
 │   │   ├── Services/           Workflow · DeadlineAgenda · DeadlineGlance · Attachments · OCR · PDF portfolios ·
 │   │   │                       Notifications · Email · Export · Search · Request filters ·

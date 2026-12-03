@@ -3,9 +3,22 @@
 Custodian keeps everything jurisdiction-specific in **law providers**: one
 type per public-records law, conforming to `PublicRecordsLaw`
 (`Custodian/Core/LawEngine/PublicRecordsLaw.swift`). Custodian ships the
-federal FOIA and every state and the District of Columbia; a law with two
-clocks is registered twice, with two ids. "No fixed deadline" means the
-statute sets none, so Custodian computes no due date for it.
+federal FOIA, every state and the District of Columbia, and the United
+Kingdom's Freedom of Information Act 2000; a law with two clocks is
+registered twice, with two ids. "No fixed deadline" means the statute
+sets none, so Custodian computes no due date for it. A request no
+statute governs (an archive, a company, a foreign body) has the law id
+`other` and no provider: it gets no due date either.
+
+**How every clock is counted.** The day the agency receives the request
+is day zero; a request that arrives on a weekend, a holiday or a day the
+office is closed is received on the next business day. Weekends, the
+law's holidays and the agency's own closed days (`Agency.closedDays`)
+are not business days. The response is due by the end of the due date,
+so a request is overdue, and may be chased, from the next business day.
+A provider supplies only the period and the calendar; these rules are
+the engine's, and `DeadlineCorrectnessTests` checks them for every
+registered law.
 
 | Provider | `id` | Clock | Holiday calendar |
 | --- | --- | --- | --- |
@@ -61,6 +74,7 @@ statute sets none, so Custodian computes no due date for it.
 | `OhioPublicRecordsAct` | `us-oh-pra` | No fixed deadline ("reasonable period") | `RuleBasedHolidayProvider.ohio` |
 | `SouthDakotaOpenRecords` | `us-sd-open-records` | 10 business days | `RuleBasedHolidayProvider.southDakota` |
 | `WisconsinPublicRecordsLaw` | `us-wi-prl` | No fixed deadline ("as soon as practicable") | `RuleBasedHolidayProvider.wisconsin` |
+| `UnitedKingdomFOIA` | `uk-foia` | 20 working days | `UnitedKingdomHolidayProvider` |
 
 Providers are grouped by region: `Custodian/Core/LawEngine/Northeast/`,
 `States/` (the South), `Midwest/` and `West/`. The Northeast, Midwest and
