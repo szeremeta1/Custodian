@@ -3,8 +3,9 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  The six fixed destinations, then smart lists and workspaces. Workspace rows show a live
-//  open-request count and support rename/archive/delete via context menu.
+//  The six fixed destinations, then smart lists and workspaces. Workspace
+//  rows show a live open-request count and support rename/archive/delete
+//  via context menu.
 //  Smart lists (saved filters) show how many requests match now. Archived
 //  requests get their own row while there are any, like Notes' Recently
 //  Deleted.
