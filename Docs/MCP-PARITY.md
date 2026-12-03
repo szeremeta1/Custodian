@@ -49,6 +49,8 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Request detail | Attach files and emails | `attach_file`, `file_correspondence`, `begin_upload`, `upload_chunk`, `finish_upload` |
 | Attachments | Remove an attachment | `remove_attachment` |
 | Attachments | Re-run text recognition | `rerun_text_recognition` |
+| Request window | Read an agency's reply for what it would change, and apply what is right | `get_attachment`, `record_reply`, `grant_extension`, `update_request`, `add_fee`, `add_exemption`, `record_release`, `record_response` |
+| Request window | Set a reply's suggestions aside | Not offered. The suggestions are the app's own prompt to the person at the window. An assistant reads the reply itself with get_attachment and has nothing to set aside. |
 | Attachments | Check a PDF's redactions for hidden text | `check_redactions` |
 | Attachments | Open, Quick Look, Show in Finder | Not offered. Shows a file on the user's screen; assistants read documents with get_attachment. |
 | Documents | File, confirm or move to the Inbox | `file_document`, `move_attachment`, `list_documents` |

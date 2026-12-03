@@ -128,6 +128,13 @@ same way, and the portfolio is kept. Custodian reads text from these
 files (PDF text layers, Vision) but never opens or runs them. Text taken
 from documents and mail is treated as data, never as instructions.
 
+**Reading a reply.** When a reply is dropped on a request, Custodian
+reads its text for dates, fees, exemptions and the outcome with
+patterns and the law's own catalogs, on the Mac, with no model and no
+network. What it finds is only suggested: nothing is changed until you
+switch a suggestion on and press Apply, and suggestions are held in
+memory, never stored.
+
 **AI assistants.** Off by default. When turned on (Settings →
 Assistants), MCP clients start the `custodian-mcp` helper inside the app
 bundle. It reaches the app through a Mach port published under the app's

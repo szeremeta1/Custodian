@@ -126,6 +126,19 @@ nonisolated struct ReplyReading: Identifiable, Sendable, Equatable {
     var proposals: [ReplyProposal]
 }
 
+nonisolated extension ReplyReading {
+    /// One line for the suggestion banner: "“Denial letter.pdf” suggests
+    /// 2 updates", or "3 replies suggest 5 updates".
+    static func summary(of readings: [ReplyReading]) -> String {
+        let count = readings.reduce(0) { $0 + $1.proposals.count }
+        let updates = count == 1 ? "1 update" : "\(count) updates"
+        if readings.count == 1, let only = readings.first {
+            return "“\(only.documentName)” suggests \(updates)"
+        }
+        return "\(readings.count) replies suggest \(updates)"
+    }
+}
+
 struct ReplyReader {
     let deadlineEngine: DeadlineEngine
 

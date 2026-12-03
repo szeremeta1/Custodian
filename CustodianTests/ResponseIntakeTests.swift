@@ -292,6 +292,18 @@ struct ReplyReaderTests {
         #expect(read("March 9, 2027. We acknowledge receipt. Your request is denied.", facts: draft).proposals.isEmpty)
     }
 
+    @Test("The banner's line names one reply, or counts several")
+    func summary() {
+        let one = ReplyReading(documentName: "Denial letter.pdf", kind: .denial, replyDate: today, proposals: [
+            ReplyProposal(id: "respond", change: .respond(.denied), evidence: ""),
+        ])
+        var two = one
+        two.proposals.append(ReplyProposal(id: "acknowledge", change: .acknowledge, evidence: ""))
+        #expect(ReplyReading.summary(of: [one]) == "“Denial letter.pdf” suggests 1 update")
+        #expect(ReplyReading.summary(of: [two]) == "“Denial letter.pdf” suggests 2 updates")
+        #expect(ReplyReading.summary(of: [one, two]) == "2 replies suggest 3 updates")
+    }
+
     @Test("Released records with no letter in them propose nothing")
     func plainRecords() {
         let reading = read("""
@@ -416,6 +428,49 @@ struct ResponseIntakeApplyTests {
         intake.apply([reply.proposals[0]], from: reply, to: request, context: context)
         #expect(request.statusKey == BuiltInStatus.acknowledged.rawValue)
         #expect(request.completedAt == nil)
+    }
+
+    @Test("The review sheet starts with nothing ticked and applies ticked changes as corrected")
+    func reviewModel() {
+        let request = filedRequest("Meeting recordings")
+        let reply = reading([.fee(amount: Decimal(string: "86.50")!, kind: .charged), .respond(.denied)], on: date(2027, 3, 9))
+        let empty = reading([], on: date(2027, 3, 9), name: "Minutes.pdf")
+        let model = ReplyReviewModel(readings: [reply, empty])
+
+        // A reply that proposes nothing has nothing to review.
+        #expect(model.replies.count == 1)
+        #expect(model.acceptedCount == 0)
+        #expect(!model.canApply)
+
+        model.replies[0].items[0].isAccepted = true
+        model.replies[0].items[0].amount = 90
+        model.replies[0].items[0].feeKind = .estimated
+        model.replies[0].replyDate = date(2027, 3, 8)
+        #expect(model.acceptedCount == 1)
+        #expect(model.canApply)
+
+        model.replies[0].items[0].amount = 0
+        #expect(!model.canApply)
+        model.replies[0].items[0].amount = 90
+
+        #expect(model.apply(to: request, intake: intake, context: context) == 1)
+        #expect(request.feeList.map(\.amount) == [90])
+        #expect(request.feeList.first?.kind == .estimated)
+        #expect(request.feeList.first?.incurredAt == date(2027, 3, 8))
+        // The outcome wasn't ticked.
+        #expect(request.statusKey == BuiltInStatus.submitted.rawValue)
+    }
+
+    @Test("Each kind of change reads plainly in the sheet")
+    func wording() {
+        let laws = environment.lawRegistry
+        #expect(ReplyWording.title(for: .acknowledge, lawID: FederalFOIA.lawID, laws: laws) == "Mark acknowledged")
+        #expect(ReplyWording.title(for: .respond(.noRecords), lawID: FederalFOIA.lawID, laws: laws)
+            == "Record the response: No Responsive Records")
+        #expect(ReplyWording.title(for: .release(inFull: 40, inPart: 12, withheld: 5), lawID: FederalFOIA.lawID, laws: laws)
+            == "Record pages: 40 in full, 12 in part, 5 withheld")
+        #expect(ReplyWording.title(for: .extend(until: date(2027, 4, 30), tierID: "foia-unusual"), lawID: FederalFOIA.lawID, laws: laws)
+            .hasSuffix(": Unusual circumstances"))
     }
 
     @Test("Setting the agency's stated due date by hand logs it and can be cleared")

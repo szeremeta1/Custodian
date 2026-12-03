@@ -82,6 +82,10 @@ can trail it; [CHANGELOG.md](CHANGELOG.md) marks what isn't released yet.
   denied, withdrawn, closed), appealed and litigation, with a status
   catalog you can rename, recolor and extend, and a timeline that stays in
   date order even for requests you log after the fact.
+- **Reading a reply.** Drop an agency's reply on a request and Custodian
+  reads it on your Mac and suggests what it changes: acknowledged, an
+  extension, a fee, exemptions cited, pages released and withheld, the
+  outcome. Nothing is applied until you tick it and press Apply.
 - **Deadline engine.** Every law's response clock, in business, working or
   calendar days on that jurisdiction's own holiday calendar, with
   extensions, manual overrides, overdue highlighting, countdowns and macOS

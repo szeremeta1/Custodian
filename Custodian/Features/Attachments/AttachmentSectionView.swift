@@ -67,10 +67,10 @@ struct AttachmentSectionView: View {
             allowsMultipleSelection: true
         ) { result in
             guard case .success(let urls) = result else { return }
-            let workflow = environment.workflow
+            let intake = environment.intake
             let context = modelContext
             Task {
-                await workflow.attachFiles(urls, to: request, context: context)
+                await intake.attachReplies(urls, to: request, context: context)
             }
         }
         // The preview pages through every attachment with the arrow keys.
@@ -84,6 +84,7 @@ struct AttachmentSectionView: View {
 
 struct AttachmentRowView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
 
     let attachment: Attachment
@@ -169,6 +170,13 @@ struct AttachmentRowView: View {
                 }
             }
             RedactionCheckMenuItem(attachment: attachment)
+            if let request = attachment.request {
+                Button("Read for Updates…") {
+                    let readings = [environment.intake.reading(of: attachment)].compactMap { $0 }
+                    appState.replyReview = ReplyReview(request: request, readings: readings)
+                }
+                .disabled(attachment.ocrState != .completed)
+            }
             Divider()
             Button("Remove Attachment…", role: .destructive) {
                 isConfirmingDelete = true
