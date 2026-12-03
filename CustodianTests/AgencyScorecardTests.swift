@@ -200,6 +200,19 @@ struct AgencyScorecardTests {
         #expect(AgencyScorecard.daysText(3.5) == "3.5 days")
     }
 
+    @Test("The agency page says what each figure rests on")
+    func pageWording() throws {
+        let fixture = ReportFixture()
+        let reporting = fixture.environment.reporting
+        let borough = reporting.scorecard(for: fixture.borough, asOf: fixture.now)
+        #expect(AgencyScorecardSection.deadlineDetail(borough) == "Of 2 measured")
+        #expect(AgencyScorecardSection.footnote(borough) == "From 2 requests filed with this agency. Archived requests aren't counted.")
+
+        let sheriff = reporting.scorecard(for: fixture.sheriff, asOf: fixture.now)
+        #expect(AgencyScorecardSection.deadlineDetail(sheriff) == "Of 2 measured, 1 overdue now")
+        #expect(AgencyScorecardSection.footnote(sheriff) == "From 2 requests filed with this agency, 1 still open. Archived requests aren't counted.")
+    }
+
     // MARK: Scope
 
     @Test("A scorecard over a narrower set of requests counts only those")

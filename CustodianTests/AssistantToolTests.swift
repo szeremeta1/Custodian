@@ -442,6 +442,14 @@ struct AssistantReadToolTests {
         #expect(list.structured.text().contains("Borough of Sampleton"))
         let agency = await fixture.call("get_agency", ["agency": "Borough of Sampleton"])
         #expect(!agency.isError)
+        // The agency page's Track Record rides along: one request filed
+        // and overdue, nothing answered yet.
+        let scorecard = agency["scorecard"]
+        #expect(scorecard?["overdue"] == .number(1))
+        #expect(scorecard?["answered"] == .number(0))
+        #expect(scorecard?["on_time_rate"] == .number(0))
+        #expect(scorecard?["median_days_to_first_response"] == JSONValue.null)
+        #expect(scorecard?["typical_fee"] == JSONValue.null)
         let typo = await fixture.call("get_agency", ["agency": "Borough of Sampletn"])
         #expect(typo.errorCode == "not_found")
     }
