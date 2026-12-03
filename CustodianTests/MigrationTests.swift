@@ -1081,7 +1081,7 @@ struct MigrationTests {
         #expect(try context.fetch(FetchDescriptor<Workspace>()).map(\.name) == ["Harbor Dredging"])
         #expect(try context.fetch(FetchDescriptor<Agency>()).map(\.name) == ["Township of Example"])
         #expect(try context.fetch(FetchDescriptor<Contact>()).map(\.name) == ["Jane Clerk"])
-        #expect(try context.fetch(FetchDescriptor<Tag>()).map(\.name) == ["dredging"])
+        #expect(try context.fetch(FetchDescriptor<Custodian.Tag>()).map(\.name) == ["dredging"])
         #expect(try context.fetch(FetchDescriptor<FormTemplate>()).first?.agency?.name == "Township of Example")
         #expect(try context.fetch(FetchDescriptor<RequestTemplate>()).map(\.name) == ["My own letter"])
         #expect(try context.fetch(FetchDescriptor<StatusDefinition>()).map(\.key) == ["with-counsel"])
