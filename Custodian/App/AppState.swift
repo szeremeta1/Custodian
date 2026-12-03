@@ -12,6 +12,23 @@ import Foundation
 import SwiftData
 import SwiftUI
 
+/// What the Letters section shows for the selected template.
+nonisolated enum LetterPane: String, CaseIterable, Identifiable, Sendable {
+    /// The template filled in for a request or an agency.
+    case letter
+    /// The template's own wording, to edit.
+    case template
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .letter: "Letter"
+        case .template: "Template"
+        }
+    }
+}
+
 /// Sidebar destinations. Workspaces are first-class sidebar items.
 nonisolated enum SidebarItem: Hashable {
     case dashboard
@@ -21,10 +38,10 @@ nonisolated enum SidebarItem: Hashable {
     case archive
     case documents
     case reports
+    /// The agency directory; each agency's page lists its contacts.
     case agencies
-    case contacts
-    case generator
-    case templates
+    /// Templates and the letters written from them.
+    case letters
     case workspace(Workspace)
     /// A saved filter over every unarchived request (`SmartList.id`).
     case smartList(UUID)
@@ -47,11 +64,14 @@ final class AppState {
     }
 
     var selectedAgency: Agency?
-    var selectedContact: Contact?
+    /// The contact whose details sheet is open over the main window.
+    var contactBeingEdited: Contact?
     var selectedTemplate: RequestTemplate?
+    /// Whether Letters shows the filled letter or the template's wording.
+    var letterPane = LetterPane.letter
 
-    /// The request the Generator should compose for (set by "Generate" on a
-    /// request; cleared when the user picks a different subject).
+    /// The request a letter is being written for (set by "Generate Letter"
+    /// on a request; cleared when the user picks a different subject).
     var selectedRequestForGeneration: RecordsRequest?
 
     // List state
@@ -162,7 +182,7 @@ final class AppState {
         func gone(_ model: some PersistentModel) -> Bool { model.isDeleted || model.modelContext == nil }
         deselect(where: gone)
         if let agency = selectedAgency, gone(agency) { selectedAgency = nil }
-        if let contact = selectedContact, gone(contact) { selectedContact = nil }
+        if let contact = contactBeingEdited, gone(contact) { contactBeingEdited = nil }
         if let template = selectedTemplate, gone(template) { selectedTemplate = nil }
         if let workspace = selectedWorkspace, gone(workspace) { sidebarSelection = .allRequests }
         if let workspace = workspaceBeingEdited, gone(workspace) { workspaceBeingEdited = nil }
@@ -174,9 +194,32 @@ final class AppState {
         isCommandPalettePresented = false
     }
 
+    /// Contacts live on their agency's page: shows that page (the agency
+    /// list as it stands when the contact has no agency) with the
+    /// contact's details open over it.
     func open(_ contact: Contact) {
-        sidebarSelection = .contacts
-        selectedContact = contact
+        sidebarSelection = .agencies
+        if let agency = contact.agency {
+            selectedAgency = agency
+        }
+        contactBeingEdited = contact
         isCommandPalettePresented = false
+    }
+
+    /// Shows a template in Letters, as the letter it writes.
+    func open(_ template: RequestTemplate) {
+        sidebarSelection = .letters
+        selectedTemplate = template
+        letterPane = .letter
+        isCommandPalettePresented = false
+    }
+
+    /// Opens Letters to write a letter for `request`. The template already
+    /// selected is kept when it suits the request's law (see
+    /// `LetterTemplateChoice`).
+    func composeLetter(for request: RecordsRequest) {
+        selectedRequestForGeneration = request
+        letterPane = .letter
+        sidebarSelection = .letters
     }
 }

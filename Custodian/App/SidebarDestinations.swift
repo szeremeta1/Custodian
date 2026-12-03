@@ -6,51 +6,18 @@
 //  The fixed sidebar destinations, their titles, symbols and ⌘-digit
 //  shortcuts. The sidebar and the Go menu both read this one list, so the
 //  shortcuts always count down the sidebar the way Mail and Finder do.
-//  Workspaces and smart lists are the user's own rows and sit between the
-//  fixed sections.
+//  Workspaces and smart lists are the user's own rows and sit below them.
 //
 
 import Foundation
 import SwiftData
 
-/// The sidebar groups that hold fixed destinations.
-nonisolated enum SidebarSection: CaseIterable, Sendable {
-    case library
-    case directory
-    case authoring
-
-    /// Section header, or nil for the untitled top section.
-    var title: String? {
-        switch self {
-        case .library: nil
-        case .directory: "Directory"
-        case .authoring: "Authoring"
-        }
-    }
-}
-
 extension SidebarItem {
-    /// Every fixed destination, in the order the sidebar shows them.
-    /// Workspaces sit between Library and Directory and are not listed.
+    /// Every fixed destination, in the order the sidebar shows them: one
+    /// block at the top, above smart lists and workspaces.
     static let fixedDestinations: [SidebarItem] = [
-        .dashboard, .allRequests, .documents, .reports,
-        .agencies, .contacts,
-        .generator, .templates,
+        .dashboard, .allRequests, .documents, .reports, .agencies, .letters,
     ]
-
-    /// The fixed destinations in one sidebar section, in sidebar order.
-    static func destinations(in section: SidebarSection) -> [SidebarItem] {
-        fixedDestinations.filter { $0.section == section }
-    }
-
-    var section: SidebarSection? {
-        switch self {
-        case .dashboard, .allRequests, .documents, .reports, .archive: .library
-        case .agencies, .contacts: .directory
-        case .generator, .templates: .authoring
-        case .workspace, .smartList: nil
-        }
-    }
 
     var title: String {
         switch self {
@@ -60,9 +27,7 @@ extension SidebarItem {
         case .documents: "Documents"
         case .reports: "Reports"
         case .agencies: "Agencies"
-        case .contacts: "Contacts"
-        case .generator: "Generator"
-        case .templates: "Templates"
+        case .letters: "Letters"
         case .workspace(let workspace): workspace.displayName
         // The list's own name lives in the settings; the sidebar and the
         // request list show that.
@@ -78,9 +43,7 @@ extension SidebarItem {
         case .documents: "square.grid.2x2"
         case .reports: "chart.bar.doc.horizontal"
         case .agencies: "building.2"
-        case .contacts: "person.2"
-        case .generator: "wand.and.stars"
-        case .templates: "doc.on.doc"
+        case .letters: "doc.text"
         case .workspace(let workspace): workspace.iconSystemName
         case .smartList: Self.smartListSystemImage
         }
@@ -89,8 +52,8 @@ extension SidebarItem {
     /// The symbol every smart list carries, as smart mailboxes do in Mail.
     static let smartListSystemImage = "folder.badge.gearshape"
 
-    /// "1"…"9" for the first nine fixed destinations (⌘1–⌘9 in the Go
-    /// menu); nil for the rest and for workspaces.
+    /// "1"…"9" for the first nine fixed destinations (⌘1–⌘6 in the Go
+    /// menu today); nil for the rest and for workspaces.
     var goShortcutDigit: Character? {
         guard let index = Self.fixedDestinations.firstIndex(of: self), index < 9 else { return nil }
         return Character(String(index + 1))
