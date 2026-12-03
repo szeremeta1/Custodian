@@ -18,6 +18,9 @@ struct RequestCommandActions {
     var grantExtension: (() -> Void)?
     var recordTolling: (() -> Void)?
     var addFee: (() -> Void)?
+    var recordRelease: (() -> Void)?
+    var logContact: (() -> Void)?
+    var linkRequest: (() -> Void)?
     var startAppeal: (() -> Void)?
     var draftFollowUp: (() -> Void)?
     /// Puts the follow-up off; nil unless one is due.

@@ -144,31 +144,22 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
 
     /// V8 → V9. The schema change itself is inferred, as in a lightweight
     /// stage; the two steps around it keep what the dropped register
-    /// fields held. A store is migrated by the thread that opens it, and
-    /// the app and its tests open stores on the main thread, which is what
-    /// lets the steps use the main-actor models.
+    /// fields held.
     private static var retireRegisterFields: MigrationStage {
         .custom(
             fromVersion: CustodianSchemaV8.self,
             toVersion: CustodianSchemaV9.self,
             willMigrate: { context in
-                // Only this step uses the context while it runs.
-                nonisolated(unsafe) let store = context
-                let links = try MainActor.assumeIsolated {
-                    try RegisterFieldRetirement.moveLeftoversIntoNotes(in: store)
-                }
+                let links = try RegisterFieldRetirement.moveLeftoversIntoNotes(in: context)
                 pendingLinks.withLock { $0 = links }
             },
             didMigrate: { context in
-                nonisolated(unsafe) let store = context
                 let links = pendingLinks.withLock { pending in
                     let links = pending
                     pending = []
                     return links
                 }
-                try MainActor.assumeIsolated {
-                    try RegisterFieldRetirement.linkRelatedRequests(links, in: store)
-                }
+                try RegisterFieldRetirement.linkRelatedRequests(links, in: context)
             }
         )
     }

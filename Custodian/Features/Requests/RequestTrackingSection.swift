@@ -33,6 +33,12 @@ struct RequestTrackingSection: View {
                 row("Channel", channelText)
                 row("Filed", request.submittedAt?.custodianDateText ?? "Not yet submitted")
                 row("Receipt / case no.", request.confirmationNumber.isEmpty ? "None on file" : request.confirmationNumber)
+                if !request.topic.isEmpty {
+                    row("Topic", request.topic)
+                }
+                if !request.identifiers.isEmpty {
+                    row("Identifiers", request.identifiers)
+                }
                 row("Statutory due", statutoryText)
                 if let stated = request.agencyStatedDueAt {
                     row("Agency says due", stated.custodianDateText)

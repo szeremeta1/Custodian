@@ -100,7 +100,6 @@ nonisolated enum RegisterFieldRetirement {
     /// fields, in one save. Returns the related numbers to link later.
     /// The note is dated like the request, so it doesn't jump to the top
     /// of the notes; the request's own modification date is left alone.
-    @MainActor
     static func moveLeftoversIntoNotes(in context: ModelContext) throws -> [PendingLink] {
         var pending: [PendingLink] = []
         for request in try context.fetch(FetchDescriptor<CustodianSchemaV8.RecordsRequest>()) {
@@ -149,7 +148,6 @@ nonisolated enum RegisterFieldRetirement {
     /// name. A number that names no request, or the request itself, is
     /// skipped (its note still lists it), and two requests are never
     /// linked twice.
-    @MainActor
     static func linkRelatedRequests(_ pending: [PendingLink], in context: ModelContext) throws {
         guard !pending.isEmpty else { return }
         let requests = try context.fetch(FetchDescriptor<RecordsRequest>())

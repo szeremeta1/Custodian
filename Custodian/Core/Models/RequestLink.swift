@@ -94,7 +94,7 @@ extension RequestLink {
 /// One link as a request sees it: the other request, and the wording
 /// from this side ("Follow-up of" on one end, "Followed up by" on the
 /// other).
-struct LinkedRequest: Identifiable {
+nonisolated struct LinkedRequest: Identifiable {
     let link: RequestLink
     let other: RecordsRequest
     /// True when the request looking is the link's source.
