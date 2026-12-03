@@ -248,6 +248,22 @@ final class RequestWorkflowService {
         confirmationNumber: String = "",
         context: ModelContext
     ) {
+        applySubmission(to: request, on: date, method: method, confirmationNumber: confirmationNumber)
+        save(context, undoName: "Mark Submitted")
+        rescheduleNotifications(context: context)
+    }
+
+    /// What marking a request submitted writes, without the save: the
+    /// filed date, the statutory due date under the request's own law,
+    /// the status and the timeline entry. `markSubmitted` and
+    /// `markBatchSubmitted` both file through this, so a request filed
+    /// in a batch gets exactly the deadline it would get on its own.
+    func applySubmission(
+        to request: RecordsRequest,
+        on date: Date,
+        method: SubmissionMethod,
+        confirmationNumber: String = ""
+    ) {
         request.submittedAt = date
         request.submissionMethod = method
         if !confirmationNumber.isEmpty {
@@ -268,8 +284,6 @@ final class RequestWorkflowService {
         )
         // Backdated entry: keep Created chronologically first on the timeline.
         SeedService.repairCreatedEventOrder(of: request)
-        save(context, undoName: "Mark Submitted")
-        rescheduleNotifications(context: context)
     }
 
     /// Records an agency-granted extension and moves the effective deadline.
