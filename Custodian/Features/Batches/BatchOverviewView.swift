@@ -47,7 +47,7 @@ struct BatchOverviewView: View {
         }
         .navigationTitle(batch.displayName)
         .navigationSubtitle(progress.summary)
-        .toolbar { toolbar(progress: progress) }
+        .toolbar { toolbarContent(progress: progress) }
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .submit: BatchSubmitSheet(batch: batch)
@@ -71,7 +71,7 @@ struct BatchOverviewView: View {
     }
 
     @ToolbarContentBuilder
-    private func toolbar(progress: BatchProgress) -> some ToolbarContent {
+    private func toolbarContent(progress: BatchProgress) -> some ToolbarContent {
         ToolbarItem {
             Button {
                 sheet = .submit

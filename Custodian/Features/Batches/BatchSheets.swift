@@ -148,7 +148,7 @@ struct BatchEditSheet: View {
             }
         } onConfirm: {
             // Only an empty name can fail, and Save is disabled for one.
-            try? environment.workflow.updateBatch(batch, name: name, note: note, context: modelContext)
+            _ = try? environment.workflow.updateBatch(batch, name: name, note: note, context: modelContext)
         }
         .onAppear {
             name = batch.name
