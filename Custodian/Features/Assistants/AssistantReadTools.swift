@@ -215,11 +215,39 @@ extension CustodianAssistantToolbox {
         result["preferred_submission_method"] = .string(agency.preferredSubmissionMethodRaw)
         result["notes"] = untrusted(agency.notes)
         result["contacts"] = .array((agency.contacts ?? []).map(contactJSON))
-        result["requests"] = .array(scope.requests(agency.requestList)
+        let requests = scope.requests(agency.requestList)
+        result["scorecard"] = scorecardJSON(reporting.scorecard(for: agency, among: requests, asOf: now()))
+        result["requests"] = .array(requests
             .sorted { ($0.submittedAt ?? $0.createdAt) > ($1.submittedAt ?? $1.createdAt) }
             .map(requestSummary))
         result["notice"] = Self.untrustedNotice
         return AssistantReadOutcome(result: .object(result), summary: "Read agency “\(agency.displayName)”")
+    }
+
+    /// The agency page's Track Record, figure for figure.
+    private func scorecardJSON(_ card: AgencyScorecard) -> JSONValue {
+        func rate(_ value: Double?) -> JSONValue { value.map(JSONValue.number) ?? .null }
+        return [
+            "requests": .int(card.requestCount),
+            "filed": .int(card.filedCount),
+            "open": .int(card.openCount),
+            "overdue": .int(card.overdueCount),
+            "answered": .int(card.answeredCount),
+            "median_days_to_first_response": rate(card.medianDaysToFirstResponse),
+            "deadlines_measured": .int(card.measuredDeadlines),
+            "on_time_rate": rate(card.onTimeRate),
+            "decided": .int(card.decidedCount),
+            "denial_rate": rate(card.denialRate),
+            "release_rate": rate(card.releaseRate),
+            "requests_charged": .int(card.feeCount),
+            "typical_fee": card.typicalFee.map(money) ?? .null,
+            "fees_paid": money(card.feesPaid),
+            "exemptions": .array(card.exemptions.map {
+                ["code": .string($0.id), "name": untrusted($0.name), "claims": .int($0.claims)]
+            }),
+            "summary": .optional(card.summary),
+            "note": "Archived requests aren't counted. Rates are fractions from 0 to 1; null means nothing to measure yet.",
+        ]
     }
 
     func listContacts(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantReadOutcome {

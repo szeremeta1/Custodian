@@ -188,7 +188,7 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "get_agency",
             title: "Get an agency",
-            description: "One agency in full: custodian, email, phone, fax, portal, address, appeal office, notes, and its requests with their status." + untrustedNote,
+            description: "One agency in full: custodian, email, phone, fax, portal, address, appeal office, notes, its scorecard (median days to first response, deadlines kept, denial rate, typical fee, usual exemptions, each with how many requests it rests on), and its requests with their status." + untrustedNote,
             kind: .read,
             properties: [("agency", string("An agency id or exact name."))],
             required: ["agency"]
