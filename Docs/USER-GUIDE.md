@@ -323,6 +323,45 @@ interested", demands you narrow the request, or threatens to close it,
 Custodian logs a flagged timeline event, notifies you, and the
 Still-Interested Response template is ready to answer it.
 
+### Reading a reply
+
+Drop an agency's reply on a request (a PDF, a scan, an email saved as
+.eml, a text file), or add it with **Add Files**. It is filed exactly
+as before. Custodian then reads it, on this Mac, and when the reply
+says something the request doesn't record yet, a banner at the top of
+the request says so: "“Denial letter.pdf” suggests 3 updates".
+
+**Review…** opens the list. Each line is one change, with the words in
+the reply it came from:
+
+- **Mark acknowledged**, on the day of the reply.
+- **Record an extension** to the date the letter names. When the letter
+  invokes one of the law's own extensions ("unusual circumstances") or
+  gives only a number of days, the deadline engine works the date out,
+  holidays included.
+- **Note the agency's own date**, when it says when it expects to
+  answer. It sits beside the statutory due date and never replaces it.
+- **Add a fee**, charged or estimated.
+- **Record an exemption** the letter cites, from the law's catalog.
+- **Record pages** released in full, released in part and withheld.
+- **Record the response**: records provided, partial, no responsive
+  records or denied.
+
+Nothing is switched on to begin with, and nothing changes until you
+press **Apply**. Switch on what is right; a date, an amount, the page
+counts or the outcome can be corrected first, and so can the day the
+reply is dated. Each change you apply is made the same way its own
+sheet would make it, lands on the timeline naming the document it came
+from, and can be undone one step at a time with ⌘Z. **Dismiss** sets
+the suggestions aside; the reply stays filed.
+
+To read a document that is already filed, right-click it under
+Attachments or Correspondence and choose **Read for Updates…**. Records
+the agency released, and anything that proposes nothing, raise no
+banner. The reading is pattern matching, not judgment: it can miss a
+date written an unusual way or misread a scan, which is why you
+confirm every line.
+
 ### Linked requests
 
 A follow-up, a resubmission, a narrowed version, an appeal and the same

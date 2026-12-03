@@ -7,6 +7,27 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Added
 
+- **Reading a reply.** Drop an agency's reply on a request (PDF, scan,
+  .eml or text) and Custodian files it as before, reads it on this Mac
+  and says at the top of the request what it suggests. Review… lists
+  each change with the words it came from: mark acknowledged, record an
+  extension, note the date the agency says it will answer by, add a
+  fee, record the exemptions cited, record pages released and withheld,
+  and record the response.
+  - Nothing is switched on to begin with and nothing changes until you
+    press Apply. Dates, amounts, page counts and the outcome can be
+    corrected first. Each change is made through the same step as its
+    own sheet, is dated the day of the reply, names the document on the
+    timeline, and is its own Undo.
+  - Extension dates come from the deadline engine: the date the letter
+    names, the law's own extension when the letter invokes it, or a
+    number of business or calendar days counted from the current due
+    date on the law's holiday calendar.
+  - Exemptions are matched against the request's law: by subsection
+    ("(b)(6)", "Exemption 6"), by citation or by name.
+  - Right-click a filed attachment or email → Read for Updates… reads
+    it again. Nothing leaves the Mac, and there is no change to stored
+    data.
 - **Batches: one request sent to many agencies.** File → New Batch…
   (⌥⌘N) takes a name, the records you want and any number of agencies,
   and makes one draft request per agency. Each is an ordinary request

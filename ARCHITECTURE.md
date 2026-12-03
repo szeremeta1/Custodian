@@ -27,6 +27,7 @@ describes `main` (schema V10). For using the app, see
 │   DeadlineGlance · NotificationPlan · RequestFilterService │
 │   AttachmentStore · PortfolioUnpacker · OCR ·              │
 │   RedactionScanner · RedactionCheckService ·               │
+│   Intake/ (ReplyReader, ResponseIntakeService) ·           │
 │   Notifications · Email/EML · CorrespondenceTripwire ·     │
 │   Generator/Templates · PDFRenderer · Export ·             │
 │   AppealPacket (contents, renderer, service) ·             │
@@ -523,6 +524,42 @@ library. Results (page numbers and counts, never text) live in
 the file's size and the scanner's version, so they are outside every
 backup and are redone when the file or the scanner changes. Views read
 `redactions.result(for:)`.
+
+### Response intake
+
+A reply dropped on a request (or added with Add Files) is filed by
+`RequestWorkflowService.attachFiles` as always, so fingerprinting, the
+redaction check, portfolio unpacking and the tripwire run unchanged.
+`ResponseIntakeService` (`Core/Services/Intake`, built in
+`AppEnvironment`) wraps that step: it notes which documents are new,
+reads emails at once and other files when `OCRCoordinator
+.onTextExtracted` reports their text, and keeps what each proposes in
+memory per request (`suggestions(for:)`), which `ReplySuggestionBanner`
+shows. Nothing is stored and there is no schema change: a suggestion
+is a convenience, and any filed document can be read again.
+
+`ReplyReader` does the reading and never writes. Given a
+`ReplyDocument` (text, name, an email's date) and `ReplyFacts` (the
+request as it stands, so nothing recorded is proposed twice) it
+returns a `ReplyReading`: the reply's date and a list of
+`ReplyProposal`s, each a `ReplyChange` (acknowledge, extend, stated
+due date, fee, exemption, release, respond) with the sentence it came
+from. Dates are found by `ReplyDateFinder`; fees by the import
+classifier's `DocumentClassifier.labeledFee`; exemptions by the law
+provider (`PublicRecordsLaw.exemptionsCited(in:)`, implemented once in
+`ExemptionFinder` over each provider's own catalog). An extension's
+date is the one the letter names, else the provider's tier through
+`DeadlineEngine.extensionDueDate`, else a day count added to the
+current due date by `DeadlineEngine.date(byAdding:to:lawID:)`. The
+reader does no date arithmetic of its own.
+
+`ReplyReviewModel` is the Review Reply sheet's state: nothing ticked
+to begin with, values correctable. `ResponseIntakeService.apply`
+makes each accepted change through the workflow step its own sheet
+uses (`recordReply`, `grantExtension`, `setAgencyStatedDueDate`,
+`addFee`, `recordExemption`, `recordRelease`, `recordResponse`),
+dated the day of the reply, the outcome last. Each is its own Undo
+step. It is all on-device text matching; no model and no network.
 
 `SearchService` scans fetched models in memory (title, request text, tags,
 agency fields, OCR text, email bodies, notes, templates) — instant at

@@ -56,6 +56,11 @@ struct RequestDetailView: View {
                     ArchivedRequestBanner(request: request)
                 }
 
+                let replies = environment.intake.suggestions(for: request)
+                if !replies.isEmpty {
+                    ReplySuggestionBanner(request: request, readings: replies)
+                }
+
                 header(assessment: assessment)
 
                 if request.submittedAt != nil || !request.registerID.isEmpty {
@@ -173,11 +178,14 @@ struct RequestDetailView: View {
         .sheet(isPresented: $isVerifyingFiles) { IntegrityCheckSheet(request: request) }
         .sheet(isPresented: $isExportingEvidence) { EvidencePackageSheet(request: request) }
         .sheet(isPresented: $isExportingAppealPacket) { AppealPacketSheet(request: request) }
+        .sheet(item: $appState.replyReview) { ReplyReviewSheet(review: $0) }
         .dropDestination(for: URL.self) { urls, _ in
-            let workflow = environment.workflow
+            // Filed as always, then read: a reply's dates, fees and
+            // outcome are suggested, never applied.
+            let intake = environment.intake
             let context = modelContext
             Task {
-                await workflow.attachFiles(urls, to: request, context: context)
+                await intake.attachReplies(urls, to: request, context: context)
             }
             return true
         }
@@ -704,6 +712,7 @@ private struct ExemptionRowView: View {
 
 struct EmailRowView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     let email: EmailMessage
 
@@ -744,6 +753,12 @@ struct EmailRowView: View {
                 Button("Open Original") {
                     let url = environment.attachmentStore.url(forRelativePath: email.storedFileRelativePath)
                     NSWorkspace.shared.open(url)
+                }
+            }
+            if let request = email.request, email.direction == .incoming {
+                Button("Read for Updates…") {
+                    let readings = [environment.intake.reading(of: email)].compactMap { $0 }
+                    appState.replyReview = ReplyReview(request: request, readings: readings)
                 }
             }
             Button("Delete…", role: .destructive) {

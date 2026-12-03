@@ -109,6 +109,9 @@ final class AppState {
     /// Verify Library Integrity, from the File menu.
     var isVerifyingFiles = false
     var workspaceBeingEdited: Workspace?
+    /// The agency replies being reviewed on a request (the Review Reply
+    /// sheet); nil when the sheet is closed.
+    var replyReview: ReplyReview?
     var isCreatingWorkspace = false
     var isInspectorPresented = true
     /// The pane the Settings window shows. Set it before opening Settings
@@ -201,6 +204,7 @@ final class AppState {
         if let template = selectedTemplate, gone(template) { selectedTemplate = nil }
         if let workspace = selectedWorkspace, gone(workspace) { sidebarSelection = .allRequests }
         if let workspace = workspaceBeingEdited, gone(workspace) { workspaceBeingEdited = nil }
+        if let review = replyReview, gone(review.request) { replyReview = nil }
         if let batch = selectedBatch, gone(batch) { sidebarSelection = .allRequests }
         requestsForNewBatch.removeAll(where: gone)
     }

@@ -223,6 +223,15 @@ struct DeadlineEngine {
         return date(adding: window, to: deniedOn, holidayProvider: provider)
     }
 
+    /// `window` counted from `start` on the law's calendar: how far an
+    /// extension stated as a number of days ("an additional ten business
+    /// days") moves a due date. Nil for an unknown law or a window with no
+    /// fixed length.
+    func date(byAdding window: ResponsePeriod, to start: Date, lawID: String) -> Date? {
+        guard let law = lawRegistry.law(id: lawID) else { return nil }
+        return date(adding: window, to: start, holidayProvider: law.holidayProvider)
+    }
+
     /// `window` counted from `start` (day zero). Calendar-day windows count
     /// every day but move a final weekend or holiday to the next business
     /// day; business-day windows skip weekends and holidays throughout.
