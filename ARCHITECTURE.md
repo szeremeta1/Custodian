@@ -13,8 +13,8 @@ describes `main` (schema V9). For using the app, see
 ┌────────────────────────────────────────────────────────────┐
 │ Features/            SwiftUI views + screen-level models   │
 │   Root · Requests · Documents · Attachments · Dashboard ·  │
-│   Reports · Agencies · Contacts · Generator ·              │
-│   Templates · Import · ImportExport · Setup ·              │
+│   Reports · Agencies · Letters · Import · ImportExport ·   │
+│   Setup ·                                                  │
 │   Assistants · Workspaces · Settings · Security · Shared   │
 ├────────────────────────────────────────────────────────────┤
 │ App/                 Composition root & window state       │
@@ -646,15 +646,26 @@ without touching features. See [SECURITY.md](SECURITY.md).
 ## Navigation and menus
 
 `SidebarItem.fixedDestinations` (`SidebarDestinations.swift`) is the one
-list of fixed sidebar destinations, their titles, symbols and ⌘1–⌘9
+list of fixed sidebar destinations (six: Dashboard, All Requests,
+Documents, Reports, Agencies, Letters), their titles, symbols and ⌘-digit
 shortcuts; the sidebar and the Go menu both read it, so shortcuts always
-count down the sidebar. `AppCommands` adds the File, Edit, Request, Go and
+count down the sidebar. Contacts have no section of their own: they are
+listed on their agency's page (`AgencyContactsSection`) and edited in a
+sheet (`AppState.contactBeingEdited`, `AppState.open(_: Contact)`).
+Letters is the template list beside either the filled letter or the
+template's wording (`AppState.letterPane`); `AppState.composeLetter(for:)`
+is the one way a screen starts a letter for a request, and
+`LetterTemplateChoice` picks the template it lands on. The Dashboard
+shows only today's work; analysis belongs to Statistics
+(`ReportingService`). `AppCommands` adds the File, Edit, Request, Go and
 Help commands and disables them while the app is locked; the Request
 menu reads the focused request's actions (`FocusedValues.requestActions`),
 so each item is dimmed when it doesn't apply. `NavigationRestoration`
 turns the sidebar selection and selected request into strings kept in
 scene storage, and back on relaunch; anything deleted since restores to
-nothing rather than to a dead model.
+nothing rather than to a dead model, and the key of a section since
+merged into another (`contacts`, `generator`, `templates`) restores to
+the section that took it in.
 
 The Setup Assistant (`Features/Setup`) is a sheet on the main window. It
 opens by itself when the library is empty and `AppSettings.setupCompleted`
