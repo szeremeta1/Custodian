@@ -64,6 +64,19 @@ nonisolated enum AssistantParity {
         .init("Request menu", "Link a request to the one it builds on", labels: ["Link to Request…", "Link Request", "Remove Link"],
               tools: ["link_requests", "unlink_requests", "get_request"]),
         .init("Request window", "Open a linked request", labels: ["Open Request"], tools: ["get_request"]),
+        // Batches
+        .init("File menu", "New batch: one request drafted for many agencies", labels: ["New Batch…", "Create Batch"],
+              tools: ["create_request", "add_to_batch"]),
+        .init("Batch page", "Read a batch's grid and export its progress", labels: ["Export Progress…"], tools: ["list_batches", "get_batch"]),
+        .init("Batch page", "Send the batch's request to more agencies", labels: ["Add Agencies…"], tools: ["create_request", "add_to_batch"]),
+        .init("Batch page", "Mark every unfiled request in a batch submitted", tools: ["get_batch", "set_status"]),
+        .init("Batch page", "Save a letter for every agency in a batch", labels: ["Save Letters…"], tools: ["get_batch", "generate_letter"]),
+        .init("Request list", "Add requests to a batch, or take them out", labels: ["Add to Batch", "Remove from Batch"],
+              tools: ["add_to_batch", "remove_from_batch"]),
+        .init("Batch page and sidebar", "Rename a batch or change its note", labels: ["Edit Batch…"],
+              userOnly: "A batch's name and note are the user's own label for the group. Assistants read them with get_batch and name a new batch with add_to_batch."),
+        .init("Batch page and sidebar", "Remove a batch", labels: ["Remove Batch…", "Remove Batch"],
+              userOnly: "Removing a batch ungroups every request in it at once. Assistants take requests out one at a time with remove_from_batch, each with its own Undo."),
         .init("Request menu", "Release ledger: pages released in full, in part and withheld",
               labels: ["Record Release…", "Edit Release…", "Delete Release…", "Delete Release"], tools: ["record_release", "update_release", "remove_release"]),
         .init("Request menu", "Log a call, portal message or conversation", labels: ["Log Contact…", "Log Contact"], tools: ["log_contact"]),
@@ -191,6 +204,9 @@ nonisolated enum AssistantParity {
         "removeAttachmentKeepingFile": "remove_attachment", "removeEmailKeepingFile": "remove_email",
         "linkRequests": "link_requests", "removeLink": "unlink_requests", "recordRelease": "record_release",
         "updateRelease": "update_release", "deleteRelease": "remove_release", "logContact": "log_contact",
+        "createBatch": "add_to_batch", "addAgencies": "add_to_batch", "addRequests": "add_to_batch", "groupIntoNewBatch": "add_to_batch",
+        "removeFromBatch": "remove_from_batch", "markBatchSubmitted": "set_status", "unfiledRequests": "get_batch",
+        "updateBatch": "user only: a batch's name and note", "deleteBatch": "user only: removing a batch",
     ]
 
     /// Every tool any entry names.

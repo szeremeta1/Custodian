@@ -20,6 +20,14 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Request menu | Add a fee | `add_fee`, `mark_fee_paid` |
 | Request menu | Link a request to the one it builds on | `link_requests`, `unlink_requests`, `get_request` |
 | Request window | Open a linked request | `get_request` |
+| File menu | New batch: one request drafted for many agencies | `create_request`, `add_to_batch` |
+| Batch page | Read a batch's grid and export its progress | `list_batches`, `get_batch` |
+| Batch page | Send the batch's request to more agencies | `create_request`, `add_to_batch` |
+| Batch page | Mark every unfiled request in a batch submitted | `get_batch`, `set_status` |
+| Batch page | Save a letter for every agency in a batch | `get_batch`, `generate_letter` |
+| Request list | Add requests to a batch, or take them out | `add_to_batch`, `remove_from_batch` |
+| Batch page and sidebar | Rename a batch or change its note | Not offered. A batch's name and note are the user's own label for the group. Assistants read them with get_batch and name a new batch with add_to_batch. |
+| Batch page and sidebar | Remove a batch | Not offered. Removing a batch ungroups every request in it at once. Assistants take requests out one at a time with remove_from_batch, each with its own Undo. |
 | Request menu | Release ledger: pages released in full, in part and withheld | `record_release`, `update_release`, `remove_release` |
 | Request menu | Log a call, portal message or conversation | `log_contact` |
 | Request menu | Start an appeal | `add_appeal` |
@@ -92,6 +100,10 @@ Read tools work in any access mode. Write tools need write access, are logged in
 
 | Tool | Kind | What it does |
 |---|---|---|
+| `list_batches` | read | List batches |
+| `get_batch` | read | Read a batch |
+| `add_to_batch` | write | Add a request to a batch |
+| `remove_from_batch` | write | Take a request out of its batch |
 | `create_agency` | write | Add an agency |
 | `update_agency` | write | Edit an agency |
 | `remove_agency` | write | Remove an agency |
