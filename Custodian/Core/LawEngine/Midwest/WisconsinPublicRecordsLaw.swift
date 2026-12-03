@@ -48,6 +48,7 @@ nonisolated struct WisconsinPublicRecordsLaw: PublicRecordsLaw {
             AppealVenue(
                 id: "wi-mandamus",
                 name: "Mandamus",
+                isCourt: true,
                 summary: "A mandamus action in circuit court (Wis. Stat. 19.37(1)(a)). A requester who prevails in whole or substantial part recovers attorney fees and at least $100 in damages; punitive damages for arbitrary and capricious denials.",
                 filingWindow: nil,
                 practiceNote: "No general filing deadline, but the request must be in writing before suing. Incarcerated or committed requesters must file within 90 days of the denial."

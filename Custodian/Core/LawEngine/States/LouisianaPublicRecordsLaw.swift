@@ -122,6 +122,7 @@ nonisolated struct LouisianaPublicRecordsLaw: PublicRecordsLaw {
             AppealVenue(
                 id: "la-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "Mandamus, injunction or declaratory relief (R.S. 44:35). Fees are mandatory if you prevail fully; penalties up to $100 a day for an unreasonable failure to respond, paid by the public body since 2024.",
                 filingWindow: nil,
                 practiceNote: "You may sue at once on a written denial, or after five business days with no written determination or estimate. The Attorney General gives advisory opinions only."

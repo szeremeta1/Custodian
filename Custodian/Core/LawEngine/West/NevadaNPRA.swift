@@ -61,6 +61,7 @@ nonisolated struct NevadaNPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "nv-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "Application in the county where the record is held, for a denial, unreasonable delay or improper fee (NRS 239.011). Given priority; fees to a prevailing requester; no exhaustion.",
                 filingWindow: nil,
                 practiceNote: "No statutory filing window was found. Willful violations carry civil penalties under NRS 239.340."

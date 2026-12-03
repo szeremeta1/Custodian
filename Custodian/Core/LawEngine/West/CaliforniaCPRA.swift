@@ -56,6 +56,7 @@ nonisolated struct CaliforniaCPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "ca-superior-court",
                 name: "Superior Court",
+                isCourt: true,
                 summary: "Petition for a writ of mandate, or injunctive or declaratory relief (Gov. Code §§ 7923.000, 7923.100). No exhaustion; a prevailing requester recovers fees (§ 7923.115).",
                 filingWindow: nil,
                 practiceNote: "The CPRA sets no filing deadline."
@@ -63,6 +64,7 @@ nonisolated struct CaliforniaCPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "ca-appellate-writ",
                 name: "Court of Appeal",
+                isCourt: true,
                 summary: "Review of the trial court's order is only by extraordinary writ (Gov. Code § 7923.500).",
                 filingWindow: .calendarDays(20),
                 practiceNote: "20 days from service of the notice of entry of the order; 5 more if it was served by mail, and up to 20 more for good cause."

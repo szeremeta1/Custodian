@@ -14,6 +14,7 @@ nonisolated struct VirginiaFOIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Virginia FOIA" }
+    var statuteName: String { "Virginia Freedom of Information Act" }
     var citation: String { "Va. Code § 2.2-3700 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -129,6 +130,7 @@ nonisolated struct VirginiaFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "va-mandamus",
                 name: "Petition for mandamus or injunction",
+                isCourt: true,
                 summary: "General district or circuit court (for state agencies: where you live, or the City of Richmond), Va. Code § 2.2-3713. A petitioner who substantially prevails recovers attorney's fees.",
                 filingWindow: nil,
                 practiceNote: "Serve the public body a copy at least three working days before filing to get a hearing within seven days. The statute sets no filing deadline."

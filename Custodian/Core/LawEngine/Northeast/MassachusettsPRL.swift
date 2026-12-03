@@ -56,6 +56,7 @@ nonisolated struct MassachusettsPRL: PublicRecordsLaw {
             AppealVenue(
                 id: "ma-superior-court",
                 name: "Superior Court",
+                isCourt: true,
                 summary: "Direct suit without appealing first (c. 66, § 10A(c)); records are presumed public and fees are presumptively awarded. A Supervisor's decision is reviewed instead by certiorari.",
                 filingWindow: nil,
                 practiceNote: "A direct suit has no statutory deadline. Certiorari review of a Supervisor's decision must be filed within 60 days (G.L. c. 249, § 4)."

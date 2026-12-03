@@ -14,6 +14,7 @@ nonisolated struct NewMexicoIPRA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "New Mexico IPRA" }
+    var statuteName: String { "New Mexico Inspection of Public Records Act" }
     var citation: String { "NMSA 1978, §§ 14-2-1 to 14-2-12" }
 
     var jurisdiction: Jurisdiction {
@@ -57,6 +58,7 @@ nonisolated struct NewMexicoIPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "nm-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "Mandamus or injunction; no exhaustion. A successful requester recovers damages, costs and fees, and up to $100 a day for an untimely written denial (§§ 14-2-11, 14-2-12).",
                 filingWindow: nil,
                 practiceNote: "IPRA sets no filing deadline; a general limitations period may apply."

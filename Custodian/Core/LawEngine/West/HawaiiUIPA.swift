@@ -16,6 +16,7 @@ nonisolated struct HawaiiUIPA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Hawaii UIPA" }
+    var statuteName: String { "Hawaii Uniform Information Practices Act (Modified)" }
     var citation: String { "HRS ch. 92F; HAR chs. 2-71, 2-73" }
 
     var jurisdiction: Jurisdiction {
@@ -72,6 +73,7 @@ nonisolated struct HawaiiUIPA: PublicRecordsLaw {
             AppealVenue(
                 id: "hi-circuit-court",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "Action to compel, heard de novo; a prevailing requester recovers fees (HRS § 92F-15).",
                 // Two years; 730 days is a day early across a February 29.
                 filingWindow: .calendarDays(730),

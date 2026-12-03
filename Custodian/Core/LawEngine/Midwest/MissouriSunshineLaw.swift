@@ -69,6 +69,7 @@ nonisolated struct MissouriSunshineLaw: PublicRecordsLaw {
             AppealVenue(
                 id: "mo-circuit-court",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "Judicial enforcement in the circuit court of the county where the body has its principal place of business (RSMo 610.027). The body bears the burden of showing compliance. Penalties up to $1,000 for knowing and $5,000 for purposeful violations, with attorney fees.",
                 filingWindow: .calendarDays(365),
                 practiceNote: "Sue within one year of when the violation is ascertainable, and never more than two years after it (610.027.5). Custodian counts one year from the denial."

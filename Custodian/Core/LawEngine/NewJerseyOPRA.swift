@@ -14,6 +14,7 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "New Jersey OPRA" }
+    var statuteName: String { "New Jersey Open Public Records Act" }
     var citation: String { "N.J.S.A. 47:1A-1 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -85,6 +86,7 @@ nonisolated struct NewJerseyOPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "nj-superior-court",
                 name: "Superior Court of New Jersey",
+                isCourt: true,
                 summary: "Summary action in the Law Division by verified complaint and order to show cause. Fees are discretionary, and mandatory only for an unreasonable, bad-faith or knowing and willful denial.",
                 filingWindow: .calendarDays(45),
                 practiceNote: "Within 45 days of the denial (N.J.S.A. 47:1A-6; earlier Mason v. City of Hoboken, 196 N.J. 51 (2008)). If the agency produces the records within seven business days of service, the case is dismissed without prejudice."

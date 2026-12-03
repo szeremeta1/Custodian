@@ -105,6 +105,7 @@ nonisolated struct TennesseePublicRecordsAct: PublicRecordsLaw {
             AppealVenue(
                 id: "tn-court-petition",
                 name: "Chancery or Circuit Court petition",
+                isCourt: true,
                 summary: "Petition by a Tennessee citizen under § 10-7-505 for a show-cause order; the entity must justify nondisclosure by a preponderance of the evidence.",
                 filingWindow: nil,
                 practiceNote: "State records: Davidson County, the county where the records are, or your county of residence. Fees only if the entity knew the record was public and willfully refused. No statutory filing deadline."

@@ -97,6 +97,7 @@ nonisolated struct OklahomaOpenRecordsAct: PublicRecordsLaw {
             AppealVenue(
                 id: "ok-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "Declaratory or injunctive relief for any person denied access (§ 24A.17(B)), with reasonable attorney's fees to a successful requestor.",
                 filingWindow: nil,
                 practiceNote: "Give the body written notice of intent to sue at least 10 business days before filing, with a copy to the Attorney General (§ 24A.17(C), 2024)."

@@ -14,6 +14,7 @@ nonisolated struct SouthCarolinaFOIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "South Carolina FOIA" }
+    var statuteName: String { "South Carolina Freedom of Information Act" }
     var citation: String { "S.C. Code Ann. § 30-4-10 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -94,6 +95,7 @@ nonisolated struct SouthCarolinaFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "sc-circuit-court",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "Declaratory judgment or injunction (§ 30-4-100(A)), with an initial hearing within 10 days of service and a final ruling targeted within six months. The court may award attorney's fees to a prevailing party.",
                 filingWindow: .calendarDays(365),
                 practiceNote: "File within one year of the violation, or one year after a public vote in public session if later; Custodian counts the year as 365 days, which is never later than the real deadline. The statute gives the action to \u{201C}a citizen of the State\u{201D}: a non-resident should consider a South Carolina co-plaintiff."

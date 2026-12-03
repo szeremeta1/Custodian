@@ -93,6 +93,7 @@ nonisolated struct GeorgiaOpenRecordsAct: PublicRecordsLaw {
             AppealVenue(
                 id: "ga-superior-court",
                 name: "Superior Court",
+                isCourt: true,
                 summary: "Action by any person, or by the Attorney General, to enforce the Act (§ 50-18-73). Fees are awarded when the agency acted without substantial justification.",
                 filingWindow: nil,
                 practiceNote: "No statutory filing deadline. Knowing and willful failures to meet the time limits carry fines of up to $1,000, and $2,500 for repeats within 12 months (§ 50-18-74)."

@@ -56,6 +56,7 @@ nonisolated struct NorthDakotaOpenRecords: PublicRecordsLaw {
             AppealVenue(
                 id: "nd-civil-action",
                 name: "District Court",
+                isCourt: true,
                 summary: "A civil action in the county of the entity’s principal office, otherwise Burleigh County (44-04-21.2). Attorney fees, and $1,000 or actual damages for knowing violations.",
                 filingWindow: .calendarDays(60),
                 practiceNote: "Due within 60 days of when you knew of the violation, or 30 days after an AG opinion, whichever is later. Give three working days’ notice before suing for fees or damages."

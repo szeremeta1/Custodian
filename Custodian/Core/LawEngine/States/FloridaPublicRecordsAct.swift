@@ -108,6 +108,7 @@ nonisolated struct FloridaPublicRecordsAct: PublicRecordsLaw {
             AppealVenue(
                 id: "fl-circuit-court",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "Civil action to enforce chapter 119, set for an immediate hearing with priority (§ 119.11). Fees and costs are awarded on an unlawful refusal (§ 119.12).",
                 filingWindow: nil,
                 practiceNote: "To recover attorney's fees, deliver written notice to the custodian at least five business days before filing (§ 119.12(1)(b)). An agency must comply with an order within 48 hours."

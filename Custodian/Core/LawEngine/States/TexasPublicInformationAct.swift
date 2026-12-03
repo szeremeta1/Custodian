@@ -110,6 +110,7 @@ nonisolated struct TexasPublicInformationAct: PublicRecordsLaw {
             AppealVenue(
                 id: "tx-mandamus",
                 name: "Writ of mandamus",
+                isCourt: true,
                 summary: "District court suit by the requestor (§ 552.321) when the body won't ask for a ruling, won't supply information, or won't release what the AG ruled public. A plaintiff who substantially prevails recovers attorney's fees (§ 552.323).",
                 filingWindow: nil,
                 practiceNote: "No statutory filing deadline. File in the county of the body's main offices."

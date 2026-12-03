@@ -55,6 +55,7 @@ nonisolated struct ArizonaPRL: PublicRecordsLaw {
             AppealVenue(
                 id: "az-special-action",
                 name: "Superior Court (special action)",
+                isCourt: true,
                 summary: "Challenge a denial or deemed denial without exhausting any agency appeal; fees if you substantially prevail (A.R.S. § 39-121.02).",
                 filingWindow: nil,
                 practiceNote: "No statutory filing deadline, but delay risks a laches defense; file promptly."

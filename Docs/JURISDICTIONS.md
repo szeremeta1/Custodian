@@ -74,7 +74,9 @@ primary source marked unverified.
 
 Adding another law (a territory, a city ordinance, a foreign statute)
 means writing one provider (and usually one holiday calendar),
-registering it, and optionally seeding templates. Deadlines, the extension sheet, the exemption
+registering it. The any-law letters (request, follow-up, appeal) read the
+provider too, so a new law has letters at once; seeding templates of its
+own is optional. Deadlines, the extension sheet, the exemption
 ledger, appeal venues, the request linter and the governing-law pickers
 all read the provider, so most of the app needs no change.
 
@@ -140,6 +142,9 @@ nonisolated struct ExampleStatePRA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Example State PRA" }
+    /// The full name a letter cites. Leave it out when `displayName`
+    /// already is that name.
+    var statuteName: String { "Example State Public Records Act" }
     var citation: String { "Ex. Stat. § 1-101 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -171,6 +176,7 @@ nonisolated struct ExampleStatePRA: PublicRecordsLaw {
                         summary: "Administrative appeal of a denial.",
                         filingWindow: .businessDays(15)),
             AppealVenue(id: "ex-court", name: "Court of Common Pleas",
+                        isCourt: true,
                         summary: "Judicial review of the appeals officer's decision.",
                         filingWindow: .calendarDays(30)),
         ]
@@ -206,11 +212,12 @@ What each requirement drives:
 | --- | --- |
 | `id` | Persisted keys everywhere. Stable forever; never reuse one. |
 | `displayName`, `citation`, `jurisdiction` | Law pickers, badges, letters, reports |
-| `terminology` | Wording in the editor, inspector, generator and appeal views |
+| `statuteName` | The statute's full name in letters (`{{LAW_NAME}}`); defaults to `displayName` |
+| `terminology` | Wording in the editor, inspector, generator and appeal views, and the `{{REQUEST_NOUN}}`, `{{CUSTODIAN_TITLE}}`, `{{DENIAL_TERM}}` and `{{LAW_SHORT_NAME}}` letter tokens |
 | `responsePeriod`, `holidayProvider` | `responseDueDate(forSubmissionOn:)` and every deadline assessment |
 | `submissionMethods` | Method pickers when marking a request submitted |
 | `forms` | Form metadata for the law (the files themselves live in Forms) |
-| `appealOptions` | The Appeal sheet's venues; `filingWindow` feeds `DeadlineEngine.appealFilingDeadline` (nil = no fixed window) |
+| `appealOptions` | The Appeal sheet's venues; `filingWindow` feeds `DeadlineEngine.appealFilingDeadline` (nil = no fixed window). Set `isCourt: true` on a court, suit or writ: the appeal-letter draft is offered only for the other venues |
 | `appealGuidance`, `practiceNotes` | Guidance on denial and pointers in the request editor |
 | `appealPacketProfile(for:)` | The appeal packet's wording for a venue: the filing's name, what the two sides are called, the provision. Optional: the default builds "<statute> Appeal", Requester against `terminology.custodianTitle`. Override it when a venue has its own words (the GRC's Complainant and Custodian of Record) |
 | `extensionTiers` | The Grant Extension sheet's reasons; `requiresNoticeWithinOriginalWindow` drives the sheet's late-notice warning (note that `RecordsRequest.extensionNoticeWasLate`, which flags the timeline and inspector, applies to every tier) |
@@ -248,8 +255,13 @@ Governing-law pickers list `lawRegistry.all` in registration order.
 
 ## 5. Seed its templates (optional)
 
-Only OPRA and FOIA have built-in templates so far; any law works with the
-user's own. Built-in templates live in `SeedService.templateSpecs`
+Every registered law already has a request letter, a follow-up and an
+appeal letter: the three any-law templates (`lawID:
+RequestTemplate.anyLawID`) take their wording from the provider through
+`LawLetterContext`. Seed a template of the law's own only when its
+procedure needs different text, as the GRC complaint and the FOIA appeal
+do; `RequestGeneratorService.preferredTemplate` then picks it ahead of the
+any-law one. Built-in templates live in `SeedService.templateSpecs`
 (`Custodian/Core/Persistence/SeedService.swift`). Add specs with a stable
 `identifier` (prefixed with the law, e.g. `us-ex-pra-standard-request`),
 the `kind`, the body with `{{TOKEN}}` placeholders, and

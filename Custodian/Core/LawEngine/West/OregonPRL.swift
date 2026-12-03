@@ -88,6 +88,7 @@ nonisolated struct OregonPRL: PublicRecordsLaw {
             AppealVenue(
                 id: "or-circuit",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "De novo review after the AG or DA rules, or directly against an elected official (ORS 192.411(2), 192.415(1)(b), 192.431).",
                 filingWindow: nil,
                 practiceNote: "The statute sets no limitations period; a requester who prevails recovers attorney fees (ORS 192.431)."

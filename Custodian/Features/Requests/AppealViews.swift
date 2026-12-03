@@ -129,9 +129,9 @@ struct AppealCardView: View {
             // Next actions, in lifecycle order.
             HStack(spacing: 10) {
                 if appeal.status == .preparing {
-                    // Each venue drafts from its own seeded template; venues
-                    // without one (Superior Court, OGIS, district court)
-                    // must not get a mislabeled GRC draft.
+                    // A venue drafts from the letter written for it, or
+                    // from the any-law appeal letter; a court gets no
+                    // draft, because its filing is a pleading.
                     if venueTemplate != nil {
                         Button {
                             openGenerator()
@@ -211,15 +211,9 @@ struct AppealCardView: View {
         appeal.venueID == "nj-grc"
     }
 
-    /// The seeded template written for this appeal's venue, if any.
+    /// The letter this appeal is drafted from, if its venue takes one.
     private var venueTemplate: RequestTemplate? {
-        let identifier: String? = switch appeal.venueID {
-        case "nj-grc": "nj-grc-complaint"
-        case "foia-agency-appeal": "us-foia-admin-appeal"
-        default: nil
-        }
-        guard let identifier else { return nil }
-        return templates.first { $0.builtInIdentifier == identifier }
+        environment.generator.appealTemplate(venueID: appeal.venueID, lawID: request.lawID, from: templates)
     }
 
     private func openGenerator() {

@@ -47,6 +47,7 @@ nonisolated struct MinnesotaDataPractices: PublicRecordsLaw {
         }
     }
 
+    var statuteName: String { "Minnesota Government Data Practices Act" }
     var citation: String { "Minn. Stat. ch. 13" }
 
     var jurisdiction: Jurisdiction {
@@ -113,6 +114,7 @@ nonisolated struct MinnesotaDataPractices: PublicRecordsLaw {
             AppealVenue(
                 id: "mn-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "An action to compel compliance, for an injunction, or for damages (13.08). Costs and attorney fees, a civil penalty up to $1,000, and $1,000 to $15,000 per willful violation.",
                 filingWindow: nil,
                 practiceNote: "Chapter 13 sets no limitations period for these actions."

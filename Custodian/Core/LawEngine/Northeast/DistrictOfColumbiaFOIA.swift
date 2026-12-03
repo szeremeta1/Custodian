@@ -15,6 +15,7 @@ nonisolated struct DistrictOfColumbiaFOIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "D.C. FOIA" }
+    var statuteName: String { "District of Columbia Freedom of Information Act" }
     var citation: String { "D.C. Code § 2-531 et seq." }
 
     /// The District isn't a state, but it sits at the state level of the
@@ -58,6 +59,7 @@ nonisolated struct DistrictOfColumbiaFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "dc-superior-court",
                 name: "D.C. Superior Court",
+                isCourt: true,
                 summary: "Suit for injunctive or declaratory relief after the Mayor denies or misses the deadline, or directly after a deemed denial (§§ 2-532(e), 2-537). De novo review; prevailing requesters recover fees.",
                 filingWindow: nil,
                 practiceNote: "The FOIA statute sets no limitations period; whether the general three-year period applies is unverified."

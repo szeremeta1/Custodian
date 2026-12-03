@@ -46,6 +46,7 @@ nonisolated struct ColoradoCORA: PublicRecordsLaw {
             AppealVenue(
                 id: "co-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "Application for an order to show cause (C.R.S. § 24-72-204(5)). A prevailing applicant recovers costs and attorney fees.",
                 filingWindow: nil,
                 practiceNote: "At least 14 days before filing (3 business days for an expedited hearing), give the custodian written notice of intent to sue; the custodian must meet or talk with you."
@@ -53,6 +54,7 @@ nonisolated struct ColoradoCORA: PublicRecordsLaw {
             AppealVenue(
                 id: "co-ccjra-district-court",
                 name: "District Court (criminal justice records)",
+                isCourt: true,
                 summary: "Review of a denial under the Criminal Justice Records Act (C.R.S. § 24-72-305(7)); fees only if the denial was arbitrary or capricious.",
                 filingWindow: nil
             ),

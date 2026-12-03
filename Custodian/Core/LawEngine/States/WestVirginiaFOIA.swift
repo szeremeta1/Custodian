@@ -14,6 +14,7 @@ nonisolated struct WestVirginiaFOIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "West Virginia FOIA" }
+    var statuteName: String { "West Virginia Freedom of Information Act" }
     var citation: String { "W. Va. Code § 29B-1-1 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -87,6 +88,7 @@ nonisolated struct WestVirginiaFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "wv-circuit-court",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "Injunctive or declaratory relief in the circuit court of the county where the record is kept, heard de novo with the burden on the public body (§ 29B-1-5). A requester who wins recovers attorney's fees and costs (§ 29B-1-7).",
                 filingWindow: nil,
                 practiceNote: "No administrative appeal and no statutory filing deadline. A willful violation is a misdemeanor (§ 29B-1-6)."

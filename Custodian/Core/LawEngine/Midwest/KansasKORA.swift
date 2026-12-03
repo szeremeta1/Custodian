@@ -14,6 +14,7 @@ nonisolated struct KansasKORA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Kansas KORA" }
+    var statuteName: String { "Kansas Open Records Act" }
     var citation: String { "K.S.A. 45-215 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -88,6 +89,7 @@ nonisolated struct KansasKORA: PublicRecordsLaw {
             AppealVenue(
                 id: "ks-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "An action to enforce KORA in the district court of the county where the records are (K.S.A. 45-222). Attorney fees are awarded if the denial was not in good faith and lacked a reasonable basis.",
                 filingWindow: nil,
                 practiceNote: "KORA sets no limitations period; a general statute of limitations may apply, so don’t sit on a denial."

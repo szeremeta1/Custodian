@@ -66,6 +66,7 @@ nonisolated struct SouthDakotaOpenRecords: PublicRecordsLaw {
             AppealVenue(
                 id: "sd-circuit-court",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "A civil action by summons instead of hearing-examiner review (SDCL 1-27-38), or an appeal of the hearing examiner’s decision under chapter 1-26 (SDCL 1-27-41).",
                 filingWindow: .calendarDays(90),
                 practiceNote: "A civil action is due within 90 days of the denial. An appeal of a hearing-examiner decision is due within 30 days after notice of that decision (SDCL 1-26-31)."

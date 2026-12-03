@@ -14,6 +14,7 @@ nonisolated struct DelawareFOIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Delaware FOIA" }
+    var statuteName: String { "Delaware Freedom of Information Act" }
     var citation: String { "29 Del. C. § 10001 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -64,6 +65,7 @@ nonisolated struct DelawareFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "de-superior-court",
                 name: "Superior Court",
+                isCourt: true,
                 summary: "Suit against a local public body within 60 days of the denial, or an on-the-record appeal of the Attorney General's determination within 60 days of it (§ 10005(b)).",
                 filingWindow: .calendarDays(60),
                 practiceNote: "The window shown runs from the denial, which is right for a suit against a local body. An appeal of the Attorney General's determination runs 60 days from that determination instead."

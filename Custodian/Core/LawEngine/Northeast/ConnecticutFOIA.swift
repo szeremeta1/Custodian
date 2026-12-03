@@ -14,6 +14,7 @@ nonisolated struct ConnecticutFOIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Connecticut FOIA" }
+    var statuteName: String { "Connecticut Freedom of Information Act" }
     var citation: String { "Conn. Gen. Stat. § 1-200 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -65,6 +66,7 @@ nonisolated struct ConnecticutFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "ct-superior-court",
                 name: "Superior Court",
+                isCourt: true,
                 summary: "Administrative appeal of the Commission's final decision (§ 1-206(d); § 4-183), in New Britain or your home judicial district.",
                 filingWindow: nil,
                 practiceNote: "Within 45 days after the Commission mails its final decision (§ 4-183(c); read from an unofficial copy, so confirm) — counted from that decision, not from the denial."

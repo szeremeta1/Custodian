@@ -14,6 +14,7 @@ nonisolated struct IllinoisFOIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Illinois FOIA" }
+    var statuteName: String { "Illinois Freedom of Information Act" }
     var citation: String { "5 ILCS 140" }
 
     var jurisdiction: Jurisdiction {
@@ -97,6 +98,7 @@ nonisolated struct IllinoisFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "il-circuit-court",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "A suit for injunctive or declaratory relief (5 ILCS 140/11); no need to go to the PAC first. A prevailing requester is awarded attorney fees; willful violations carry a $2,500–$5,000 civil penalty.",
                 filingWindow: nil,
                 practiceNote: "Section 11 sets no filing deadline. Suing ends any pending PAC review of the same denial."
