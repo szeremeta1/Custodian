@@ -44,6 +44,8 @@ final class AppEnvironment {
     /// Assembles the record that goes with an appeal as one PDF.
     let appealPackets: AppealPacketService
     let generator: RequestGeneratorService
+    /// Reads a batch (one request sent to many agencies) as a grid.
+    let batches: RequestBatchService
     let workflow: RequestWorkflowService
     /// Every import (requests and documents, from any entry point).
     let importEngine: ImportEngine
@@ -105,7 +107,11 @@ final class AppEnvironment {
         self.email = EmailService()
         let appLock = AppLockService(settings: settings)
         self.appLock = appLock
-        self.generator = RequestGeneratorService(lawRegistry: lawRegistry)
+        let generator = RequestGeneratorService(lawRegistry: lawRegistry)
+        self.generator = generator
+        self.batches = RequestBatchService(
+            agenda: agenda, statusCatalog: statusCatalog, lawRegistry: lawRegistry, generator: generator, settings: settings
+        )
         self.backup = BackupService()
         let integrity = IntegrityService(attachmentStore: attachmentStore)
         self.integrity = integrity
