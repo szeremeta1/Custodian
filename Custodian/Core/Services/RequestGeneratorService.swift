@@ -73,7 +73,7 @@ final class RequestGeneratorService {
     ) -> RequestTemplate? {
         func rank(_ template: RequestTemplate) -> [Int] {
             let tailored = template.agency != nil
-            let tailoredHere = tailored && template.agency?.persistentModelID == agency?.persistentModelID
+            let tailoredHere = tailored && template.agency === agency
             return [
                 tailoredHere ? 0 : 1,
                 template.lawID == lawID ? 0 : 1,
