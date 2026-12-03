@@ -629,7 +629,7 @@ extension CustodianAssistantToolbox {
         if let id = try arguments.string("template") {
             template = try self.template(id)
         } else {
-            guard let match = generator.preferredTemplate(kind: .requestLetter, lawID: request.lawID, agency: request.agency,
+            guard let match = RequestGeneratorService.preferredTemplate(kind: .requestLetter, lawID: request.lawID, agency: request.agency,
                                                           from: fetchAll(RequestTemplate.self)) else {
                 throw AssistantToolError.notFound("There's no request-letter template. Use list_templates.")
             }

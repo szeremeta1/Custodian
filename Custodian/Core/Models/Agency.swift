@@ -87,6 +87,14 @@ extension Agency {
 
     var requestList: [RecordsRequest] { requests ?? [] }
 
+    /// The people at the agency, in the order its page lists them.
+    var contactList: [Contact] { Contact.directoryOrder(contacts ?? []) }
+
+    /// Their names, for the agency list's filter field.
+    var contactNames: String {
+        (contacts ?? []).map(\.name).joined(separator: " ")
+    }
+
     /// The agency's blank forms, by name.
     var formList: [FormTemplate] {
         (forms ?? []).sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }

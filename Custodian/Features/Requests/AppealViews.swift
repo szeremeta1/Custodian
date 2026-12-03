@@ -205,9 +205,8 @@ struct AppealCardView: View {
     }
 
     private func openGenerator() {
-        appState.selectedRequestForGeneration = request
         appState.selectedTemplate = venueTemplate
-        appState.sidebarSelection = .generator
+        appState.composeLetter(for: request)
     }
 }
 

@@ -292,7 +292,7 @@ struct ExemptionLedgerTests {
         #expect(claim.outcome == .released)
     }
 
-    @Test("Dashboard win rates roll up per exemption code")
+    @Test("Statistics win rates roll up per exemption code")
     func winRates() {
         let environment = makeTestEnvironment()
         let context = environment.modelContainer.mainContext
@@ -310,15 +310,10 @@ struct ExemptionLedgerTests {
         try? context.save()
 
         let requests = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
-        let metrics = DashboardMetrics(
-            requests: requests,
-            statusCatalog: environment.statusCatalog,
-            agenda: environment.agenda.agenda(for: requests)
-        )
-        let stat = metrics.exemptionStats.first { $0.code == "foia-b7" }
+        let statistics = environment.reporting.statistics(for: requests, filter: ReportFilter())
+        let stat = statistics.exemptions.first { $0.id == "foia-b7" }
         #expect(stat?.claims == 3)
         #expect(stat?.challenged == 2)
         #expect(stat?.wins == 1)
-        #expect(stat?.winRate == 0.5)
     }
 }

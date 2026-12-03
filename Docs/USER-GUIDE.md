@@ -17,7 +17,7 @@ invented.
 - [Reports](#reports)
 - [Workspaces](#workspaces)
 - [Agencies and contacts](#agencies-and-contacts)
-- [Generator and templates](#generator-and-templates)
+- [Letters](#letters)
 - [Importing requests and documents](#importing-requests-and-documents)
 - [Export](#export)
 - [Proving what you have](#proving-what-you-have)
@@ -28,9 +28,9 @@ invented.
 
 Custodian has one main window in three columns, like Mail:
 
-1. **Sidebar.** The library (Dashboard, All Requests, Documents,
-   Reports), your smart lists and workspaces, the directory (Agencies,
-   Contacts) and authoring tools (Generator, Templates).
+1. **Sidebar.** Six sections at the top (Dashboard, All Requests,
+   Documents, Reports, Agencies, Letters), then your smart lists and
+   workspaces.
 2. **Content column.** What the sidebar item lists: requests, document
    filters, agencies, templates, report kinds, and so on.
 3. **Detail column.** The selected item. Requests also have an inspector
@@ -118,9 +118,7 @@ and the standard SwiftUI command groups it installs).
 | ⌘3 | Documents | Go |
 | ⌘4 | Reports | Go |
 | ⌘5 | Agencies | Go |
-| ⌘6 | Contacts | Go |
-| ⌘7 | Generator | Go |
-| ⌘8 | Templates | Go |
+| ⌘6 | Letters | Go |
 | — | Archive | Go |
 | ⌃⌘A | Archive (or Unarchive) the selected requests | Request |
 | ⌃⌘S | Show/Hide Sidebar | View |
@@ -150,21 +148,26 @@ disabled.
 
 ![Dashboard](Screenshots/dashboard.png)
 
-The dashboard is the whole practice at a glance:
+The dashboard is today's work: what needs you now, and nothing else.
 
 - **Up Next** (content column): every running deadline in order, overdue
   first, with business-day countdowns, and appeal filing windows as
   calendar-day countdowns ("36 days to file").
-- **Stat cards:** open requests, due this week, overdue (and how late the
-  oldest is), fees paid, average and median response time, denial rate,
-  appeal rate, and requests resolved in the last 30 days. Hover a card for
-  what it counts.
-- **Charts:** requests per month, requests by status (hover the donut for
-  a readout), and the most-requested agencies.
-- **Exemptions Cited:** each exemption agencies have claimed against you,
-  how often, and your win rate when you challenged it.
-- **Needs Attention** and **Recently Resolved** lists, each with a Show All
-  link.
+- **Stat cards:** overdue (and how late the oldest is), due this week,
+  follow-ups due, and open requests. Hover a card for what it counts.
+- **Needs Attention:** overdue requests, most overdue first.
+- **Follow-Ups Due:** requests whose follow-up date has arrived, longest
+  waiting first.
+- **To Review:** imported documents still waiting in the review tray;
+  click to see them in Documents.
+- **Fees to Pay:** requests with a fee outstanding, largest first.
+- **Recently Resolved:** what closed in the last 30 days.
+
+A section appears only when it has something in it, and when nothing is
+late, due for a follow-up, unpaid or waiting for review the dashboard says
+**All Caught Up**. Trends and totals (monthly volume, outcomes, response
+times, top agencies, exemptions and fees) are in **Reports → Statistics**;
+the link at the bottom of the dashboard opens it.
 
 ## Requests
 
@@ -554,8 +557,14 @@ Search by name or department; nothing is added until you choose.
 when you press it (the only time Custodian goes online for it); add your
 own free api.data.gov key there if the shared demo key is busy.
 
-**Contacts** are people (clerks, liaisons, lawyers), optionally tied to an
-agency or workspace.
+An agency's page lists its **Contacts**: the people there (clerks,
+liaisons, lawyers), each with a role, email, phone and notes. **New
+Contact** adds one; click a contact for its details, use the envelope to
+email them, and right-click to delete. Typing a person's name in the
+agency list's filter finds their agency, and ⌘K finds the person. A
+contact can also be tied to a workspace. Contacts that belong to no
+agency wait at the top of the agency list ("2 contacts have no agency");
+open them there, or pick an agency for each.
 
 An agency's page also keeps its **Official Forms**: its own request form
 and anything else it makes you fill in. **Add Form…** stores the file
@@ -577,21 +586,29 @@ requests aren't counted. When you pick the agency on a new request, the
 editor says the same in a line ("Usually answers in 31 days, on time 60%
 of the time (12 requests answered).").
 
-## Generator and templates
+## Letters
 
-The **Generator** fills a template with the request, agency and your
-requester details, shows a live preview, lists any placeholders it could
-not fill, and can export a PDF, start an email, copy the text, or **File on
-Request** to keep the letter with the request.
+**Letters** lists your templates on the left, grouped by kind (request
+letters, certifications, follow-ups, appeals, other), and shows the
+selected one on the right. The **Letter | Template** control in the
+toolbar chooses what you see:
 
-**Templates** are the letters behind it, grouped by kind (request letters,
-certifications, follow-ups, appeals, other). Built-in templates are marked
-and can be duplicated; your own templates are edited in place, with
-`{{TOKEN}}` placeholders that the Generator fills (the editor lists them).
+- **Letter** fills the template with the request, agency and your
+  requester details, shows a live preview, lists any placeholders it could
+  not fill, and can export a PDF, start an email, copy the text, or **File
+  on Request** to keep the letter with the request. **Generate Letter**
+  (⌥⌘G) on a request opens here, on the request letter for that
+  request's law.
+- **Template** edits the wording behind it: name, summary, kind, agency
+  and the body with its `{{TOKEN}}` placeholders (the editor lists the
+  ones in use).
+
+Built-in templates are marked and can be duplicated; **+** starts a new
+one of your own.
 
 Ten built-in templates are written for OPRA or FOIA. Three are marked
 **(Any Law)**: a request letter, a follow-up and an appeal of a denial.
-They name no statute themselves. The Generator fills these placeholders
+They name no statute themselves. Letters fills these placeholders
 from the request's law, so the same letter is right in every state:
 
 | Placeholder | Filled with | Pennsylvania example |
@@ -821,7 +838,7 @@ Backup…**; it never starts you on an empty library silently.
 On Macs with Apple Intelligence (macOS 26 or later), Custodian adds
 on-device helpers marked with the sparkles symbol: **Autofill from
 Description** in the request editor, **Draft Follow-Up** for unanswered
-requests, **Refine** in the Generator, and **Suggest Columns** on import.
+requests, **Refine** in Letters, and **Suggest Columns** on import.
 They run on the Mac, cost nothing, and disappear on Macs without Apple
 Intelligence. Review everything they write before sending.
 

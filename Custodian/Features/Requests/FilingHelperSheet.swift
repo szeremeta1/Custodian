@@ -162,7 +162,7 @@ extension RequestGeneratorService {
     /// (see `preferredTemplate`); nil when the library has none.
     func requestLetter(for request: RecordsRequest, context: ModelContext, settings: AppSettings) -> String? {
         let templates = (try? context.fetch(FetchDescriptor<RequestTemplate>())) ?? []
-        guard let template = preferredTemplate(kind: .requestLetter, lawID: request.lawID, agency: request.agency, from: templates)
+        guard let template = Self.preferredTemplate(kind: .requestLetter, lawID: request.lawID, agency: request.agency, from: templates)
         else { return nil }
         return generate(from: template, request: request, agency: request.agency, settings: settings).body
     }

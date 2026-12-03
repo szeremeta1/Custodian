@@ -61,11 +61,11 @@ final class RequestGeneratorService {
     ]
 
     /// The template of `kind` to start from for a request under `lawID`:
-    /// the one answer for the composer's default, the Filing Helper and
-    /// assistants. A template tailored to `agency` comes first, then one
+    /// the one answer for Letters' default selection, the Filing Helper
+    /// and assistants. A template tailored to `agency` comes first, then one
     /// written for the law, then one written for any law; within each,
     /// built-ins come before the user's own and ties go by name.
-    func preferredTemplate(
+    static func preferredTemplate(
         kind: TemplateKind,
         lawID: String,
         agency: Agency? = nil,
@@ -101,7 +101,7 @@ final class RequestGeneratorService {
         guard let venue = lawRegistry.law(id: lawID)?.appealOptions.first(where: { $0.id == venueID }),
               !venue.isCourt
         else { return nil }
-        return preferredTemplate(kind: .appeal, lawID: RequestTemplate.anyLawID, from: templates)
+        return Self.preferredTemplate(kind: .appeal, lawID: RequestTemplate.anyLawID, from: templates)
     }
 
     // MARK: Filling a template

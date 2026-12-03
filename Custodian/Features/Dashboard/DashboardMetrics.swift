@@ -4,28 +4,21 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Pure metric computation for the dashboard — testable without views.
+//  The Dashboard shows today's work (what is late, due, waiting on a
+//  follow-up or a payment); the rates and breakdowns here also answer an
+//  assistant's `get_dashboard`. Trends and analysis are Statistics'.
 //
 
 import Foundation
 
-/// One row of the exemption ledger rollup: how often an exemption has been
-/// claimed against this user, and how they've fared challenging it.
-nonisolated struct ExemptionStat: Identifiable, Equatable {
-    var code: String
-    var name: String
-    /// Times agencies claimed it.
-    var claims: Int
-    /// Claims resolved after a challenge (sustained, released, withdrawn).
-    var challenged: Int
-    /// Resolved in the requester's favor (released or withdrawn).
-    var wins: Int
+/// A request with a fee still to pay.
+@MainActor
+struct FeeOwed: Identifiable {
+    let request: RecordsRequest
+    /// Charged and neither paid nor waived.
+    let amount: Decimal
 
-    var id: String { code }
-
-    /// Personal win rate over resolved challenges; nil until one resolves.
-    var winRate: Double? {
-        challenged > 0 ? Double(wins) / Double(challenged) : nil
-    }
+    var id: UUID { request.uid }
 }
 
 @MainActor
@@ -34,6 +27,12 @@ struct DashboardMetrics {
     let openCount: Int
     let dueThisWeek: [RecordsRequest]
     let overdue: [RecordsRequest]
+    /// Requests whose follow-up date has arrived, longest waiting first:
+    /// the agenda's own list.
+    let followUpsDue: [FollowUpEntry]
+    /// Requests with a fee outstanding, largest first. Their amounts sum
+    /// to `feesOutstanding`.
+    let feesOwed: [FeeOwed]
     let recentlyCompleted: [RecordsRequest]
     let averageResponseDays: Double?
     let medianResponseDays: Double?
@@ -59,20 +58,17 @@ struct DashboardMetrics {
     /// How far past due the most-overdue request is, in business days —
     /// the same figure that request's overdue badge shows.
     let oldestOverdueDays: Int?
-    /// Requests filed per month over the trailing twelve months, by the
-    /// date each was submitted — never the date it was created or imported.
-    let perMonth: [(month: Date, count: Int)]
-    /// Requests with no submission date (drafts, undated imports), which
-    /// the monthly chart leaves out rather than guess a month for.
-    let unsubmittedCount: Int
     let statusBreakdown: [(key: String, name: String, colorHex: String, count: Int)]
+    /// The five most-requested agencies.
     let topAgencies: [AgencyReportRow]
-    /// Distinct agencies across all requests (topAgencies is capped at 5).
-    let agencyCount: Int
-    /// Every exemption claimed, most often first.
-    let exemptionStats: [ExemptionStat]
 
-    /// Deadline figures (overdue, due this week, oldest overdue) come from
+    /// Nothing is overdue, due for a follow-up or unpaid.
+    var isCaughtUp: Bool {
+        overdue.isEmpty && followUpsDue.isEmpty && feesOwed.isEmpty
+    }
+
+    /// Deadline figures (overdue, due this week, oldest overdue, follow-ups
+    /// due) come from
     /// `agenda` — the same `DeadlineAgendaService` snapshot Up Next and the
     /// request list read — never from a second calculation here. Archived
     /// requests count toward nothing.
@@ -102,6 +98,7 @@ struct DashboardMetrics {
         overdue = agenda.overdueRequests
         nextDueDate = agenda.nextDueDate
         oldestOverdueDays = agenda.oldestOverdueBusinessDays
+        followUpsDue = agenda.followUpsDue
 
         recentlyCompleted = resolved
             .filter { ($0.completedAt ?? .distantPast) >= windowStart }
@@ -150,13 +147,18 @@ struct DashboardMetrics {
         feesOutstanding = fees.outstanding
         feesWaived = fees.waived
         feesBilled = fees.billed
-
-        perMonth = Self.perMonth(requests, endingAt: now, calendar: calendar)
-        unsubmittedCount = requests.count(where: { $0.submittedAt == nil })
+        feesOwed = requests
+            .map { FeeOwed(request: $0, amount: $0.feeSettlement.outstanding) }
+            .filter { $0.amount > 0 }
+            .sorted { lhs, rhs in
+                lhs.amount != rhs.amount
+                    ? lhs.amount > rhs.amount
+                    : lhs.request.displayTitle.localizedStandardCompare(rhs.request.displayTitle) == .orderedAscending
+            }
 
         // Grouped by the requests' own status keys, so a request in a status
         // the catalog no longer defines still counts (under its fallback
-        // name) and the donut's total always matches Open Requests' total.
+        // name) and the breakdown always adds up to the request total.
         let catalogOrder = Dictionary(
             statusCatalog.definitions.enumerated().map { ($0.element.key, $0.offset) },
             uniquingKeysWith: { first, _ in first }
@@ -173,49 +175,6 @@ struct DashboardMetrics {
 
         // The By Agency report's rows: grouped by agency identity (two
         // agencies that share a name stay apart), ties broken by name.
-        let agencyRows = AgencyReportRow.rows(for: requests, statusCatalog: statusCatalog)
-        agencyCount = agencyRows.count
-        topAgencies = Array(agencyRows.prefix(5))
-
-        // The exemption ledger rollup: what agencies claim, and how those
-        // claims fared when challenged.
-        var statsByCode: [String: ExemptionStat] = [:]
-        for claim in requests.flatMap(\.exemptionList) {
-            var stat = statsByCode[claim.code] ?? ExemptionStat(
-                code: claim.code, name: claim.displayName, claims: 0, challenged: 0, wins: 0
-            )
-            stat.claims += 1
-            if claim.outcome.isResolved { stat.challenged += 1 }
-            if claim.outcome.isWin { stat.wins += 1 }
-            statsByCode[claim.code] = stat
-        }
-        exemptionStats = statsByCode.values
-            .sorted { $0.claims != $1.claims ? $0.claims > $1.claims : $0.code < $1.code }
-    }
-}
-
-extension DashboardMetrics {
-    /// Requests filed in each of the twelve months ending with `now`'s
-    /// month, zero-filled and oldest first. Counts the submitted date only:
-    /// an import or creation date says nothing about when a request was
-    /// filed.
-    static func perMonth(_ requests: [RecordsRequest], endingAt now: Date, calendar: Calendar = .current) -> [(month: Date, count: Int)] {
-        let today = calendar.startOfDay(for: now)
-        var counts: [Date: Int] = [:]
-        var months: [Date] = []
-        for offset in stride(from: 11, through: 0, by: -1) {
-            if let month = calendar.date(byAdding: .month, value: -offset, to: today),
-               let start = calendar.dateInterval(of: .month, for: month)?.start {
-                months.append(start)
-                counts[start] = 0
-            }
-        }
-        for request in requests {
-            guard let submitted = request.submittedAt else { continue }
-            if let start = calendar.dateInterval(of: .month, for: submitted)?.start, counts[start] != nil {
-                counts[start, default: 0] += 1
-            }
-        }
-        return months.map { (month: $0, count: counts[$0] ?? 0) }
+        topAgencies = Array(AgencyReportRow.rows(for: requests, statusCatalog: statusCatalog).prefix(5))
     }
 }

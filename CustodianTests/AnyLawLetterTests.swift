@@ -199,10 +199,9 @@ struct TemplateChoiceTests {
     func lawSpecificBeforeAnyLaw() throws {
         let environment = makeTestEnvironment()
         let templates = try environment.modelContainer.mainContext.fetch(FetchDescriptor<RequestTemplate>())
-        let generator = environment.generator
 
         func choice(_ kind: TemplateKind, _ lawID: String) -> String? {
-            generator.preferredTemplate(kind: kind, lawID: lawID, from: templates)?.builtInIdentifier
+            RequestGeneratorService.preferredTemplate(kind: kind, lawID: lawID, from: templates)?.builtInIdentifier
         }
         #expect(choice(.requestLetter, NewJerseyOPRA.lawID) == "nj-opra-standard-request")
         #expect(choice(.requestLetter, FederalFOIA.lawID) == "us-foia-standard-request")
@@ -219,7 +218,6 @@ struct TemplateChoiceTests {
     func ownAndTailoredTemplates() throws {
         let environment = makeTestEnvironment()
         let context = environment.modelContainer.mainContext
-        let generator = environment.generator
 
         let borough = Agency(name: "Borough of Example")
         let county = Agency(name: "Example County")
@@ -234,13 +232,13 @@ struct TemplateChoiceTests {
         try context.save()
         let templates = try context.fetch(FetchDescriptor<RequestTemplate>())
 
-        #expect(generator.preferredTemplate(kind: .requestLetter, lawID: PennsylvaniaRTKL.lawID, from: templates) === ownPennsylvania)
+        #expect(RequestGeneratorService.preferredTemplate(kind: .requestLetter, lawID: PennsylvaniaRTKL.lawID, from: templates) === ownPennsylvania)
         // The built-in for a law comes before your own untailored one.
-        #expect(generator.preferredTemplate(kind: .requestLetter, lawID: NewJerseyOPRA.lawID, from: templates)?
+        #expect(RequestGeneratorService.preferredTemplate(kind: .requestLetter, lawID: NewJerseyOPRA.lawID, from: templates)?
             .builtInIdentifier == "nj-opra-standard-request")
-        #expect(generator.preferredTemplate(kind: .requestLetter, lawID: NewJerseyOPRA.lawID, agency: borough, from: templates) === tailored)
+        #expect(RequestGeneratorService.preferredTemplate(kind: .requestLetter, lawID: NewJerseyOPRA.lawID, agency: borough, from: templates) === tailored)
         // A letter tailored to another agency is the last choice, not the first.
-        #expect(generator.preferredTemplate(kind: .requestLetter, lawID: NewJerseyOPRA.lawID, agency: county, from: templates)?
+        #expect(RequestGeneratorService.preferredTemplate(kind: .requestLetter, lawID: NewJerseyOPRA.lawID, agency: county, from: templates)?
             .builtInIdentifier == "nj-opra-standard-request")
     }
 

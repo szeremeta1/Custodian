@@ -266,7 +266,7 @@ any-law one. Built-in templates live in `SeedService.templateSpecs`
 the `kind`, the body with `{{TOKEN}}` placeholders, and
 `lawID: ExampleStatePRA.lawID`. Seeding gap-fills new built-ins on the next
 launch of an existing library, matches them by identifier, and never
-overwrites a user's edits. The tokens the Generator can fill are listed in
+overwrites a user's edits. The tokens a letter can fill are listed in
 the template editor and built by `RequestGeneratorService`.
 
 ## 6. Places that still name a law

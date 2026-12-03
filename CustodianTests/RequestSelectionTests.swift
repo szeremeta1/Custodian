@@ -62,7 +62,7 @@ struct RequestSelectionTests {
         #expect(state.sidebarSelection == .allRequests)
     }
 
-    @Test("Deselecting doomed requests keeps the rest and clears the Generator subject")
+    @Test("Deselecting doomed requests keeps the rest and clears the letter subject")
     func deselect() {
         let state = AppState()
         let all = requests(3)

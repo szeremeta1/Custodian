@@ -450,7 +450,7 @@ struct SmartListNavigationTests {
         let item = SidebarItem.smartList(list.id)
         #expect(item.listIncludes(active))
         #expect(!item.listIncludes(archived))
-        #expect(item.section == nil)
+        #expect(!SidebarItem.fixedDestinations.contains(item))
         #expect(item.goShortcutDigit == nil)
     }
 

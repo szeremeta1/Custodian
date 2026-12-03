@@ -166,8 +166,7 @@ struct CommandPaletteView: View {
         } else if let contact = hit.contact {
             appState.open(contact)
         } else if let template = hit.template {
-            appState.sidebarSelection = .templates
-            appState.selectedTemplate = template
+            appState.open(template)
         }
         dismiss()
     }

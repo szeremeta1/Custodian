@@ -1,63 +1,20 @@
 //
-//  GeneratorView.swift
+//  LetterComposerView.swift
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Turns a template plus a request (or a bare agency) into a finished
-//  document: live preview, unresolved-token warnings, then copy, export
-//  as PDF or text, email, or file it back onto the request.
+//  The letter side of Letters: turns the selected template plus a request
+//  (or a bare agency) into a finished document, with a live preview and
+//  unresolved-token warnings, then copy, export as PDF, email, or file it
+//  back onto the request.
 //
 
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Content column for the Generator section: pick the template to compose.
-struct GeneratorTemplatePickerView: View {
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(AppState.self) private var appState
-    @Query(sort: \RequestTemplate.name) private var templates: [RequestTemplate]
-
-    var body: some View {
-        @Bindable var appState = appState
-
-        List(selection: $appState.selectedTemplate) {
-            ForEach(TemplateKind.allCases) { kind in
-                let items = templates.filter { $0.kind == kind }
-                if !items.isEmpty {
-                    Section(kind.displayName) {
-                        ForEach(items) { template in
-                            Label(template.displayName, systemImage: kind.systemImage)
-                                .tag(template)
-                        }
-                    }
-                }
-            }
-        }
-        .listStyle(.inset)
-        .navigationTitle("Generator")
-        .onAppear {
-            // Prefer a letter matching the subject request's law, so
-            // "Generate" on a FOIA request lands on the FOIA template.
-            // A selection carried over from another subject (a template
-            // for a different law) is replaced the same way; a selection
-            // that already fits the subject's law is kept — the appeal
-            // hand-off pre-selects the complaint template, for example.
-            let subjectLawID = appState.selectedRequestForGeneration?.lawID
-            if let selected = appState.selectedTemplate,
-               subjectLawID == nil || selected.lawID == subjectLawID || selected.appliesToAnyLaw {
-                return
-            }
-            appState.selectedTemplate =
-                subjectLawID.flatMap { environment.generator.preferredTemplate(kind: .requestLetter, lawID: $0, from: templates) }
-                ?? appState.selectedTemplate
-                ?? templates.first { $0.kind == .requestLetter }
-        }
-    }
-}
-
 /// Detail canvas: subject picker, live preview, and output actions.
-struct GeneratorView: View {
+struct LetterComposerView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
@@ -72,11 +29,11 @@ struct GeneratorView: View {
     @State private var refinedBody: String?
     @State private var isRefining = false
 
-    private var template: RequestTemplate? { appState.selectedTemplate }
+    let template: RequestTemplate
+
     private var request: RecordsRequest? { appState.selectedRequestForGeneration }
 
-    private var document: GeneratedDocument? {
-        guard let template else { return nil }
+    private var document: GeneratedDocument {
         var overrides: [String: String] = [:]
         if !commercialPurpose.isEmpty {
             overrides[TemplateToken.commercialPurpose.rawValue] = commercialPurpose
@@ -97,19 +54,6 @@ struct GeneratorView: View {
     }
 
     var body: some View {
-        if template == nil {
-            ContentUnavailableView(
-                "Choose a Template",
-                systemImage: "wand.and.stars",
-                description: Text("Select a template in the list to compose a document.")
-            )
-        } else {
-            generatorBody
-        }
-    }
-
-    @ViewBuilder
-    private var generatorBody: some View {
         let document = document
 
         VStack(spacing: 0) {
@@ -130,7 +74,7 @@ struct GeneratorView: View {
             }
             .padding(12)
 
-            if template?.bodyText.contains(TemplateToken.commercialPurpose.rawValue) == true {
+            if template.bodyText.contains(TemplateToken.commercialPurpose.rawValue) {
                 TextField("Commercial purpose", text: $commercialPurpose,
                           prompt: Text("Describe the commercial purpose for the certification"))
                     .textFieldStyle(.roundedBorder)
@@ -138,7 +82,7 @@ struct GeneratorView: View {
                     .padding(.bottom, 8)
             }
 
-            if template?.bodyText.contains(TemplateToken.expeditedSection.rawValue) == true,
+            if template.bodyText.contains(TemplateToken.expeditedSection.rawValue),
                request?.expeditedRequested == true {
                 TextField("Compelling need", text: $expeditedJustification,
                           prompt: Text("Why expedited processing is warranted (threat to life/safety, or urgency to inform the public)"))
@@ -147,7 +91,7 @@ struct GeneratorView: View {
                     .padding(.bottom, 8)
             }
 
-            if template?.bodyText.contains(TemplateToken.feeWaiverJustification.rawValue) == true {
+            if template.bodyText.contains(TemplateToken.feeWaiverJustification.rawValue) {
                 TextField("Fee waiver justification", text: $feeWaiverJustification,
                           prompt: Text("How disclosure contributes significantly to public understanding of government operations"))
                     .textFieldStyle(.roundedBorder)
@@ -155,7 +99,7 @@ struct GeneratorView: View {
                     .padding(.bottom, 8)
             }
 
-            if let document, !document.unresolvedTokens.isEmpty {
+            if !document.unresolvedTokens.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle")
                         .foregroundStyle(.orange)
@@ -191,7 +135,7 @@ struct GeneratorView: View {
 
             // Preview
             ScrollView {
-                Text(refinedBody ?? document?.body ?? "")
+                Text(refinedBody ?? document.body)
                     .font(.system(.body, design: .serif))
                     .lineSpacing(3)
                     .textSelection(.enabled)
@@ -211,9 +155,9 @@ struct GeneratorView: View {
             }
             .background(.background.secondary)
         }
-        .navigationTitle("Generator")
-        .navigationSubtitle(template?.displayName ?? "")
-        .onChange(of: appState.selectedTemplate) { resetComposerInputs() }
+        .navigationTitle("Letters")
+        .navigationSubtitle(template.displayName)
+        .onChange(of: template) { resetComposerInputs() }
         .onChange(of: appState.selectedRequestForGeneration) { resetComposerInputs() }
         .toolbar {
             ToolbarItemGroup {
@@ -224,7 +168,7 @@ struct GeneratorView: View {
                         Label("Refine", systemImage: "sparkles")
                     }
                     .help("Tighten the letter's wording on this Mac; substance is preserved")
-                    .disabled(isRefining || (document?.body ?? "").isEmpty)
+                    .disabled(isRefining || document.body.isEmpty)
                 }
 
                 Button {
@@ -280,11 +224,11 @@ struct GeneratorView: View {
 
     /// The body every output action uses — AI-refined when present.
     private var effectiveBody: String {
-        refinedBody ?? document?.body ?? ""
+        refinedBody ?? document.body
     }
 
     private func refineWithAI() {
-        guard let intelligence = environment.intelligence, let document else { return }
+        guard let intelligence = environment.intelligence else { return }
         isRefining = true
         let body = document.body
         Task {
@@ -296,7 +240,6 @@ struct GeneratorView: View {
     }
 
     private func copyToClipboard() {
-        guard document != nil else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(effectiveBody, forType: .string)
         didCopy = true
@@ -307,8 +250,8 @@ struct GeneratorView: View {
     }
 
     private func exportPDF() {
-        guard let document,
-              let data = PDFRenderer.renderLetter(title: document.title, body: effectiveBody) else { return }
+        let document = document
+        guard let data = PDFRenderer.renderLetter(title: document.title, body: effectiveBody) else { return }
         ExportService.save(
             data: data,
             suggestedName: document.suggestedFileName + ".pdf",
@@ -317,7 +260,7 @@ struct GeneratorView: View {
     }
 
     private func emailDocument() {
-        guard let document, let template else { return }
+        let document = document
         let agency = environment.generator.recipientAgency(selected: selectedAgency, request: request, template: template)
         environment.email.compose(
             to: agency?.email ?? "",
@@ -328,7 +271,8 @@ struct GeneratorView: View {
     }
 
     private func fileOnRequest() {
-        guard let document, let request else { return }
+        let document = document
+        guard let request else { return }
         guard let data = PDFRenderer.renderLetter(title: document.title, body: effectiveBody) else { return }
         let store = environment.attachmentStore
         let workflow = environment.workflow
