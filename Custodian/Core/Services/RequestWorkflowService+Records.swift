@@ -132,6 +132,28 @@ extension RequestWorkflowService {
         rescheduleNotifications(context: context)
     }
 
+    /// Records (or with nil clears) the date the agency itself says it
+    /// will answer by. It sits beside the statutory due date and never
+    /// replaces it; the follow-up date takes the later of the two.
+    /// `source` names the letter the date came from.
+    func setAgencyStatedDueDate(
+        _ request: RecordsRequest,
+        to date: Date?,
+        source: String = "",
+        on eventDate: Date = .now,
+        context: ModelContext
+    ) {
+        request.agencyStatedDueAt = date
+        request.updatedAt = .now
+        if let date {
+            var detail = "The agency says it will respond by \(Formatters.date.string(from: date))."
+            if !source.isEmpty { detail += " \(source)." }
+            appendEvent(.custom, to: request, title: "Agency Stated a Due Date", detail: detail, occurredAt: eventDate)
+        }
+        save(context, undoName: "Change Stated Due Date")
+        rescheduleNotifications(context: context)
+    }
+
     // MARK: Reference number
 
     /// Gives a request its reference number ("R-211"), or clears it with

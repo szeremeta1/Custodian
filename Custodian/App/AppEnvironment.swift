@@ -47,6 +47,9 @@ final class AppEnvironment {
     /// Reads a batch (one request sent to many agencies) as a grid.
     let batches: RequestBatchService
     let workflow: RequestWorkflowService
+    /// Reads an agency's reply and holds what it proposes until the user
+    /// reviews it.
+    let intake: ResponseIntakeService
     /// Every import (requests and documents, from any entry point).
     let importEngine: ImportEngine
     let backup: BackupService
@@ -131,6 +134,10 @@ final class AppEnvironment {
             glance: glance
         )
         self.workflow = workflow
+        let intake = ResponseIntakeService(
+            workflow: workflow, deadlineEngine: deadlineEngine, statusCatalog: statusCatalog, attachmentStore: attachmentStore
+        )
+        self.intake = intake
         self.evidence = EvidenceService(integrity: integrity, statusCatalog: statusCatalog, workflow: workflow)
         self.appealPackets = AppealPacketService(
             integrity: integrity, attachmentStore: attachmentStore, statusCatalog: statusCatalog,
@@ -167,10 +174,12 @@ final class AppEnvironment {
         assistantToolbox = toolbox
         assistants.install(toolbox: toolbox)
 
-        // Scanned letters trip the correspondence wire once OCR lands.
+        // Scanned letters trip the correspondence wire once OCR lands, and
+        // a reply dropped on a request is read for what it would change.
         let workflowService = workflow
-        ocr.onTextExtracted = { [weak workflowService] attachment in
+        ocr.onTextExtracted = { [weak workflowService, weak intake] attachment in
             workflowService?.scanForCorrespondenceThreats(in: attachment)
+            intake?.textExtracted(for: attachment)
         }
         // Every PDF that arrives is checked for redactions that left the
         // text in the file.
