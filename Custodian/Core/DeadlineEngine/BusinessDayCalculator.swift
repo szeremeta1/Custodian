@@ -42,6 +42,24 @@ nonisolated struct BusinessDayCalculator: Sendable {
 
     // MARK: Arithmetic
 
+    /// Day zero of a period counted in business days: the day the office
+    /// received the request. A request that arrives on a weekend, a
+    /// holiday or a day the office is closed is received on the next
+    /// business day, so the count starts there (GRC practice under OPRA;
+    /// 5 U.S.C. § 552(a)(6)(A)(i) counts from receipt by the agency; the
+    /// UK Information Commissioner reads FOIA 2000 s. 10 the same way).
+    func dayZero(forReceiptOn date: Date) -> Date {
+        nextBusinessDay(onOrAfter: date)
+    }
+
+    /// The last day of a response period of `count` business days for a
+    /// request received on `date`: day zero is the day of receipt (moved
+    /// to the next business day when the office was closed), and the
+    /// response is due by the end of the `count`th business day after it.
+    func responseDeadline(businessDays count: Int, receivedOn date: Date) -> Date {
+        addingBusinessDays(count, to: dayZero(forReceiptOn: date))
+    }
+
     /// The date `count` business days after `date`. The starting date itself
     /// is never counted — matching OPRA practice, where the day a request is
     /// received is day zero.
@@ -83,7 +101,7 @@ nonisolated struct BusinessDayCalculator: Sendable {
         var current = calendar.startOfDay(for: date)
         while !isBusinessDay(current) {
             guard let next = calendar.date(byAdding: .day, value: 1, to: current) else { break }
-            current = next
+            current = calendar.startOfDay(for: next)
         }
         return current
     }

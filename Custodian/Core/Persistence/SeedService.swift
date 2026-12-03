@@ -20,6 +20,7 @@ enum SeedService {
         runDataFixups(context: context, defaults: defaults)
         recomputeAppealDeadlinesIfNeeded(context: context, defaults: defaults)
         upgradeUneditedTemplatesIfNeeded(context: context, defaults: defaults)
+        recountOpenDeadlinesIfNeeded(context: context, defaults: defaults)
         try? context.save()
     }
 
@@ -90,6 +91,38 @@ enum SeedService {
                 window: venue.filingWindow,
                 lawID: request.lawID
             )
+        }
+
+        defaults.set(true, forKey: flag)
+    }
+
+    /// v5: the deadline engine learned three things (a request that
+    /// arrives on a weekend or holiday is received the next business day;
+    /// New Jersey's county and municipal offices close the day after
+    /// Thanksgiving; federal offices were closed December 24 and 26,
+    /// 2025), so the statutory due date of every open request is counted
+    /// once more. A date only ever moves later: a stored date that is
+    /// already later (it came from an import, or the agency's own
+    /// receipt) is kept, and resolved requests keep the dates their
+    /// history was measured against. No row is added or removed.
+    static func recountOpenDeadlinesIfNeeded(context: ModelContext, defaults: UserDefaults) {
+        let flag = "dataFixups.v5"
+        guard !defaults.bool(forKey: flag) else { return }
+
+        let engine = DeadlineEngine(lawRegistry: .standard())
+        let calendar = engine.calendar
+        let statuses = (try? context.fetch(FetchDescriptor<StatusDefinition>())) ?? []
+        let resolved = Set(statuses.filter { !$0.isOpen }.map(\.key))
+        let requests = (try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []
+        for request in requests {
+            guard request.submittedAt != nil, request.completedAt == nil, !resolved.contains(request.statusKey),
+                  let stored = request.statutoryDueAt,
+                  let counted = engine.statutoryDueDate(for: request) else { continue }
+            let paused = request.clockPauseList.reduce(0) { $0 + ($1.isOpen ? 0 : $1.businessDaysAdded) }
+            let recounted = engine.shifting(counted, byBusinessDays: paused, lawID: request.lawID, closures: request.agencyClosures)
+            if calendar.startOfDay(for: recounted) > calendar.startOfDay(for: stored) {
+                request.statutoryDueAt = recounted
+            }
         }
 
         defaults.set(true, forKey: flag)

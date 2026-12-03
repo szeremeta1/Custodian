@@ -4,7 +4,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Versioned schema and migration plan. Each schema version is a frozen
-//  snapshot (see CustodianSchemaV1…V9.swift); the
+//  snapshot (see CustodianSchemaV1…V10.swift); the
 //  newest version lists the live model classes. The rest of the app only
 //  ever sees `CurrentSchema`.
 //
@@ -67,13 +67,18 @@
 //  optional RecordsRequest.batch. Existing requests arrive in no batch,
 //  and nothing else about them changes.
 //
+//  V10 → V11 (deadline correction release): additive and lightweight.
+//  One defaulted attribute, Agency.closedDays: the days an agency's
+//  offices are closed beyond its law's holiday calendar. Existing
+//  agencies arrive with none, so no stored date changes in the migration.
+//
 
 import Foundation
 import os
 import SwiftData
 
-nonisolated enum CustodianSchemaV10: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(10, 0, 0) }
+nonisolated enum CustodianSchemaV11: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(11, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [
@@ -107,7 +112,7 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
             CustodianSchemaV1.self, CustodianSchemaV2.self, CustodianSchemaV3.self,
             CustodianSchemaV4.self, CustodianSchemaV5.self, CustodianSchemaV6.self,
             CustodianSchemaV7.self, CustodianSchemaV8.self, CustodianSchemaV9.self,
-            CustodianSchemaV10.self,
+            CustodianSchemaV10.self, CustodianSchemaV11.self,
         ]
     }
 
@@ -146,6 +151,10 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
                 fromVersion: CustodianSchemaV9.self,
                 toVersion: CustodianSchemaV10.self
             ),
+            .lightweight(
+                fromVersion: CustodianSchemaV10.self,
+                toVersion: CustodianSchemaV11.self
+            ),
         ]
     }
 
@@ -177,4 +186,4 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
 }
 
 /// Convenience alias for the current schema version.
-typealias CurrentSchema = CustodianSchemaV10
+typealias CurrentSchema = CustodianSchemaV11

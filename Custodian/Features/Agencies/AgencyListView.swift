@@ -196,6 +196,20 @@ struct AgencyDetailView: View {
     @State private var isShowingAllRequests = false
     private static let requestPreviewCount = 8
 
+    /// The agency's closed days. A change counts its open requests' due
+    /// dates again, through the workflow like every deadline change.
+    private var closedDays: Binding<String> {
+        Binding(
+            get: { agency.closedDays },
+            set: { text in
+                guard text != agency.closedDays else { return }
+                agency.closedDays = text
+                agency.updatedAt = .now
+                environment.workflow.recomputeDeadlines(for: agency, context: modelContext)
+            }
+        )
+    }
+
     var body: some View {
         Form {
             AgencyScorecardSection(agency: agency)
@@ -231,6 +245,18 @@ struct AgencyDetailView: View {
             AgencyContactsSection(agency: agency)
 
             AgencyFormsSection(agency: agency)
+
+            Section {
+                TextEditor(text: closedDays)
+                    .font(.body.monospacedDigit())
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Closed days")
+            } header: {
+                Text("Closed Days")
+            } footer: {
+                Text("Days this agency's offices are closed beyond its law's holidays, one per line, like “2026-11-27 Day after Thanksgiving”. They don't count as business days for its requests, and open requests' due dates are counted again when the list changes.")
+                    .foregroundStyle(.secondary)
+            }
 
             Section("Notes") {
                 TextEditor(text: $agency.notes)

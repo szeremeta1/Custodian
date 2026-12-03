@@ -404,6 +404,7 @@ extension Agency: AssistantRow {
         f.set("custodian_name", custodianName); f.set("email", email); f.set("phone", phone); f.set("fax", fax)
         f.set("website", website); f.set("mailing_address", mailingAddress)
         f.set("preferred_submission_method", preferredSubmissionMethodRaw); f.set("notes", notes)
+        f.set("closed_days", closedDays)
         f.set("created", createdAt); f.set("import_batch", importBatchID)
         return f
     }
@@ -416,6 +417,7 @@ extension Agency: AssistantRow {
             ("custodian_name", \.custodianName), ("email", \.email), ("phone", \.phone), ("fax", \.fax),
             ("website", \.website), ("mailing_address", \.mailingAddress),
             ("preferred_submission_method", \.preferredSubmissionMethodRaw), ("notes", \.notes),
+            ("closed_days", \.closedDays),
         ]
         for (key, path) in text where f.has(key) { self[keyPath: path] = f.string(key) }
         if f.has("created"), let created = f.date("created") { createdAt = created }

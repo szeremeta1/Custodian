@@ -83,7 +83,7 @@ struct DeadlineAgendaTests {
     func dueThisWeek() throws {
         let environment = makeTestEnvironment()
         let now = try reportDay()
-        let soon = submittedRequest("OPRA, due Dec 4", on: try day(2026, 11, 24), in: environment)
+        let soon = submittedRequest("OPRA, due Dec 4", on: try day(2026, 11, 23), in: environment)
         let later = submittedRequest("FOIA, due late December", on: try day(2026, 11, 25), lawID: FederalFOIA.lawID, in: environment)
         let late = submittedRequest("OPRA, overdue", on: try day(2026, 10, 1), in: environment)
 
@@ -166,8 +166,8 @@ struct DeadlineAgendaTests {
         let environment = makeTestEnvironment()
         let now = try reportDay()  // Sunday, Nov 29, 2026
         let engine = environment.deadlineEngine
-        // Due Friday Nov 20: Mon 23, Tue 24, Wed 25, (Thanksgiving), Fri 27 → 4 NJ business days late.
-        #expect(engine.businessDaysUntilFollowUp(try day(2026, 11, 20), lawID: NewJerseyOPRA.lawID, asOf: now) == -4)
+        // Due Friday Nov 20: Mon 23, Tue 24, Wed 25, (Thanksgiving and the day after) → 3 NJ business days late.
+        #expect(engine.businessDaysUntilFollowUp(try day(2026, 11, 20), lawID: NewJerseyOPRA.lawID, asOf: now) == -3)
         // Monday Nov 30 is the next business day.
         #expect(engine.businessDaysUntilFollowUp(try day(2026, 11, 30), lawID: NewJerseyOPRA.lawID, asOf: now) == 1)
         // Enquiries with no US law use weekdays only.

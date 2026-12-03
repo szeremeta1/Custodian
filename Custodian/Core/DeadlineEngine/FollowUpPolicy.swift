@@ -98,10 +98,7 @@ extension DeadlineEngine {
     /// request's own holiday calendar — negative once the date has passed.
     /// The same unit the deadline badges count in.
     func businessDaysUntilFollowUp(_ date: Date, lawID: String, asOf now: Date = .now) -> Int {
-        let provider: any HolidayProvider = lawRegistry.law(id: lawID)?.holidayProvider
-            ?? WeekendsOnlyHolidayProvider()
-        return BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
-            .businessDays(from: now, to: date)
+        calculator(lawID: lawID).businessDays(from: now, to: date)
     }
 
     /// Whether a request's follow-up date has arrived (today or earlier,
@@ -115,19 +112,11 @@ extension DeadlineEngine {
     /// The day a follow-up snoozed today comes back, on the holiday
     /// calendar of the request's law.
     func snoozedFollowUpDate(_ snooze: FollowUpSnooze, lawID: String, asOf now: Date = .now) -> Date {
-        let provider: any HolidayProvider = lawRegistry.law(id: lawID)?.holidayProvider
-            ?? WeekendsOnlyHolidayProvider()
-        return FollowUpPolicy.snoozedDate(
-            snooze,
-            from: now,
-            calculator: BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
-        )
+        FollowUpPolicy.snoozedDate(snooze, from: now, calculator: calculator(lawID: lawID))
     }
 
     /// The date to follow up on a request, or nil when nothing is owed.
     func followUpDate(for request: RecordsRequest, statusCatalog: StatusCatalog) -> Date? {
-        let provider: any HolidayProvider = lawRegistry.law(id: request.lawID)?.holidayProvider
-            ?? WeekendsOnlyHolidayProvider()
         let isDraft = request.statusKey == BuiltInStatus.draft.rawValue
             || request.statusKey == BuiltInStatus.readyToSubmit.rawValue
         return FollowUpPolicy.followUpDate(
@@ -137,7 +126,7 @@ extension DeadlineEngine {
             agencyStatedDueAt: request.agencyStatedDueAt,
             lastReplyAt: request.lastReplyAt,
             override: request.followUpOverrideAt,
-            calculator: BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
+            calculator: calculator(lawID: request.lawID, closures: request.agencyClosures)
         )
     }
 }

@@ -247,13 +247,13 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "create_request",
             title: "Create a request",
-            description: "Adds a request to Custodian, as the New Request form does. With filed_date it is marked submitted and its statutory deadline computed (OPRA 7 business days, FOIA 20, on the right holiday calendar). Refused when it likely duplicates an existing request, unless allow_duplicate is true and duplicate_reason says why. Custodian never sends anything to an agency.",
+            description: "Adds a request to Custodian, as the New Request form does. With filed_date it is marked submitted and its statutory deadline computed (OPRA 7 business days, FOIA 20, UK FOI 20 working days, on the right holiday calendar and the agency's own closed days; the day of receipt is day zero and the response is due by the end of the due date). A request no statute governs (an archive, a company, a foreign body) takes law other: no due date is invented for it. Refused when it likely duplicates an existing request, unless allow_duplicate is true and duplicate_reason says why. Custodian never sends anything to an agency.",
             kind: .write,
             properties: [
                 ("title", string("A short title, e.g. “Body camera footage, March 3 stop”.")),
                 ("agency", string("The agency's id or exact name; a name Custodian doesn't know adds a new agency.")),
                 ("workspace", string("A workspace id or name; omit for none.")),
-                ("law", string("us-nj-opra, us-federal-foia, …; defaults to the agency's or workspace's law.")),
+                ("law", string("us-nj-opra, us-federal-foia, uk-foia, …, or other for a request no statute governs; defaults to the agency's or workspace's law.")),
                 ("submission_method", enumeration(submissionMethods, "How it was or will be sent.")),
                 ("filed_date", date("When it was filed. Omit to keep it a draft.")),
                 ("confirmation_number", string("The agency's receipt, tracking or confirmation number.")),
@@ -270,7 +270,7 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "update_request",
             title: "Update a request",
-            description: "Changes a request's record: only the fields you pass. Also corrects the filed date, the agency-received date, the last reply, the reference number, the agency, a draft's law, the venue and FOIA facts. Use set_status, record_response, record_reply, grant_extension, set_follow_up, pause_clock and move_to_workspace for those steps. Pass null to clear a date.",
+            description: "Changes a request's record: only the fields you pass. Also corrects the filed date, the agency-received date, the last reply, the reference number, the agency, the law, the venue and FOIA facts. Correcting the law of a filed request works its statutory due date out again under the new law (other: none) and says so on the timeline. Use set_status, record_response, record_reply, grant_extension, set_follow_up, pause_clock and move_to_workspace for those steps. Pass null to clear a date.",
             kind: .write,
             properties: [
                 requestArgument,
@@ -285,7 +285,7 @@ enum AssistantToolCatalog {
                 ("topic", string("The investigation or subject it belongs to.")),
                 ("identifiers", string("Case numbers, lots and other identifiers it names.")),
                 ("submission_method", enumeration(submissionMethods, "How it was sent.")),
-                ("agency_stated_due_date", ["type": ["string", "null"], "format": "date", "description": "A due date the agency itself gave, YYYY-MM-DD, or null."]),
+                ("agency_stated_due_date", ["type": ["string", "null"], "format": "date", "description": "A due date the agency itself gave (in its receipt or a reply), YYYY-MM-DD, or null. When it is later than the computed date it becomes the due date: the request isn't overdue, and isn't to be chased, until it has passed."]),
                 ("deadline_override", ["type": ["string", "null"], "format": "date", "description": "Sets the due date by hand (wins over statutory and extended dates), YYYY-MM-DD, or null to go back to the computed one."]),
                 ("commercial_use", ["type": "boolean", "description": "Whether the records are for commercial use."]),
                 ("tags", ["type": "array", "items": ["type": "string"], "description": "The complete new list of tags."]),
@@ -294,7 +294,7 @@ enum AssistantToolCatalog {
                 ("agency_received_date", ["type": ["string", "null"], "format": "date", "description": "When the agency received it (YYYY-MM-DD), or null. When set, the statutory clock runs from it."]),
                 ("last_reply_date", ["type": ["string", "null"], "format": "date", "description": "The agency's last reply (YYYY-MM-DD), or null. record_reply sets it as it logs the reply."]),
                 ("agency", string("Another agency (id or exact name). A draft takes its law; a filed request keeps its law.")),
-                ("law", string("A draft's law (us-nj-opra, us-federal-foia, …). A filed request keeps its law.")),
+                ("law", string("The law (us-nj-opra, us-federal-foia, uk-foia, …, or other for no statute). On a filed request this is a correction: the statutory due date is recomputed.")),
                 ("municipality", string("The municipality.")),
                 ("county", string("The county.")),
                 ("fee_category", enumeration(FOIAFeeCategory.allCases.map(\.rawValue), "FOIA only: the requester's fee category.")),
@@ -385,11 +385,12 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "set_follow_up",
             title: "Set a follow-up date",
-            description: "Sets the day to follow up on a request, or null to go back to Custodian's computed follow-up date. To snooze a follow-up that is due, set a later day: the request leaves the follow-ups due until then.",
+            description: "Sets the day to follow up on a request, or null to go back to Custodian's computed follow-up date (the business day after the due date). To snooze a follow-up that is due, set a later day: the request leaves the follow-ups due until then. A day on or before the response due date is refused, because the agency has until the end of the due date: chasing then is early. Pass before_due_reason to set it anyway for something other than a chase.",
             kind: .write,
             properties: [
                 requestArgument,
                 ("date", ["type": ["string", "null"], "format": "date", "description": "YYYY-MM-DD, or null to clear."]),
+                ("before_due_reason", string("Why a follow-up on or before the due date is wanted (a fee question, a call the clerk asked for). Goes on the timeline.")),
             ],
             required: ["request", "date"]
         ),
@@ -418,13 +419,17 @@ enum AssistantToolCatalog {
         AssistantTool(
             name: "file_correspondence",
             title: "File an email",
-            description: "Files an email on a request: path to an .eml file on this Mac, raw_message (the full RFC 822 message), or upload_id for a large one. A message whose Message-ID (or bytes) is already filed on the request isn't filed again: the answer has already_attached. Headers become the correspondence entry; letters that would close the request (“are you still interested?”) are flagged.",
+            description: "Files an email on a request: path to an .eml file on this Mac, raw_message (the full RFC 822 message), or upload_id for a large one. A message whose Message-ID (or bytes) is already filed on the request isn't filed again: the answer has already_attached. Headers become the correspondence entry; letters that would close the request (“are you still interested?”) are flagged. A message from the agency moves the request's last reply date to the day it was sent. With reply_kind it is also recorded as that reply in the same step (acknowledgement marks a submitted request acknowledged), and confirmation_number records the agency's reference from it. Check warnings in the answer: agency_mismatch means the sender (or, for mail you sent, the recipient) doesn't match the request's agency or anyone already on its thread, and other_request_number means the message names another request's confirmation number; the email is filed all the same but its date isn't taken as a reply, so move it with move_attachment if it's on the wrong request.",
             kind: .write,
             properties: [
                 requestArgument,
                 ("path", string("Absolute path of an .eml file on this Mac.")),
                 ("raw_message", string("The whole message, headers and body (instead of path).")),
                 uploadIDArgument,
+                ("reply_kind", enumeration(InterimReplyKind.allCases.map(\.rawValue), "Also record the message as this kind of reply from the agency, dated the day it was sent: acknowledgement, fee-notice, clarification, extension-notice or other.")),
+                ("confirmation_number", string("The agency's receipt, tracking or reference number given in the message; replaces the one on the request.")),
+                ("summary", string("With reply_kind: what the agency said.")),
+                ("allow_mismatch", ["type": "boolean", "description": "File it and record reply_kind and confirmation_number although the warnings say it may belong on another request. Without it, a message with warnings is refused when reply_kind or confirmation_number is given."]),
             ],
             required: ["request"]
         ),

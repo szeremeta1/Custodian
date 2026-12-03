@@ -61,7 +61,7 @@ struct DeadlineGlanceTests {
             submittedRequest("OPRA, months late", on: try day(2026, 7, 3), in: environment),
             submittedRequest("OPRA, weeks late", on: try day(2026, 10, 1), in: environment),
             submittedRequest("FOIA, years late", on: try day(2024, 6, 3), lawID: FederalFOIA.lawID, in: environment),
-            submittedRequest("OPRA, due Dec 4", on: try day(2026, 11, 24), in: environment),
+            submittedRequest("OPRA, due Dec 4", on: try day(2026, 11, 23), in: environment),
             submittedRequest("FOIA, not yet due", on: try day(2026, 11, 20), lawID: FederalFOIA.lawID, in: environment),
             finished,
             archived,

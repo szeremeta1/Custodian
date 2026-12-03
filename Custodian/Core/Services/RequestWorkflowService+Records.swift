@@ -84,13 +84,39 @@ extension RequestWorkflowService {
     /// The statutory due date from the day the clock starts, plus the
     /// business days any finished clock stop added.
     func recomputeStatutoryDue(_ request: RecordsRequest) {
-        guard let start = request.clockStartDate,
-              let due = deadlineEngine.statutoryDueDate(forSubmissionOn: start, lawID: request.lawID) else {
+        guard let due = deadlineEngine.statutoryDueDate(for: request) else {
             request.statutoryDueAt = nil
             return
         }
         let paused = request.clockPauseList.reduce(0) { $0 + ($1.isOpen ? 0 : $1.businessDaysAdded) }
-        request.statutoryDueAt = deadlineEngine.shifting(due, byBusinessDays: paused, lawID: request.lawID)
+        request.statutoryDueAt = deadlineEngine.shifting(due, byBusinessDays: paused, lawID: request.lawID, closures: request.agencyClosures)
+    }
+
+    /// Works out the statutory due date of every filed, open request to
+    /// `agency` again, after its closed days changed. Each request whose
+    /// date moves gets a timeline entry saying why. Extended and
+    /// hand-set dates are the agency's and the user's own and stay.
+    /// Returns the requests whose statutory date moved.
+    @discardableResult
+    func recomputeDeadlines(for agency: Agency, context: ModelContext) -> [RecordsRequest] {
+        var moved: [RecordsRequest] = []
+        for request in agency.requestList where request.submittedAt != nil && statusCatalog.isOpen(request.statusKey) {
+            let before = request.statutoryDueAt
+            recomputeStatutoryDue(request)
+            guard request.statutoryDueAt != before else { continue }
+            request.updatedAt = .now
+            appendEvent(
+                .custom, to: request, title: "Due Date Recounted",
+                detail: "\(agency.displayName)'s closed days changed. Response due \(request.statutoryDueAt.map { Formatters.date.string(from: $0) } ?? "unknown")"
+                    + (before.map { " (was \(Formatters.date.string(from: $0)))" } ?? "") + "."
+            )
+            moved.append(request)
+        }
+        if !moved.isEmpty {
+            save(context, undoName: "Change Closed Days")
+            rescheduleNotifications(context: context)
+        }
+        return moved
     }
 
     // MARK: Interim replies
@@ -104,10 +130,19 @@ extension RequestWorkflowService {
         kind: InterimReplyKind,
         on date: Date,
         summary: String = "",
+        confirmationNumber: String = "",
         context: ModelContext
     ) {
         if request.lastReplyAt.map({ $0 < date }) ?? true {
             request.lastReplyAt = date
+        }
+        // The agency's own number for the request, from its receipt.
+        var summary = summary
+        if !confirmationNumber.isEmpty, confirmationNumber != request.confirmationNumber {
+            let previous = request.confirmationNumber
+            request.confirmationNumber = confirmationNumber
+            let line = "Confirmation number \(confirmationNumber)" + (previous.isEmpty ? "." : " (was \(previous)).")
+            summary = summary.isEmpty ? line : "\(summary) \(line)"
         }
         request.updatedAt = .now
         if kind == .acknowledgement {
@@ -215,14 +250,15 @@ extension RequestWorkflowService {
         guard deadlineEngine.calendar.startOfDay(for: date) >= deadlineEngine.calendar.startOfDay(for: pause.startedOn) else {
             throw RecordCorrectionError(message: "The clock can't restart before it stopped (\(Formatters.date.string(from: pause.startedOn))).")
         }
-        let days = deadlineEngine.businessDaysPaused(from: pause.startedOn, to: date, lawID: request.lawID)
+        let closures = request.agencyClosures
+        let days = deadlineEngine.businessDaysPaused(from: pause.startedOn, to: date, lawID: request.lawID, closures: closures)
         pause.endedOn = date
         pause.businessDaysAdded = days
         if let statutory = request.statutoryDueAt {
-            request.statutoryDueAt = deadlineEngine.shifting(statutory, byBusinessDays: days, lawID: request.lawID)
+            request.statutoryDueAt = deadlineEngine.shifting(statutory, byBusinessDays: days, lawID: request.lawID, closures: closures)
         }
         if let extended = request.extendedDueAt {
-            request.extendedDueAt = deadlineEngine.shifting(extended, byBusinessDays: days, lawID: request.lawID)
+            request.extendedDueAt = deadlineEngine.shifting(extended, byBusinessDays: days, lawID: request.lawID, closures: closures)
         }
         request.updatedAt = .now
         let due = request.effectiveDueDate.map { " Response now due \(Formatters.date.string(from: $0))." } ?? ""
@@ -260,9 +296,42 @@ extension RequestWorkflowService {
                 newLawID = request.workspace?.defaultLawID ?? NewJerseyOPRA.lawID
             }
             applyLaw(newLawID, to: request)
+        } else if statusCatalog.isOpen(request.statusKey) {
+            // The new agency's closed days count for an open request.
+            recomputeStatutoryDue(request)
         }
         request.updatedAt = .now
         save(context, undoName: "Change Agency")
+        rescheduleNotifications(context: context)
+    }
+
+    /// Corrects the law of a request that is already filed: it was
+    /// recorded under the wrong one (an enquiry to a foreign archive
+    /// filed as OPRA). The statutory due date is worked out again under
+    /// the right law, or cleared when that law sets none, and the
+    /// timeline says what changed. An extension or a date set by hand is
+    /// left as it is. `lawID` is a registered law or
+    /// `LawRegistry.otherLawID`.
+    func correctLaw(of request: RecordsRequest, to lawID: String, reason: String = "", context: ModelContext) {
+        guard request.lawID != lawID else { return }
+        let name: (String) -> String = { [deadlineEngine] id in
+            deadlineEngine.lawRegistry.law(id: id)?.displayName ?? LawRegistry.otherLawName
+        }
+        let oldName = name(request.lawID)
+        let oldDue = request.statutoryDueAt
+        applyLaw(lawID, to: request)
+        // A tier belongs to the law that defines it.
+        if deadlineEngine.lawRegistry.law(id: lawID)?.extensionTiers.contains(where: { $0.id == request.extensionTierID }) != true {
+            request.extensionTierID = ""
+        }
+        recomputeStatutoryDue(request)
+        request.updatedAt = .now
+        var detail = "\(oldName) → \(name(lawID)). Response due \(request.statutoryDueAt.map { Formatters.date.string(from: $0) } ?? "not set by this law")"
+            + (oldDue.map { " (was \(Formatters.date.string(from: $0)))" } ?? "") + "."
+        if !reason.isEmpty { detail += " \(reason)" }
+        appendEvent(.custom, to: request, title: "Law Corrected", detail: detail)
+        save(context, undoName: "Correct Law")
+        rescheduleNotifications(context: context)
     }
 
     /// Changes a draft's law. A submitted request keeps the law its

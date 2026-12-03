@@ -32,6 +32,7 @@ extension AssistantToolCatalog {
         ("default_law", string("The law its requests use (us-nj-opra, us-federal-foia, …).")),
         ("preferred_submission_method", enumeration(submissionMethods, "How it prefers requests.")),
         ("notes", string("Notes.")),
+        ("closed_days", string("Days this agency's offices are closed beyond its law's holiday calendar, one per line: YYYY-MM-DD, then an optional name (\"2026-11-27 Day after Thanksgiving\"). The complete list; \"\" for none. They are left out of the business days of its requests, and the statutory due date of each open request is worked out again.")),
     ]
 
     static let contactFields: [(name: String, schema: JSONValue)] = [
@@ -216,11 +217,31 @@ extension CustodianAssistantToolbox {
         ("custodian_name", \.custodianName), ("email", \.email), ("phone", \.phone), ("fax", \.fax), ("website", \.website),
         ("portal_url", \.portalURL), ("mailing_address", \.mailingAddress), ("appeal_office_contact", \.appealOfficeContact),
         ("default_law", \.defaultLawID), ("preferred_submission_method", \.preferredSubmissionMethodRaw), ("notes", \.notes),
+        ("closed_days", \.closedDays),
     ]
 
     private func checkAgencyValues(_ arguments: AssistantArguments) throws {
         if let law = try arguments.string("default_law"), !law.isEmpty { _ = try lawID(for: law) }
         _ = try arguments.choice("preferred_submission_method", from: Dictionary(uniqueKeysWithValues: SubmissionMethod.allCases.map { ($0.rawValue, $0) }))
+        if let closed = try arguments.string("closed_days") {
+            let unreadable = AgencyClosures.unreadableLines(in: closed)
+            guard unreadable.isEmpty else {
+                throw AssistantToolError.invalid("closed_days has \(unreadable.count == 1 ? "a line" : "lines") that isn't a date: \(unreadable.map { "“\($0)”" }.joined(separator: ", ")). Write each day as YYYY-MM-DD, with an optional name after it.")
+            }
+        }
+    }
+
+    /// `closed_days` as Custodian stores it: in date order, each day once.
+    private func normalizedAgencyValues(
+        _ values: [(path: ReferenceWritableKeyPath<Agency, String>, name: String, value: String)],
+        on agency: Agency?
+    ) -> [(path: ReferenceWritableKeyPath<Agency, String>, name: String, value: String)] {
+        values.compactMap { edit in
+            guard edit.name == "closed_days" else { return edit }
+            let text = AgencyClosures(text: edit.value).text
+            if let agency, agency.closedDays == text { return nil }
+            return (path: edit.path, name: edit.name, value: text)
+        }
     }
 
     func prepareCreateAgency(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
@@ -231,7 +252,7 @@ extension CustodianAssistantToolbox {
             throw AssistantToolError(code: "already_exists", message: "There's already an agency called “\(existing.displayName)”.", details: ["agency_id": .string(existing.assistantID)])
         }
         try checkAgencyValues(arguments)
-        let values = try edits(arguments, Self.agencyText, on: nil)
+        let values = normalizedAgencyValues(try edits(arguments, Self.agencyText, on: nil), on: nil)
         let recorder = AssistantChangeRecorder()
         var change = AssistantPreparedChange(request: nil, summary: "Add the agency “\(name)”",
                                              preview: values.map { Change(field: $0.name, before: "", after: $0.value) }) { [self] in
@@ -250,7 +271,7 @@ extension CustodianAssistantToolbox {
         try requireLibrary(scope, "Editing an agency")
         let agency = try resolveAgency(try arguments.requiredString("agency"))
         try checkAgencyValues(arguments)
-        let values = try edits(arguments, Self.agencyText, on: agency)
+        let values = normalizedAgencyValues(try edits(arguments, Self.agencyText, on: agency), on: agency)
         if let name = values.first(where: { $0.name == "name" })?.value {
             guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { throw AssistantToolError.invalid("name can't be blank.") }
         }
@@ -259,10 +280,17 @@ extension CustodianAssistantToolbox {
         var change = AssistantPreparedChange(request: nil, summary: "Edit the agency “\(agency.displayName)”",
                                              preview: values.map { Change(field: $0.name, before: agency[keyPath: $0.path], after: $0.value) }) { [self] in
             recorder.watch(agency)
+            let closedDaysChange = values.contains { $0.name == "closed_days" }
             for edit in values { agency[keyPath: edit.path] = edit.value }
             agency.updatedAt = .now
             try context.save()
-            return (["agency": agencySummary(agency, scope: AssistantScope(policy: settings.assistantAccessPolicy))], nil)
+            var answer: [String: JSONValue] = ["agency": agencySummary(agency, scope: AssistantScope(policy: settings.assistantAccessPolicy))]
+            if closedDaysChange {
+                // The closed days count for every open request to it.
+                let moved = workflow.recomputeDeadlines(for: agency, context: context)
+                answer["due_dates_recounted"] = .array(moved.map(requestSummary))
+            }
+            return (.object(answer), nil)
         }
         change.recorder = recorder
         return change
