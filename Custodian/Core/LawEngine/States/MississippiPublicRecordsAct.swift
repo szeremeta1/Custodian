@@ -115,6 +115,7 @@ nonisolated struct MississippiPublicRecordsAct: PublicRecordsLaw {
             AppealVenue(
                 id: "ms-chancery-court",
                 name: "Chancery Court",
+                isCourt: true,
                 summary: "Petition in the chancery court of the county where the public body sits, to enforce the Act or appeal a Commission order, reviewed de novo. Exhausting the Commission isn't required.",
                 filingWindow: nil,
                 practiceNote: "A person who wrongly denies access or charges an unreasonable fee is personally liable for up to $100 per violation plus your reasonable expenses (§ 25-61-15)."

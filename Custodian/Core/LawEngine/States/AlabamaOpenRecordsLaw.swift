@@ -132,6 +132,7 @@ nonisolated struct AlabamaOpenRecordsLaw: PublicRecordsLaw {
             AppealVenue(
                 id: "al-circuit-court",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "The Act creates no appeal or fee shifting; a request left unanswered is presumed denied (§ 36-12-44(a)(5)), and the remedy is a circuit-court action under general law.",
                 filingWindow: nil,
                 practiceNote: "A standard request is presumed denied with no substantive response within 30 business days or 60 calendar days of acknowledgment, whichever comes first. The procedural vehicle and any limitations period are not settled in the research notes."

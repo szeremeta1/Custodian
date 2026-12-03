@@ -66,6 +66,7 @@ nonisolated struct WashingtonPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "wa-superior-court",
                 name: "Superior Court",
+                isCourt: true,
                 summary: "Action to compel disclosure; a prevailing requester recovers costs and fees, and the court may award up to $100 a day (RCW 42.56.550).",
                 // One year (RCW 42.56.550(6)); 365 days is a day early across
                 // a February 29, which errs on the safe side.

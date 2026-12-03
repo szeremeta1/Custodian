@@ -75,6 +75,7 @@ nonisolated struct OhioPublicRecordsAct: PublicRecordsLaw {
             AppealVenue(
                 id: "oh-court-of-claims",
                 name: "Court of Claims",
+                isCourt: true,
                 summary: "A $25 complaint under R.C. 2743.75, sent to mediation, then a special master’s report on business-day timelines. No lawyer needed; attorney fees aren’t recoverable.",
                 filingWindow: nil,
                 practiceNote: "No statutory filing deadline. Choosing this route bars mandamus for the same request."
@@ -82,6 +83,7 @@ nonisolated struct OhioPublicRecordsAct: PublicRecordsLaw {
             AppealVenue(
                 id: "oh-mandamus",
                 name: "Mandamus",
+                isCourt: true,
                 summary: "A mandamus action in the common pleas court, court of appeals or Supreme Court (R.C. 149.43(C)(1)(b)). Statutory damages of $100 per business day up to $1,000 if the request was hand-delivered, sent electronically or by certified mail; attorney fees are discretionary.",
                 filingWindow: nil,
                 practiceNote: "No statutory filing deadline. Choosing this route bars the Court of Claims for the same request."

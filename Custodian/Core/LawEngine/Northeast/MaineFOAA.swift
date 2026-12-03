@@ -14,6 +14,7 @@ nonisolated struct MaineFOAA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Maine FOAA" }
+    var statuteName: String { "Maine Freedom of Access Act" }
     var citation: String { "1 M.R.S. § 400 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -50,6 +51,7 @@ nonisolated struct MaineFOAA: PublicRecordsLaw {
             AppealVenue(
                 id: "me-superior-court",
                 name: "Superior Court",
+                isCourt: true,
                 summary: "Appeal of a refusal, denial or failure to allow inspection (§ 409(1)). The agency must file a statement of position within 14 days; fees are awarded only for bad faith.",
                 filingWindow: .calendarDays(30),
                 practiceNote: "Within 30 calendar days of receiving the written denial. Where there was never a written denial the statute gives no start date, so file promptly. Contacting the Ombudsman does not stop this clock."

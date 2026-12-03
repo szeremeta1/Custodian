@@ -16,6 +16,13 @@ nonisolated protocol PublicRecordsLaw: Sendable {
     var id: String { get }
 
     var displayName: String { get }
+
+    /// The statute's full name as a letter cites it after "the", e.g.
+    /// "New Jersey Open Public Records Act". Providers whose display name
+    /// is an abbreviation ("New Jersey OPRA") or carries a variant label
+    /// ("… (state agencies)") spell it out here.
+    var statuteName: String { get }
+
     var citation: String { get }
     var jurisdiction: Jurisdiction { get }
     var terminology: LawTerminology { get }
@@ -63,6 +70,9 @@ nonisolated protocol PublicRecordsLaw: Sendable {
 }
 
 nonisolated extension PublicRecordsLaw {
+    /// Most display names already are the statute's name.
+    var statuteName: String { displayName }
+
     /// Most laws predate tiered extensions; providers opt in.
     var extensionTiers: [ExtensionTier] { [] }
 

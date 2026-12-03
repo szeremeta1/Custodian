@@ -14,6 +14,7 @@ nonisolated struct MarylandPIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Maryland PIA" }
+    var statuteName: String { "Maryland Public Information Act" }
     var citation: String { "Md. Code Ann., Gen. Prov. § 4-101 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -78,6 +79,7 @@ nonisolated struct MarylandPIA: PublicRecordsLaw {
             AppealVenue(
                 id: "md-circuit-court",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "A person denied inspection may sue directly (§ 4-362(a)(1)), skipping the Ombudsman and Board; statutory damages up to $1,000 and counsel fees are available.",
                 filingWindow: nil,
                 practiceNote: "Appealing a Compliance Board decision: 30 days (Md. Rule 7-203). For a direct action the PIA Manual cites a two-year limitations period; that is not confirmed against the statute, so file well before."

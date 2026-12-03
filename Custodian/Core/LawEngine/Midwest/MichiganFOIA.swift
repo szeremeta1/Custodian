@@ -14,6 +14,7 @@ nonisolated struct MichiganFOIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Michigan FOIA" }
+    var statuteName: String { "Michigan Freedom of Information Act" }
     var citation: String { "MCL 15.231 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -73,6 +74,7 @@ nonisolated struct MichiganFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "mi-court",
                 name: "Circuit Court or Court of Claims",
+                isCourt: true,
                 summary: "An action to compel disclosure: the Court of Claims for a state body, otherwise the circuit court (MCL 15.240(1)(b)). A prevailing requester recovers attorney fees; an arbitrary and capricious denial adds a $1,000 fine and $1,000 in punitive damages.",
                 filingWindow: .calendarDays(180),
                 practiceNote: "File within 180 days of the public body’s final determination to deny."
@@ -80,6 +82,7 @@ nonisolated struct MichiganFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "mi-fee-court",
                 name: "Fee challenge in court",
+                isCourt: true,
                 summary: "An action to reduce an unlawful fee (MCL 15.240a), after any fee appeal the body’s procedures offer.",
                 filingWindow: .calendarDays(45),
                 practiceNote: "File within 45 days of receiving the fee notice or the decision on a fee appeal."

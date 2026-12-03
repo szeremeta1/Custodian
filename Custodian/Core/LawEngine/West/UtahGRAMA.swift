@@ -14,6 +14,7 @@ nonisolated struct UtahGRAMA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Utah GRAMA" }
+    var statuteName: String { "Utah Government Records Access and Management Act" }
     var citation: String { "Utah Code Ann. tit. 63G, ch. 2" }
 
     var jurisdiction: Jurisdiction {
@@ -95,6 +96,7 @@ nonisolated struct UtahGRAMA: PublicRecordsLaw {
             AppealVenue(
                 id: "ut-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "Petition for judicial review, heard de novo (§ 63G-2-404).",
                 filingWindow: .calendarDays(30),
                 practiceNote: "Since 2025 H.B. 69, attorney fees need substantial prevailing plus a bad-faith finding (§ 63G-2-802)."

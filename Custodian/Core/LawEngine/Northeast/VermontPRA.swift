@@ -56,6 +56,7 @@ nonisolated struct VermontPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "vt-superior-court",
                 name: "Superior Court",
+                isCourt: true,
                 summary: "De novo review in the Civil Division (§ 319); the agency bears the burden and must pay fees if you substantially prevail.",
                 filingWindow: nil,
                 practiceNote: "No filing deadline in § 319. Whether the agency-head appeal must come first is unsettled."

@@ -15,6 +15,7 @@ nonisolated struct NewYorkFOIL: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "New York FOIL" }
+    var statuteName: String { "New York Freedom of Information Law" }
     var citation: String { "N.Y. Pub. Off. Law § 84 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -58,6 +59,7 @@ nonisolated struct NewYorkFOIL: PublicRecordsLaw {
             AppealVenue(
                 id: "ny-article-78",
                 name: "Supreme Court (Article 78)",
+                isCourt: true,
                 summary: "Review of the appeal determination (§ 89(4)(b)). The agency bears the burden of proof, and fees may be awarded when it missed a deadline or had no reasonable basis to deny (§ 89(4)(c)).",
                 filingWindow: nil,
                 practiceNote: "Within 4 months after the appeal determination becomes final (CPLR 217(1)) — counted from that determination, not from the original denial."

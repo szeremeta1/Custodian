@@ -14,6 +14,7 @@ nonisolated struct ArkansasFOIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Arkansas FOIA" }
+    var statuteName: String { "Arkansas Freedom of Information Act" }
     var citation: String { "Ark. Code Ann. § 25-19-101 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -80,6 +81,7 @@ nonisolated struct ArkansasFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "ar-circuit-court",
                 name: "Circuit Court",
+                isCourt: true,
                 summary: "Any citizen denied may appeal immediately (§ 25-19-107); the court sets a hearing within seven days of a written application. Fees are awarded if you obtain a significant part of the records after suing.",
                 filingWindow: nil,
                 practiceNote: "State agencies: Pulaski County or your home circuit. Fees against the State go through a claim to the State Claims Commission within 60 days of the final disposition."

@@ -67,6 +67,7 @@ nonisolated struct NebraskaPublicRecords: PublicRecordsLaw {
             AppealVenue(
                 id: "ne-district-court",
                 name: "District Court (mandamus)",
+                isCourt: true,
                 summary: "A writ of mandamus in the district court where the custodian can be served (84-712.03(1)(a)). The public body bears the burden; a substantially prevailing requester may recover attorney fees (84-712.07).",
                 filingWindow: nil,
                 practiceNote: "No statutory filing deadline."

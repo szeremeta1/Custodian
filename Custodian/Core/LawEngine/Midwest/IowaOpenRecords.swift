@@ -65,6 +65,7 @@ nonisolated struct IowaOpenRecords: PublicRecordsLaw {
             AppealVenue(
                 id: "ia-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "An action to enforce chapter 22 (Iowa Code 22.10). Attorney fees are mandatory for a successful plaintiff; damages of $100 to $2,500 against responsible officials.",
                 filingWindow: nil,
                 practiceNote: "No statutory filing deadline in 22.10."

@@ -15,6 +15,7 @@ nonisolated struct RhodeIslandAPRA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Rhode Island APRA" }
+    var statuteName: String { "Rhode Island Access to Public Records Act" }
     var citation: String { "R.I. Gen. Laws § 38-2-1 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -64,6 +65,7 @@ nonisolated struct RhodeIslandAPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "ri-superior-court",
                 name: "Superior Court",
+                isCourt: true,
                 summary: "Suit in the county where the record is kept (§§ 38-2-8(b), 38-2-9); prevailing requesters recover fees and fines up to $2,000 are possible.",
                 filingWindow: nil,
                 practiceNote: "No statutory filing deadline; act promptly."

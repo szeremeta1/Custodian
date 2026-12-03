@@ -63,6 +63,7 @@ nonisolated struct FederalFOIA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Federal FOIA" }
+    var statuteName: String { "Freedom of Information Act" }
     var citation: String { "5 U.S.C. § 552" }
 
     var jurisdiction: Jurisdiction {
@@ -137,6 +138,7 @@ nonisolated struct FederalFOIA: PublicRecordsLaw {
             AppealVenue(
                 id: "foia-district-court",
                 name: "United States District Court",
+                isCourt: true,
                 summary: "Suit under 5 U.S.C. § 552(a)(4)(B); the court reviews de novo and the government bears the burden. Substantially prevailing plaintiffs may recover fees.",
                 filingWindow: nil,
                 practiceNote: "If the agency misses its deadline you may sue without appealing (constructive exhaustion, § 552(a)(6)(C)(i)), but once it answers before you file, courts require the appeal first (Oglesby v. Department of the Army, D.C. Cir. 1990). FOIA sets no limitations period; courts apply the 6-year catch-all of 28 U.S.C. § 2401(a), but when it starts is unsettled (some courts start it when the agency first misses its deadline). Confirm current law or consult counsel well before relying on the outer bound."

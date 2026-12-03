@@ -15,6 +15,7 @@ nonisolated struct PennsylvaniaRTKL: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Pennsylvania RTKL" }
+    var statuteName: String { "Pennsylvania Right-to-Know Law" }
     var citation: String { "65 P.S. § 67.101 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -66,6 +67,7 @@ nonisolated struct PennsylvaniaRTKL: PublicRecordsLaw {
             AppealVenue(
                 id: "pa-court",
                 name: "Commonwealth Court or Court of Common Pleas",
+                isCourt: true,
                 summary: "Petition for review of the appeals officer's final determination: Commonwealth Court for Commonwealth, legislative and judicial agencies (§ 67.1301); the county Court of Common Pleas for local agencies (§ 67.1302).",
                 filingWindow: nil,
                 practiceNote: "Within 30 days of the mailing date of the final determination — counted from that determination, not from the agency's denial. Serve notice on the Office of Open Records."

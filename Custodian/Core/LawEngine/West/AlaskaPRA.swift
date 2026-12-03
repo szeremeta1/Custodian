@@ -41,6 +41,8 @@ nonisolated struct AlaskaPRA: PublicRecordsLaw {
         }
     }
 
+    var statuteName: String { "Alaska Public Records Act" }
+
     var citation: String {
         switch agency {
         case .executive: "AS 40.25.100–.295; 2 AAC 96"
@@ -82,6 +84,7 @@ nonisolated struct AlaskaPRA: PublicRecordsLaw {
         let court = AppealVenue(
             id: "ak-injunction",
             name: "Superior Court (injunction)",
+            isCourt: true,
             summary: "Suit to compel disclosure at any time, without exhausting an agency appeal (AS 40.25.125).",
             filingWindow: nil
         )
@@ -98,6 +101,7 @@ nonisolated struct AlaskaPRA: PublicRecordsLaw {
                 AppealVenue(
                     id: "ak-superior-court-appeal",
                     name: "Superior Court (appeal)",
+                    isCourt: true,
                     summary: "Appeal of the agency head's final decision (AS 40.25.124; App. R. 602(a)(2)).",
                     filingWindow: .calendarDays(30),
                     practiceNote: "30 days from the day the final decision was mailed or distributed."

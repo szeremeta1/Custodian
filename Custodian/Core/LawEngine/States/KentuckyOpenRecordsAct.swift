@@ -109,6 +109,7 @@ nonisolated struct KentuckyOpenRecordsAct: PublicRecordsLaw {
             AppealVenue(
                 id: "ky-circuit-court-appeal",
                 name: "Circuit Court (appeal of AG decision)",
+                isCourt: true,
                 summary: "Any party may appeal the Attorney General's decision to circuit court, reviewed de novo (KRS 61.880(5), 61.882).",
                 filingWindow: .calendarDays(30),
                 practiceNote: "Thirty days from the day the AG renders the decision. Measure this window from the AG's decision date, not the agency's denial."
@@ -116,6 +117,7 @@ nonisolated struct KentuckyOpenRecordsAct: PublicRecordsLaw {
             AppealVenue(
                 id: "ky-circuit-court",
                 name: "Circuit Court (direct action)",
+                isCourt: true,
                 summary: "Sue directly without going to the AG (KRS 61.882). Fees plus up to $25 a day if records were willfully withheld.",
                 filingWindow: nil,
                 practiceNote: "Venue: the county of the agency's principal place of business or where the record is kept."

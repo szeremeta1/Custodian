@@ -224,6 +224,10 @@ nonisolated struct AppealVenue: Sendable, Hashable, Identifiable {
     /// Stable identifier persisted on appeals, e.g. "nj-grc".
     var id: String
     var name: String
+    /// Whether the venue is a court (a suit, petition or writ) rather than
+    /// an agency, official or board that takes an appeal by letter. The
+    /// appeal-letter draft is offered only for venues that are not courts.
+    var isCourt: Bool = false
     var summary: String
     /// Time limit to file, measured from the denial; nil when the venue
     /// imposes no fixed statutory deadline.

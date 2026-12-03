@@ -54,6 +54,7 @@ nonisolated struct WyomingPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "wy-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "Petition to compel disclosure or decide good cause for delay (§§ 16-4-202(c)(v), 16-4-203(f)(i)).",
                 filingWindow: nil,
                 practiceNote: "No fee shifting; the only statutory sanction is a penalty of up to $750 (§ 16-4-205)."

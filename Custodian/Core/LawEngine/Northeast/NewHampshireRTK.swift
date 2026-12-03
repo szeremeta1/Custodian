@@ -49,6 +49,7 @@ nonisolated struct NewHampshireRTK: PublicRecordsLaw {
             AppealVenue(
                 id: "nh-superior-court",
                 name: "Superior Court",
+                isCourt: true,
                 summary: "Petition for injunctive relief (RSA 91-A:7); heard with high priority. Fees for violations the body knew or should have known about; civil penalties for bad faith.",
                 filingWindow: nil,
                 practiceNote: "No filing deadline in RSA 91-A. Choosing court bars a later Ombudsman complaint."

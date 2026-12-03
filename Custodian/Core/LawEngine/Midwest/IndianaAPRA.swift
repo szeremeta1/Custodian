@@ -15,6 +15,7 @@ nonisolated struct IndianaAPRA: PublicRecordsLaw {
 
     var id: String { Self.lawID }
     var displayName: String { "Indiana APRA" }
+    var statuteName: String { "Indiana Access to Public Records Act" }
     var citation: String { "IC 5-14-3" }
 
     var jurisdiction: Jurisdiction {
@@ -74,6 +75,7 @@ nonisolated struct IndianaAPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "in-court",
                 name: "Court",
+                isCourt: true,
                 summary: "An action to compel disclosure (IC 5-14-3-9). The agency bears the burden of proof.",
                 filingWindow: nil,
                 practiceNote: "No statutory filing deadline. Get a counselor’s informal response or advisory opinion first if you want attorney fees."

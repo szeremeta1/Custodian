@@ -98,6 +98,7 @@ nonisolated struct NorthCarolinaPRL: PublicRecordsLaw {
             AppealVenue(
                 id: "nc-civil-action",
                 name: "Civil action (G.S. 132-9)",
+                isCourt: true,
                 summary: "Action in the General Court of Justice to compel disclosure, set for immediate hearing. A party who substantially prevails is awarded attorney's fees.",
                 filingWindow: nil,
                 practiceNote: "No statutory filing deadline. Fees are mandatory for a prevailing requester unless the agency relied on a court order, published opinion or written AG opinion."

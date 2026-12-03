@@ -40,6 +40,7 @@ nonisolated struct MontanaRightToKnow: PublicRecordsLaw {
         }
     }
 
+    var statuteName: String { "Montana public records laws" }
     var citation: String { "Mont. Const. art. II, § 9; MCA § 2-6-1001 et seq." }
 
     var jurisdiction: Jurisdiction {
@@ -91,6 +92,7 @@ nonisolated struct MontanaRightToKnow: PublicRecordsLaw {
             AppealVenue(
                 id: "mt-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "Complaint for a denial, or against a state agency for a missed deadline (MCA § 2-6-1009). The court may award fees to the prevailing party.",
                 filingWindow: nil,
                 practiceNote: "No statute sets a filing window."

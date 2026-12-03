@@ -39,6 +39,7 @@ nonisolated struct IdahoPRA: PublicRecordsLaw {
         }
     }
 
+    var statuteName: String { "Idaho Public Records Act" }
     var citation: String { "Idaho Code §§ 74-101 to 74-127" }
 
     var jurisdiction: Jurisdiction {
@@ -86,6 +87,7 @@ nonisolated struct IdahoPRA: PublicRecordsLaw {
             AppealVenue(
                 id: "id-district-court",
                 name: "District Court",
+                isCourt: true,
                 summary: "Petition in the county where the records are (Idaho Code § 74-115); the only remedy. Hearing within 28 days of filing.",
                 filingWindow: .calendarDays(180),
                 practiceNote: "180 days from the date the denial was mailed. Fees are awarded only for frivolous conduct; a $1,000 penalty applies to bad-faith denials (§§ 74-116, 74-117)."
