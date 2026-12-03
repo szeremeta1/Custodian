@@ -175,7 +175,7 @@ struct StatisticsView: View {
 
         if !stats.agencies.isEmpty {
             StatisticsCard(title: "Agency Scorecard", subtitle: "Most-requested agencies", reportID: "agency-scorecard", open: open) {
-                AgencyScorecard(rows: Array(stats.agencies.prefix(8)))
+                AgencyFigureTable(rows: Array(stats.agencies.prefix(8)))
             }
         }
 
@@ -429,7 +429,7 @@ private struct BucketColumns: View {
     }
 }
 
-private struct AgencyScorecard: View {
+private struct AgencyFigureTable: View {
     let rows: [ReportStatistics.AgencyRow]
 
     var body: some View {

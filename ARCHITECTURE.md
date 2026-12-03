@@ -558,7 +558,10 @@ recomputes a deadline. `ReportEngine` is pure: it filters facts with a
 as a list of requests, groups with `ReportMeasure` figures, or a dated
 chronology, returning one `ReportResult` that the table, chart, PDF,
 printout, CSV and the assistants' `run_report` all read.
-`ReportStatistics` builds the Statistics page from the same measures.
+`ReportStatistics` builds the Statistics page from the same measures,
+and `AgencyScorecard` (via `ReportingService.scorecard(for:)`) builds an
+agency page's Track Record and the editor's one-line hint from them too,
+so an agency's figures agree wherever they appear.
 `ReportLibrary` holds the built-in `ReportDefinition`s (ids never
 change); saved definitions are JSON in `AppSettings.savedReportsJSON`,
 decoded tolerantly so a newer build's fields are dropped rather than

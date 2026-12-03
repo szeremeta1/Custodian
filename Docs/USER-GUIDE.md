@@ -566,6 +566,17 @@ municipality; any that couldn't be matched wait at the top of the
 agency list ("2 forms have no agency") until you pick an agency for
 each.
 
+Once you've filed with an agency, its page opens with its **Track
+Record**: the median days to its first real answer, the share of
+deadlines it kept, the share of decided requests it denied, the typical
+fee (the median it charged, across requests it charged for) and the
+exemptions it cites most. Under each figure is how many requests it
+rests on, so you can tell a pattern from a single case. These are the
+same figures Statistics and the By Agency reports print; archived
+requests aren't counted. When you pick the agency on a new request, the
+editor says the same in a line ("Usually answers in 31 days, on time 60%
+of the time (12 requests answered).").
+
 ## Generator and templates
 
 The **Generator** fills a template with the request, agency and your
