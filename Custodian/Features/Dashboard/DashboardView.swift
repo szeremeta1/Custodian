@@ -3,11 +3,12 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  The morning view: what's open, what's due, what's overdue, and how the
-//  practice is trending — native Swift Charts over quiet stat cards.
+//  Today's work: what is overdue, what is due this week, which follow-ups
+//  are due, what is waiting for a review or a payment, and what just
+//  closed. Trends and analysis (volume, outcomes, agencies, exemptions)
+//  are in Reports → Statistics.
 //
 
-import Charts
 import SwiftData
 import SwiftUI
 
@@ -16,9 +17,20 @@ struct DashboardView: View {
     @Environment(AppState.self) private var appState
 
     @Query private var requests: [RecordsRequest]
+    @Query(filter: #Predicate<Attachment> { $0.needsReview }) private var flaggedForReview: [Attachment]
     /// Moves at midnight so "due today" and overdue counts roll over
     /// while the window stays open.
     @State private var now = Date.now
+
+    /// Rows a section shows before it offers the rest.
+    private static let rowLimit = 8
+    private static let resolvedLimit = 5
+
+    /// Imported documents still waiting in the review tray: the ones
+    /// Documents lists under Needs Review.
+    private var documentsToReview: [Attachment] {
+        flaggedForReview.filter(\.isLibraryDocument)
+    }
 
     private var metrics: DashboardMetrics {
         DashboardMetrics(
@@ -34,167 +46,74 @@ struct DashboardView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                // Stat cards
-                StatTileRow {
-                    StatCard(
-                        title: "Open Requests",
-                        value: "\(metrics.openCount)",
-                        systemImage: "tray",
-                        tint: .blue,
-                        caption: metrics.totalCount > 0 ? "of \(metrics.totalCount) total" : nil
-                    )
-                    .help("Requests in any open status, from draft through awaiting response.")
-                    StatCard(
-                        title: "Due This Week",
-                        value: "\(metrics.dueThisWeek.count)",
-                        systemImage: "clock",
-                        tint: .orange,
-                        caption: metrics.nextDueDate.map { "Next due \($0.custodianDateText)" } ?? "Nothing due in 7 days"
-                    )
-                    .help("Response deadlines falling within the next 7 days.")
-                    StatCard(
-                        title: "Overdue",
-                        value: "\(metrics.overdue.count)",
+                tiles(metrics)
+
+                if metrics.isCaughtUp, documentsToReview.isEmpty {
+                    caughtUp(metrics)
+                }
+
+                if !metrics.overdue.isEmpty {
+                    DashboardSection(
+                        title: "Needs Attention",
                         systemImage: "exclamationmark.circle",
-                        tint: .red,
-                        caption: overdueCaption(metrics)
-                    )
-                    .help("Requests whose response deadline has passed without a resolution. Days late are business days, the unit the statutes count in.")
-                    StatCard(
-                        title: "Fees",
-                        value: Formatters.currencyText(metrics.feesOutstanding > 0 ? metrics.feesOutstanding : metrics.feesPaid),
-                        systemImage: "dollarsign.circle",
-                        tint: metrics.feesOutstanding > 0 ? .orange : .green,
-                        caption: feesCaption(metrics)
-                    )
-                    .help(feesHelp(metrics))
-                }
-
-                StatTileRow {
-                    StatCard(
-                        title: "Avg. Response",
-                        value: metrics.averageResponseDays.map(Self.daysText) ?? "—",
-                        systemImage: "hourglass",
-                        tint: .indigo,
-                        caption: responseCaption(metrics)
-                    )
-                    .help("Calendar days from submission to completion, averaged over every completed request. Deadlines count business days; response time counts every day you waited.")
-                    StatCard(
-                        title: "Denial Rate",
-                        value: metrics.denialRate.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—",
-                        systemImage: "xmark.octagon",
-                        tint: .red,
-                        caption: metrics.decidedCount > 0
-                            ? "\(metrics.deniedCount) of \(metrics.decidedCount) decided"
-                            : "Of decided requests"
-                    )
-                    .help("Denials as a share of substantive outcomes: completed, no responsive records, or denied.")
-                    StatCard(
-                        title: "Appeal Rate",
-                        value: metrics.appealRate.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—",
-                        systemImage: "arrow.uturn.up",
-                        tint: .pink,
-                        caption: metrics.submittedCount > 0
-                            ? "\(metrics.appealedCount) of \(metrics.submittedCount) submitted"
-                            : "Of submitted requests"
-                    )
-                    .help("Requests taken to appeal or litigation, out of all submitted requests.")
-                    StatCard(
-                        title: "Resolved (30d)",
-                        value: "\(metrics.recentlyCompleted.count)",
-                        systemImage: "checkmark.seal",
-                        tint: .green,
-                        caption: resolvedMixCaption(metrics)
-                    )
-                    .help("Requests that reached a final status in the past 30 days.")
-                }
-
-                // Charts
-                HStack(alignment: .top, spacing: 12) {
-                    MonthlyRequestsCard(perMonth: metrics.perMonth, unsubmittedCount: metrics.unsubmittedCount)
-                    StatusDonutCard(breakdown: metrics.statusBreakdown)
-                    TopAgenciesCard(agencies: metrics.topAgencies, agencyCount: metrics.agencyCount)
-                }
-                .frame(height: 220)
-
-                // Exemption ledger: what agencies cite, and how challenges fared.
-                if !metrics.exemptionStats.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        DetailSectionHeader(title: "Exemptions Cited", systemImage: "hand.raised")
-                        VStack(spacing: 0) {
-                            ForEach(metrics.exemptionStats.prefix(Self.exemptionLimit)) { stat in
-                                HStack {
-                                    Text(stat.name)
-                                        .lineLimit(1)
-                                    Spacer()
-                                    Text("\(stat.claims)×")
-                                        .foregroundStyle(.secondary)
-                                        .monospacedDigit()
-                                    if let rate = stat.winRate {
-                                        Text("won \(stat.wins) of \(stat.challenged) (\(rate.formatted(.percent.precision(.fractionLength(0)))))")
-                                            .font(.caption)
-                                            .foregroundStyle(stat.wins > 0 ? Color.green : .secondary)
-                                    } else {
-                                        Text("unchallenged")
-                                            .font(.caption)
-                                            .foregroundStyle(.tertiary)
-                                    }
-                                }
-                                .font(.callout)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .accessibilityElement(children: .combine)
-                                if stat.id != metrics.exemptionStats.prefix(Self.exemptionLimit).last?.id
-                                    || metrics.exemptionStats.count > Self.exemptionLimit {
-                                    Divider()
-                                }
-                            }
-                            if metrics.exemptionStats.count > Self.exemptionLimit {
-                                TruncatedListFooter(hidden: metrics.exemptionStats.count - Self.exemptionLimit, noun: "exemption")
-                            }
-                        }
-                        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        items: metrics.overdue,
+                        limit: Self.rowLimit,
+                        noun: "overdue request",
+                        showAll: { showRequests(.overdue) }
+                    ) { request in
+                        DashboardRequestRow(request: request, now: now)
                     }
                 }
 
-                // Needs attention
-                if !metrics.overdue.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        DetailSectionHeader(title: "Needs Attention", systemImage: "exclamationmark.circle")
-                        VStack(spacing: 0) {
-                            ForEach(metrics.overdue.prefix(8)) { request in
-                                DashboardRequestRow(request: request, now: now)
-                                if request.id != metrics.overdue.prefix(8).last?.id || metrics.overdue.count > 8 {
-                                    Divider()
-                                }
-                            }
-                            if metrics.overdue.count > 8 {
-                                TruncatedListFooter(hidden: metrics.overdue.count - 8, noun: "overdue request") {
-                                    showAllOverdue()
-                                }
-                            }
-                        }
-                        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                if !metrics.followUpsDue.isEmpty {
+                    DashboardSection(
+                        title: "Follow-Ups Due",
+                        systemImage: "arrowshape.turn.up.right",
+                        items: metrics.followUpsDue,
+                        limit: Self.rowLimit,
+                        noun: "follow-up",
+                        showAll: { showRequests(.followUpDue) }
+                    ) { entry in
+                        DashboardFollowUpRow(entry: entry)
+                    }
+                }
+
+                if !documentsToReview.isEmpty {
+                    reviewTray
+                }
+
+                if !metrics.feesOwed.isEmpty {
+                    DashboardSection(
+                        title: "Fees to Pay",
+                        systemImage: "dollarsign.circle",
+                        items: metrics.feesOwed,
+                        limit: Self.resolvedLimit,
+                        noun: "request"
+                    ) { owed in
+                        DashboardFeeRow(owed: owed)
                     }
                 }
 
                 if !metrics.recentlyCompleted.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        DetailSectionHeader(title: "Recently Resolved", systemImage: "checkmark.seal")
-                        VStack(spacing: 0) {
-                            ForEach(metrics.recentlyCompleted.prefix(5)) { request in
-                                DashboardRequestRow(request: request, now: now)
-                                if request.id != metrics.recentlyCompleted.prefix(5).last?.id || metrics.recentlyCompleted.count > 5 {
-                                    Divider()
-                                }
-                            }
-                            if metrics.recentlyCompleted.count > 5 {
-                                TruncatedListFooter(hidden: metrics.recentlyCompleted.count - 5, noun: "resolved request")
-                            }
-                        }
-                        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    DashboardSection(
+                        title: "Recently Resolved",
+                        systemImage: "checkmark.seal",
+                        items: metrics.recentlyCompleted,
+                        limit: Self.resolvedLimit,
+                        noun: "resolved request"
+                    ) { request in
+                        DashboardRequestRow(request: request, now: now)
                     }
                 }
+
+                Button {
+                    appState.selectedReport = .statistics
+                    appState.sidebarSelection = .reports
+                } label: {
+                    Label("Trends and totals are in Statistics", systemImage: "chart.xyaxis.line")
+                }
+                .buttonStyle(.link)
+                .help("Open Reports → Statistics")
             }
             .padding(24)
         }
@@ -202,17 +121,102 @@ struct DashboardView: View {
         .navigationTitle("Dashboard")
     }
 
-    private static let exemptionLimit = 8
+    // MARK: Pieces
 
-    private func showAllOverdue() {
-        appState.requestFilter = RequestFilter(show: .overdue)
-        appState.sidebarSelection = .allRequests
+    private func tiles(_ metrics: DashboardMetrics) -> some View {
+        StatTileRow {
+            StatCard(
+                title: "Overdue",
+                value: "\(metrics.overdue.count)",
+                systemImage: "exclamationmark.circle",
+                tint: .red,
+                caption: overdueCaption(metrics)
+            )
+            .help("Requests whose response deadline has passed without a resolution. Days late are business days, the unit the statutes count in.")
+            StatCard(
+                title: "Due This Week",
+                value: "\(metrics.dueThisWeek.count)",
+                systemImage: "clock",
+                tint: .orange,
+                caption: metrics.nextDueDate.map { "Next due \($0.custodianDateText)" } ?? "Nothing due in 7 days"
+            )
+            .help("Response deadlines falling within the next 7 days.")
+            StatCard(
+                title: "Follow-Ups Due",
+                value: "\(metrics.followUpsDue.count)",
+                systemImage: "arrowshape.turn.up.right",
+                tint: .purple,
+                caption: followUpCaption(metrics)
+            )
+            .help("Requests whose follow-up date is today or earlier: your turn to chase the agency.")
+            StatCard(
+                title: "Open Requests",
+                value: "\(metrics.openCount)",
+                systemImage: "tray",
+                tint: .blue,
+                caption: metrics.totalCount > 0 ? "of \(metrics.totalCount) total" : nil
+            )
+            .help("Requests in any open status, from draft through awaiting response.")
+        }
     }
 
-    /// "1 day", "4.5 days": localized, and singular when it should be.
-    static func daysText(_ days: Double) -> String {
-        let number = days.formatted(.number.precision(.fractionLength(0...1)))
-        return days == 1 ? "\(number) day" : "\(number) days"
+    /// Shown when nothing is late, due for a follow-up, unpaid or waiting
+    /// for review.
+    private func caughtUp(_ metrics: DashboardMetrics) -> some View {
+        ContentUnavailableView(
+            "All Caught Up",
+            systemImage: "checkmark.circle",
+            description: Text(metrics.dueThisWeek.isEmpty
+                              ? "Nothing is overdue and no follow-ups are due."
+                              : "Nothing is overdue and no follow-ups are due. Up Next lists what is coming.")
+        )
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private var reviewTray: some View {
+        let count = documentsToReview.count
+        return VStack(alignment: .leading, spacing: 8) {
+            DetailSectionHeader(title: "To Review", systemImage: "questionmark.circle")
+            Button {
+                showDocumentsToReview()
+            } label: {
+                HStack {
+                    Text("\(count) imported document\(count == 1 ? " needs" : "s need") review")
+                        .font(.callout.weight(.medium))
+                        .lineLimit(1)
+                    Spacer()
+                    Image(systemName: "chevron.forward")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Show them in Documents")
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+    }
+
+    /// Documents, narrowed to Needs Review and nothing else, so the
+    /// count matches what the link promised.
+    private func showDocumentsToReview() {
+        let library = appState.documentLibrary
+        library.workspace = nil
+        library.category = nil
+        library.documentKind = nil
+        library.searchText = ""
+        library.reviewFilter = .needsReview
+        appState.sidebarSelection = .documents
+    }
+
+    private func showRequests(_ filter: RequestListFilter) {
+        appState.requestFilter = RequestFilter(show: filter)
+        appState.sidebarSelection = .allRequests
     }
 
     // MARK: Stat-card captions
@@ -226,46 +230,12 @@ struct DashboardView: View {
         return "Oldest is \(days) business day\(days == 1 ? "" : "s") late"
     }
 
-    /// The big number is what's still owed when anything is; otherwise
-    /// what was paid. The caption names it and gives the other figures.
-    private func feesCaption(_ metrics: DashboardMetrics) -> String {
-        var parts: [String] = []
-        if metrics.feesOutstanding > 0 {
-            parts.append("Outstanding")
-            parts.append("\(Formatters.currencyText(metrics.feesPaid)) paid")
-        } else {
-            parts.append(metrics.feesBilled > 0 ? "Paid" : "No fees charged")
-        }
-        if metrics.feesWaived > 0 {
-            parts.append("\(Formatters.currencyText(metrics.feesWaived)) waived")
-        }
-        return parts.joined(separator: " · ")
-    }
-
-    private func feesHelp(_ metrics: DashboardMetrics) -> String {
-        let paid = Formatters.currencyText(metrics.feesPaid)
-        let outstanding = Formatters.currencyText(metrics.feesOutstanding)
-        let waived = Formatters.currencyText(metrics.feesWaived)
-        let billed = Formatters.currencyText(metrics.feesBilled)
-        return "\(paid) paid + \(outstanding) outstanding + \(waived) waived = \(billed) billed, net of refunds."
-    }
-
-    private func responseCaption(_ metrics: DashboardMetrics) -> String? {
-        guard let median = metrics.medianResponseDays else { return "Submission to completion" }
-        return "Median \(Self.daysText(median)) · \(metrics.responseSampleCount) resolved"
-    }
-
-    private func resolvedMixCaption(_ metrics: DashboardMetrics) -> String {
-        let resolved = metrics.recentlyCompleted
-        guard !resolved.isEmpty else { return "None in the past 30 days" }
-        let completed = resolved.count(where: { $0.statusKey == BuiltInStatus.completed.rawValue })
-        let denied = resolved.count(where: { $0.statusKey == BuiltInStatus.denied.rawValue })
-        let other = resolved.count - completed - denied
-        var parts: [String] = []
-        if completed > 0 { parts.append("\(completed) completed") }
-        if denied > 0 { parts.append("\(denied) denied") }
-        if other > 0 { parts.append("\(other) other") }
-        return parts.joined(separator: " · ")
+    private func followUpCaption(_ metrics: DashboardMetrics) -> String {
+        guard let longest = metrics.followUpsDue.first else { return "None due today" }
+        let days = longest.businessDaysLate
+        return days > 0
+            ? "Longest waiting \(days) business day\(days == 1 ? "" : "s")"
+            : "Due today"
     }
 }
 
@@ -297,326 +267,36 @@ private struct StatTileRow<Content: View>: View {
     }
 }
 
-private struct ChartCard<Content: View>: View {
-    var title: String
-    /// Optional trailing header text — totals at rest, specifics on hover.
-    var detail: String? = nil
-    @ViewBuilder var content: Content
+/// One titled list on the dashboard: the first `limit` rows on a card,
+/// then how many were left out and, when there is one, a way to see all.
+private struct DashboardSection<Item: Identifiable, Row: View>: View {
+    let title: String
+    let systemImage: String
+    let items: [Item]
+    let limit: Int
+    /// What one left-out row is called: "overdue request".
+    let noun: String
+    var showAll: (() -> Void)?
+    @ViewBuilder let row: (Item) -> Row
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                Spacer(minLength: 8)
-                if let detail {
-                    Text(detail)
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                }
-            }
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .padding(14)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
-}
+        let shown = Array(items.prefix(limit))
+        let hidden = items.count - shown.count
 
-// MARK: - Requests per Month
-
-private struct MonthlyRequestsCard: View {
-    let perMonth: [(month: Date, count: Int)]
-    let unsubmittedCount: Int
-    @State private var selectedMonth: Date?
-
-    private var selectedEntry: (month: Date, count: Int)? {
-        guard let selectedMonth else { return nil }
-        return perMonth.first {
-            Calendar.current.isDate($0.month, equalTo: selectedMonth, toGranularity: .month)
-        }
-    }
-
-    private var detailText: String {
-        if let entry = selectedEntry {
-            let label = entry.month.formatted(.dateTime.month(.abbreviated).year())
-            return "\(label): \(entry.count)"
-        }
-        let total = perMonth.reduce(0) { $0 + $1.count }
-        return "\(total) filed in 12 months"
-    }
-
-    private var helpText: String {
-        var text = "Requests by the date they were submitted."
-        if unsubmittedCount > 0 {
-            text += " \(unsubmittedCount) without a submission date (drafts or undated imports) aren't shown."
-        }
-        return text
-    }
-
-    /// Whole-number gridlines only (requests don't come in quarters), at
-    /// most five of them.
-    private var yAxisValues: [Int] {
-        let maxCount = max(perMonth.map(\.count).max() ?? 0, 1)
-        let step = max(1, Int((Double(maxCount) / 4).rounded(.up)))
-        return Array(stride(from: 0, through: maxCount + step - 1, by: step))
-    }
-
-    var body: some View {
-        ChartCard(title: "Requests per Month", detail: detailText) {
-            if perMonth.allSatisfy({ $0.count == 0 }) {
-                Text(unsubmittedCount > 0 ? "None submitted in the past 12 months" : "No requests yet")
-                    .font(.callout)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                chart
-            }
-        }
-        .help(helpText)
-    }
-
-    private var chart: some View {
-        Chart(perMonth, id: \.month) { entry in
-            BarMark(
-                x: .value("Month", entry.month, unit: .month),
-                y: .value("Requests", entry.count)
-            )
-            .foregroundStyle(.blue.gradient)
-            .cornerRadius(3)
-            .opacity(barOpacity(for: entry.month))
-            .accessibilityLabel(entry.month.formatted(.dateTime.month(.wide).year()))
-            .accessibilityValue("\(entry.count) request\(entry.count == 1 ? "" : "s") filed")
-        }
-        .chartXSelection(value: $selectedMonth)
-        // One label per quarter, centred under its bar; January carries
-        // the year so the twelve months read unambiguously.
-        .chartXAxis {
-            AxisMarks(values: .stride(by: .month, count: 3)) { value in
-                AxisValueLabel(centered: true, collisionResolution: .greedy) {
-                    if let date = value.as(Date.self) {
-                        Text(axisLabel(for: date))
+        VStack(alignment: .leading, spacing: 8) {
+            DetailSectionHeader(title: title, systemImage: systemImage)
+            VStack(spacing: 0) {
+                ForEach(shown) { item in
+                    row(item)
+                    if item.id != shown.last?.id || hidden > 0 {
+                        Divider()
                     }
                 }
-            }
-        }
-        .chartYScale(domain: 0...(yAxisValues.last ?? 1))
-        .chartYAxis {
-            AxisMarks(position: .leading, values: yAxisValues) { _ in
-                AxisGridLine()
-                AxisValueLabel()
-            }
-        }
-    }
-
-    private func axisLabel(for date: Date) -> String {
-        let isJanuary = Calendar.current.component(.month, from: date) == 1
-        return isJanuary
-            ? date.formatted(.dateTime.month(.abbreviated).year(.twoDigits))
-            : date.formatted(.dateTime.month(.abbreviated))
-    }
-
-    private func barOpacity(for month: Date) -> Double {
-        guard let selected = selectedEntry else { return 1 }
-        return Calendar.current.isDate(month, equalTo: selected.month, toGranularity: .month) ? 1 : 0.35
-    }
-}
-
-// MARK: - By Status donut
-
-private struct StatusDonutCard: View {
-    let breakdown: [(key: String, name: String, colorHex: String, count: Int)]
-    @State private var selectedAngle: Int?
-
-    /// Legend rows beyond this fold into a "+N more" line so the card
-    /// never overflows its fixed height.
-    private static let legendLimit = 6
-
-    private var total: Int {
-        breakdown.reduce(0) { $0 + $1.count }
-    }
-
-    /// Maps the hovered angle (a position in the cumulative count domain)
-    /// back to the sector under the pointer.
-    private var selected: (key: String, name: String, colorHex: String, count: Int)? {
-        guard let selectedAngle else { return nil }
-        var cumulative = 0
-        for entry in breakdown {
-            cumulative += entry.count
-            if selectedAngle < cumulative { return entry }
-        }
-        return breakdown.last
-    }
-
-    var body: some View {
-        ChartCard(title: "By Status") {
-            if breakdown.isEmpty {
-                Text("No requests yet")
-                    .font(.callout)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                HStack(spacing: 14) {
-                    donut
-                    legend
+                if hidden > 0 {
+                    TruncatedListFooter(hidden: hidden, noun: noun, showAll: showAll)
                 }
             }
-        }
-    }
-
-    private var donut: some View {
-        Chart(breakdown, id: \.key) { entry in
-            SectorMark(
-                angle: .value("Requests", entry.count),
-                innerRadius: .ratio(0.6),
-                angularInset: 1.5
-            )
-            .foregroundStyle(Color(hex: entry.colorHex))
-            .cornerRadius(3)
-            .opacity(selected == nil || selected?.key == entry.key ? 1 : 0.35)
-            .accessibilityLabel(entry.name)
-            .accessibilityValue("\(entry.count) request\(entry.count == 1 ? "" : "s"), \(share(of: entry.count))")
-        }
-        .chartLegend(.hidden)
-        .chartAngleSelection(value: $selectedAngle)
-        .overlay {
-            centerReadout
-                .allowsHitTesting(false)
-        }
-        // The ring keeps room for its centre readout in a narrow window.
-        .frame(minWidth: 110)
-    }
-
-    private var centerReadout: some View {
-        VStack(spacing: 1) {
-            if let selected {
-                Text("\(selected.count)")
-                    .font(.title2.weight(.semibold))
-                    .contentTransition(.numericText())
-                Text(selected.name)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .frame(maxWidth: 76)
-                Text(share(of: selected.count))
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-            } else {
-                Text("\(total)")
-                    .font(.title2.weight(.semibold))
-                    .contentTransition(.numericText())
-                Text("total")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var legend: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            ForEach(breakdown.prefix(Self.legendLimit), id: \.key) { entry in
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(Color(hex: entry.colorHex))
-                        .frame(width: 7, height: 7)
-                    Text(entry.name)
-                        .font(.caption)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text("\(entry.count)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                .padding(.horizontal, 5)
-                .padding(.vertical, 2)
-                .background(
-                    selected?.key == entry.key ? Color.primary.opacity(0.07) : .clear,
-                    in: RoundedRectangle(cornerRadius: 5, style: .continuous)
-                )
-                .help("\(entry.name): \(entry.count) (\(share(of: entry.count)))")
-            }
-            if breakdown.count > Self.legendLimit {
-                let hidden = breakdown.dropFirst(Self.legendLimit)
-                Text("+\(hidden.count) more · \(hidden.reduce(0) { $0 + $1.count })")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .padding(.horizontal, 5)
-            }
-        }
-        // Names truncate before they vanish: the legend never gives up
-        // all its width to the ring.
-        .frame(minWidth: 96, maxWidth: 160, alignment: .leading)
-    }
-
-    private func share(of count: Int) -> String {
-        guard total > 0 else { return "0%" }
-        return (Double(count) / Double(total)).formatted(.percent.precision(.fractionLength(0)))
-    }
-}
-
-// MARK: - Most-requested agencies
-
-private struct TopAgenciesCard: View {
-    let agencies: [AgencyReportRow]
-    let agencyCount: Int
-
-    private var detailText: String? {
-        agencyCount > agencies.count ? "top \(agencies.count) of \(agencyCount)" : nil
-    }
-
-    var body: some View {
-        ChartCard(title: "Most-Requested Agencies", detail: detailText) {
-            if agencies.isEmpty {
-                Text("No requests yet")
-                    .font(.callout)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                // Names sit above their bars and counts beside them, so
-                // nothing is drawn over a bar. The y axis is hidden (its
-                // labels were what overlapped), and the x range keeps room
-                // past the longest bar for its count.
-                GeometryReader { proxy in
-                    Chart(agencies) { entry in
-                        BarMark(
-                            x: .value("Requests", entry.total),
-                            y: .value("Agency", entry.name),
-                            height: .ratio(0.4)
-                        )
-                        .foregroundStyle(.indigo.gradient)
-                        .cornerRadius(3)
-                        .annotation(position: .top, alignment: .leading, spacing: 2) {
-                            // Long names truncate inside the card instead of
-                            // running past its edge.
-                            Text(entry.name)
-                                .font(.caption)
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .frame(maxWidth: proxy.size.width, alignment: .leading)
-                                .help(entry.name)
-                        }
-                        .annotation(position: .trailing, alignment: .leading, spacing: 5) {
-                            Text("\(entry.total)")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                        }
-                        .accessibilityLabel(entry.name)
-                        .accessibilityValue("\(entry.total) request\(entry.total == 1 ? "" : "s")")
-                    }
-                    .chartXAxis(.hidden)
-                    .chartYAxis(.hidden)
-                    .chartXScale(range: .plotDimension(endPadding: 28))
-                }
-            }
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 }
@@ -674,6 +354,76 @@ struct DashboardRequestRow: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
             .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A request whose follow-up date has arrived, with how long it has waited.
+private struct DashboardFollowUpRow: View {
+    @Environment(AppState.self) private var appState
+
+    let entry: FollowUpEntry
+
+    var body: some View {
+        Button {
+            appState.open(entry.request)
+        } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.request.displayTitle)
+                        .font(.callout.weight(.medium))
+                        .lineLimit(1)
+                    Text(entry.request.agency?.displayName ?? entry.request.municipality)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                FollowUpBadge(date: entry.date, businessDays: -entry.businessDaysLate)
+                StatusBadgeView(statusKey: entry.request.statusKey)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A request with a fee still to pay, and how much.
+private struct DashboardFeeRow: View {
+    @Environment(AppState.self) private var appState
+
+    let owed: FeeOwed
+
+    var body: some View {
+        Button {
+            appState.open(owed.request)
+        } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(owed.request.displayTitle)
+                        .font(.callout.weight(.medium))
+                        .lineLimit(1)
+                    Text(owed.request.agency?.displayName ?? owed.request.municipality)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Text(Formatters.currencyText(owed.amount))
+                    .font(.callout)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+                StatusBadgeView(statusKey: owed.request.statusKey)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(owed.request.displayTitle), \(Formatters.currencyText(owed.amount)) outstanding")
         }
         .buttonStyle(.plain)
     }

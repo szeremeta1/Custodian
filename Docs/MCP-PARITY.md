@@ -64,10 +64,10 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Agencies | New agency, federal agencies | `create_agency` |
 | Agencies | Edit an agency | `update_agency`, `get_agency`, `list_agencies` |
 | Agencies | Delete an agency | `remove_agency` |
-| Contacts | New, edit, delete contacts | `create_contact`, `update_contact`, `remove_contact`, `list_contacts` |
+| Agencies | New, edit, delete contacts | `create_contact`, `update_contact`, `remove_contact`, `list_contacts` |
 | Workspaces | New and edit workspaces | `create_workspace`, `update_workspace`, `list_workspaces` |
 | Workspaces | Delete a workspace and its requests | Not offered. Deletes every request in it for good; only the user can. |
-| Templates | Templates: new, edit, duplicate, delete | `create_template`, `update_template`, `remove_template`, `list_templates` |
+| Letters | Templates: new, edit, duplicate, delete | `create_template`, `update_template`, `remove_template`, `list_templates` |
 | Agencies | Blank forms on an agency's page: add, rename, move to another agency, delete | `add_form`, `update_form`, `remove_form`, `list_forms` |
 | Agencies | Preview or open a blank form | Not offered. Opening a file on screen is the user's. Assistants see which forms an agency has with list_forms. |
 | Settings → General, Requester, Requests, Notifications, Storage | Everyday settings | `get_settings`, `update_settings` |

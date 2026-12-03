@@ -58,6 +58,9 @@ struct RootView: View {
         .sheet(item: $appState.workspaceBeingEdited) { workspace in
             WorkspaceEditorView(workspace: workspace)
         }
+        .sheet(item: $appState.contactBeingEdited) { contact in
+            ContactEditorSheet(contact: contact)
+        }
         .sheet(isPresented: $appState.isImportPresented, onDismiss: {
             appState.pendingImportURLs = []
             appState.importToResume = nil
@@ -194,12 +197,8 @@ private struct ContentColumnView: View {
             DocumentFiltersColumnView()
         case .agencies:
             AgencyListView()
-        case .contacts:
-            ContactListView()
-        case .templates:
-            TemplateListView()
-        case .generator:
-            GeneratorTemplatePickerView()
+        case .letters:
+            LetterTemplateListView()
         case .reports:
             ReportListView()
         }
@@ -239,24 +238,8 @@ private struct DetailColumnView: View {
                     description: Text("Select an agency to view its custodian details and history.")
                 )
             }
-        case .contacts:
-            if let contact = appState.selectedContact {
-                ContactDetailView(contact: contact)
-            } else {
-                ContentUnavailableView("No Contact Selected", systemImage: "person")
-            }
-        case .templates:
-            if let template = appState.selectedTemplate {
-                TemplateDetailView(template: template)
-            } else {
-                ContentUnavailableView(
-                    "No Template Selected",
-                    systemImage: "doc.on.doc",
-                    description: Text("Templates turn into finished letters in the Generator.")
-                )
-            }
-        case .generator:
-            GeneratorView()
+        case .letters:
+            LettersDetailView()
         case .reports:
             ReportsView()
         }

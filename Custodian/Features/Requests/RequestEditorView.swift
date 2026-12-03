@@ -86,6 +86,9 @@ struct RequestEditorView: View {
                     }
 
                     AgencyPicker(title: "Agency", selection: $selectedAgency)
+                    if let selectedAgency {
+                        AgencyTrackRecordHint(agency: selectedAgency)
+                    }
 
                     LawPicker(title: "Governing law", selection: $selectedLawID)
 
@@ -106,7 +109,7 @@ struct RequestEditorView: View {
                         }
                         Toggle("Request expedited processing", isOn: $expeditedRequested)
                         if expeditedRequested {
-                            Text("Expedited processing requires a certified statement of compelling need — the Generator adds the section and prompts for the justification.")
+                            Text("Expedited processing requires a certified statement of compelling need — the letter adds the section and Letters prompts for the justification.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

@@ -533,8 +533,7 @@ struct RequestDetailView: View {
     }
 
     private func generateDocuments() {
-        appState.selectedRequestForGeneration = request
-        appState.sidebarSelection = .generator
+        appState.composeLetter(for: request)
     }
 
     /// Portals have no inbound API — the native hand-off is: composed

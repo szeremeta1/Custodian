@@ -3,8 +3,9 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Destinations, smart lists and workspaces. Workspace rows show a live
-//  open-request count and support rename/archive/delete via context menu.
+//  The six fixed destinations, then smart lists and workspaces. Workspace
+//  rows show a live open-request count and support rename/archive/delete
+//  via context menu.
 //  Smart lists (saved filters) show how many requests match now. Archived
 //  requests get their own row while there are any, like Notes' Recently
 //  Deleted.
@@ -34,7 +35,10 @@ struct SidebarView: View {
 
         List(selection: $appState.sidebarSelection) {
             Section {
-                destinationRows(.library)
+                ForEach(SidebarItem.fixedDestinations, id: \.self) { destination in
+                    Label(destination.title, systemImage: destination.systemImage)
+                        .tag(destination)
+                }
                 // Stays while selected, so unarchiving the last request
                 // doesn't pull the list out from under the window.
                 if !archivedRequests.isEmpty || appState.sidebarSelection == .archive {
@@ -84,14 +88,6 @@ struct SidebarView: View {
                 }
                 .buttonStyle(.plain)
             }
-
-            Section("Directory") {
-                destinationRows(.directory)
-            }
-
-            Section("Authoring") {
-                destinationRows(.authoring)
-            }
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
@@ -109,13 +105,6 @@ struct SidebarView: View {
                 }
                 .help("New Request (⌘N)")
             }
-        }
-    }
-
-    private func destinationRows(_ section: SidebarSection) -> some View {
-        ForEach(SidebarItem.destinations(in: section), id: \.self) { destination in
-            Label(destination.title, systemImage: destination.systemImage)
-                .tag(destination)
         }
     }
 }

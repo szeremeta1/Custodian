@@ -234,14 +234,21 @@ names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
   agency's own appeal window and office. Portal-only intake is flagged. An
   opt-in **Refresh from FOIA.gov** in Settings → Agencies updates it.
   Picking a federal agency makes the request a FOIA request.
+- **Agency track record.** Each agency's page shows how it has treated
+  your requests: median days to a first answer, deadlines kept, denial
+  rate, typical fee and the exemptions it cites most, each with the
+  number of requests behind it. The same line appears when you pick the
+  agency on a new request.
 - **Filing Helper.** Each answer FOIA.gov and agency portals ask for, with
   its own Copy button, and buttons that open the agency's FOIA.gov form,
   its portal or a new email. Nothing is submitted for you.
 
 ### Letters
 
-- **Generator.** Turns templates into finished letters with a live
-  preview, PDF export, email hand-off and filing back onto the request.
+- **Letters.** One section for templates and the letters they write:
+  pick a template and see the finished letter with a live preview, PDF
+  export, email hand-off and filing back onto the request, or switch to
+  the template's wording to edit it.
   Ten built-in templates: the OPRA request, the commercial-use and
   criminal-conviction certifications, an OPRA follow-up, the GRC
   complaint, a Special Service Charge challenge, and the FOIA request,
@@ -285,9 +292,9 @@ names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 
 ### Dashboard, reports and workspaces
 
-- **Dashboard.** Up Next, open, due and overdue counts, response times,
-  denial and appeal rates, fees, monthly volume, status mix, top agencies
-  and exemptions cited, in Swift Charts you can hover.
+- **Dashboard.** Today's work: Up Next, what is overdue, due this week
+  and due for a follow-up, documents waiting for review, fees to pay and
+  what just closed. Trends live in Statistics.
 - **Statistics.** A page of headline figures (open, overdue, due this
   week, deadlines kept, median days to first response and to
   completion, records released, appeals won, fees paid) and charts:
@@ -322,7 +329,7 @@ names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 ### Mac conventions
 
 - One window in three columns with an inspector, menu commands for every
-  request action, ⌘1–⌘8 for the sidebar, ⌘K to search everything,
+  request action, ⌘1–⌘6 for the sidebar, ⌘K to search everything,
   right-click menus, multi-select, drag and drop, Undo and Redo, Quick
   Look on Space, and state restored on relaunch. Every shortcut is listed
   in the [user guide](Docs/USER-GUIDE.md#keyboard-shortcuts).
@@ -389,7 +396,7 @@ shown is invented. Images follow your GitHub theme (light or dark).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="Docs/Screenshots/dashboard-dark.png">
-  <img alt="Dashboard: Up Next deadlines, stat cards, charts and the exemption ledger" src="Docs/Screenshots/dashboard.png">
+  <img alt="Dashboard: Up Next deadlines, stat cards and the lists of what needs attention today" src="Docs/Screenshots/dashboard.png">
 </picture>
 
 <table>
@@ -602,7 +609,7 @@ Custodian/
 │   │   └── Utilities/          CSV · ChoiceSearch · ColorHex · Formatters · MoneyInput · WebAddress
 │   ├── Features/               SwiftUI views by feature (Root, Requests, Documents, Dashboard,
 │   │                           Reports, Import, ImportExport, Setup, Assistants,
-│   │                           Agencies, Contacts, Templates, Generator, Workspaces,
+│   │                           Agencies, Letters, Workspaces,
 │   │                           Settings, Security, MenuBar, Shared)
 │   ├── Resources/              FederalAgencies.json (409 federal FOIA offices from FOIA.gov)
 │   └── Assets.xcassets/        App icon, accent color

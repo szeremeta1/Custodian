@@ -49,4 +49,20 @@ extension Contact {
     var subtitle: String {
         [role, organization].filter { !$0.isEmpty }.joined(separator: " · ")
     }
+
+    /// Role and how to reach them, for a row on an agency's page (which
+    /// already says the organization).
+    var reachSummary: String {
+        [role, email, phone].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// The order an agency's page lists its contacts: by name, as the
+    /// Contacts app does, unnamed ones last.
+    static func directoryOrder(_ contacts: [Contact]) -> [Contact] {
+        contacts.sorted { lhs, rhs in
+            if lhs.name.isEmpty != rhs.name.isEmpty { return rhs.name.isEmpty }
+            let order = lhs.name.localizedStandardCompare(rhs.name)
+            return order != .orderedSame ? order == .orderedAscending : lhs.createdAt < rhs.createdAt
+        }
+    }
 }
