@@ -15,6 +15,9 @@ import SwiftData
 
 @MainActor
 final class EvidenceService {
+    /// The timeline entry an export leaves.
+    static let exportEventTitle = "Evidence Package Exported"
+
     private let integrity: IntegrityService
     private let statusCatalog: StatusCatalog
     private let workflow: RequestWorkflowService
@@ -94,7 +97,7 @@ final class EvidenceService {
         let included = result.manifest.files.count - result.count(.missing)
         workflow.appendEvent(
             .custom, to: request,
-            title: "Evidence Package Exported",
+            title: Self.exportEventTitle,
             detail: "\(included) file\(included == 1 ? "" : "s")\(result.isEncrypted ? ", encrypted" : ""). Package fingerprint (SHA-256): \(result.fingerprint)"
                 + (input.timelineSeal.newestSeal.isEmpty ? "" : ". Timeline seal at export: \(input.timelineSeal.newestSeal)"),
             occurredAt: now

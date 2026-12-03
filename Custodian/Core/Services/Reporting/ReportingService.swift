@@ -80,7 +80,7 @@ final class ReportingService {
     private static let responseKinds: Set<TimelineEventKind> = [.responseReceived, .partialResponse, .completed, .noResponsiveRecords, .denied]
     /// Bookkeeping entries a chronology leaves out: the thing itself (the
     /// email, the fee) is listed instead.
-    private static let bookkeepingKinds: Set<TimelineEventKind> = [.noteAdded, .attachmentAdded, .emailLinked, .feeRecorded, .releaseRecorded, .created]
+    static let bookkeepingKinds: Set<TimelineEventKind> = [.noteAdded, .attachmentAdded, .emailLinked, .feeRecorded, .releaseRecorded, .created]
 
     func fact(for request: RecordsRequest, asOf now: Date = .now) -> ReportFact {
         let calendar = calendar
