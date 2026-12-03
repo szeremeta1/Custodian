@@ -339,7 +339,7 @@ nonisolated enum AppealPacket {
     private static func chronology(
         _ input: AppealPacketInput, exhibits: [AppealPacketExhibitEntry], dates: Dates
     ) -> AppealPacketOutline.Section {
-        let blocks: [AppealPacketOutline.Block] = input.chronology.map { entry in
+        let blocks = input.chronology.map { entry -> AppealPacketOutline.Block in
             var title = entry.title
             if let index = entry.exhibitIndex, exhibits.indices.contains(index) {
                 title += " (Exhibit \(exhibits[index].label))"
@@ -353,7 +353,7 @@ nonisolated enum AppealPacket {
     }
 
     private static func exemptionLedger(_ input: AppealPacketInput, dates: Dates) -> AppealPacketOutline.Section {
-        .init(id: "exemptions", title: "Exemptions Claimed", blocks: input.exemptions.map { claim in
+        .init(id: "exemptions", title: "Exemptions Claimed", blocks: input.exemptions.map { claim -> AppealPacketOutline.Block in
             var detail = [claim.citation, claim.basis.isEmpty ? "" : "Stated basis: \(claim.basis)"]
                 .filter { !$0.isEmpty }
             detail.append(claim.outcome)
@@ -362,7 +362,7 @@ nonisolated enum AppealPacket {
     }
 
     private static func releaseLedger(_ input: AppealPacketInput, dates: Dates) -> AppealPacketOutline.Section {
-        var blocks: [AppealPacketOutline.Block] = input.releases.map { release in
+        var blocks = input.releases.map { release -> AppealPacketOutline.Block in
             .entry(
                 lead: dates.short(release.receivedOn),
                 text: "\(release.pagesInFull.formatted()) in full, \(release.pagesInPart.formatted()) in part, \(release.pagesWithheld.formatted()) withheld",
@@ -379,7 +379,7 @@ nonisolated enum AppealPacket {
         guard !exhibits.isEmpty else {
             return .init(id: "exhibits", title: "Exhibit Index", blocks: [.note("No exhibits were chosen for this packet.")])
         }
-        return .init(id: "exhibits", title: "Exhibit Index", blocks: exhibits.map { exhibit in
+        return .init(id: "exhibits", title: "Exhibit Index", blocks: exhibits.map { exhibit -> AppealPacketOutline.Block in
             .entry(
                 lead: "Exhibit \(exhibit.label)",
                 text: exhibit.name,

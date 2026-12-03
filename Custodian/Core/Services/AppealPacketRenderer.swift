@@ -221,8 +221,8 @@ nonisolated enum AppealPacketRenderer {
     /// A heading must not be the last thing on a page.
     private static let keepWithNextKey = NSAttributedString.Key("CustodianPacketKeepWithNext")
 
-    private static let ink = NSColor.black
-    private static let quietInk = NSColor(white: 0.3, alpha: 1)
+    private static var ink: NSColor { .black }
+    private static var quietInk: NSColor { NSColor(white: 0.3, alpha: 1) }
 
     private static func font(
         _ size: CGFloat, weight: NSFont.Weight = .regular, design: NSFontDescriptor.SystemDesign = .serif
