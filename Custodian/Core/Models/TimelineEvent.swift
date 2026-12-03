@@ -34,6 +34,10 @@ nonisolated enum TimelineEventKind: String, CaseIterable, Codable, Sendable, Ide
     case emailLinked = "email-linked"
     case feeRecorded = "fee-recorded"
     case custom
+    /// A phone call, portal message or conversation with the agency.
+    case contactLogged = "contact"
+    /// A line added to the release ledger.
+    case releaseRecorded = "release-recorded"
 
     var id: String { rawValue }
 
@@ -60,6 +64,8 @@ nonisolated enum TimelineEventKind: String, CaseIterable, Codable, Sendable, Ide
         case .emailLinked: "Email Linked"
         case .feeRecorded: "Fee Recorded"
         case .custom: "Milestone"
+        case .contactLogged: "Contact"
+        case .releaseRecorded: "Release Recorded"
         }
     }
 
@@ -86,6 +92,8 @@ nonisolated enum TimelineEventKind: String, CaseIterable, Codable, Sendable, Ide
         case .emailLinked: "envelope"
         case .feeRecorded: "dollarsign.circle"
         case .custom: "flag"
+        case .contactLogged: "phone"
+        case .releaseRecorded: "doc.on.doc"
         }
     }
 
@@ -105,7 +113,8 @@ nonisolated enum TimelineEventKind: String, CaseIterable, Codable, Sendable, Ide
         case .appealed: "#FF375F"
         case .closed: "#98989D"
         case .litigation: "#BF5AF2"
-        case .statusChanged, .noteAdded, .attachmentAdded, .emailLinked, .feeRecorded, .custom: "#8E8E93"
+        case .contactLogged: "#64D2FF"
+        case .statusChanged, .noteAdded, .attachmentAdded, .emailLinked, .feeRecorded, .custom, .releaseRecorded: "#8E8E93"
         }
     }
 }

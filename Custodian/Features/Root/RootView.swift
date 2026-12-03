@@ -198,8 +198,6 @@ private struct ContentColumnView: View {
             ContactListView()
         case .templates:
             TemplateListView()
-        case .forms:
-            FormListView()
         case .generator:
             GeneratorTemplatePickerView()
         case .reports:
@@ -255,16 +253,6 @@ private struct DetailColumnView: View {
                     "No Template Selected",
                     systemImage: "doc.on.doc",
                     description: Text("Templates turn into finished letters in the Generator.")
-                )
-            }
-        case .forms:
-            if let form = appState.selectedForm {
-                FormDetailView(form: form)
-            } else {
-                ContentUnavailableView(
-                    "Form Library",
-                    systemImage: "doc.badge.plus",
-                    description: Text("Keep municipal OPRA forms here for quick reuse.")
                 )
             }
         case .generator:

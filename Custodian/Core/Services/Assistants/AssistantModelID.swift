@@ -60,6 +60,14 @@ extension EmailMessage {
     var assistantID: String { AssistantModelID.id(prefix: "email", for: persistentModelID) }
 }
 
+extension RequestLink {
+    var assistantID: String { AssistantModelID.id(prefix: "link", for: persistentModelID) }
+}
+
+extension ReleaseEntry {
+    var assistantID: String { AssistantModelID.id(prefix: "release", for: persistentModelID) }
+}
+
 extension TimelineEvent {
     var assistantID: String { AssistantModelID.id(prefix: "event", for: persistentModelID) }
 }

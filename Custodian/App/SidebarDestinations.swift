@@ -35,7 +35,7 @@ extension SidebarItem {
     static let fixedDestinations: [SidebarItem] = [
         .dashboard, .allRequests, .documents, .reports,
         .agencies, .contacts,
-        .generator, .templates, .forms,
+        .generator, .templates,
     ]
 
     /// The fixed destinations in one sidebar section, in sidebar order.
@@ -47,7 +47,7 @@ extension SidebarItem {
         switch self {
         case .dashboard, .allRequests, .documents, .reports, .archive: .library
         case .agencies, .contacts: .directory
-        case .generator, .templates, .forms: .authoring
+        case .generator, .templates: .authoring
         case .workspace, .smartList: nil
         }
     }
@@ -63,7 +63,6 @@ extension SidebarItem {
         case .contacts: "Contacts"
         case .generator: "Generator"
         case .templates: "Templates"
-        case .forms: "Forms"
         case .workspace(let workspace): workspace.displayName
         // The list's own name lives in the settings; the sidebar and the
         // request list show that.
@@ -82,7 +81,6 @@ extension SidebarItem {
         case .contacts: "person.2"
         case .generator: "wand.and.stars"
         case .templates: "doc.on.doc"
-        case .forms: "doc.badge.gearshape"
         case .workspace(let workspace): workspace.iconSystemName
         case .smartList: Self.smartListSystemImage
         }

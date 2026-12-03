@@ -520,7 +520,54 @@ extension FormTemplate: AssistantRow {
         if f.has("content_type") { contentTypeIdentifier = f.string("content_type") }
         if f.has("bytes") { byteCount = f.int64("bytes") }
         if f.has("added"), let added = f.date("added") { addedAt = added }
+        if f.has("agency_id"), let modelContext {
+            agency = AssistantRowRestorer(context: modelContext).find(kind: "agency", id: f.string("agency_id")) as? Agency
+        }
         updatedAt = .now
+    }
+}
+
+extension RequestLink: AssistantRow {
+    static var rowKind: String { "link" }
+    var owningRequestUID: UUID? { source?.uid }
+
+    var rowFields: AssistantRowFields {
+        var f = AssistantRowFields()
+        f.set("uid", uid); f.set("kind", kindRaw); f.set("note", note); f.set("created", createdAt)
+        f.set("target_id", target?.uid.uuidString ?? "")
+        return f
+    }
+
+    func apply(_ f: AssistantRowFields) {
+        if f.has("uid"), let value = f.uuid("uid") { uid = value }
+        if f.has("kind") { kindRaw = f.string("kind") }
+        if f.has("note") { note = f.string("note") }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
+        if f.has("target_id") { target = AssistantRowRestorer.request(uidText: f.string("target_id"), in: modelContext) }
+    }
+}
+
+extension ReleaseEntry: AssistantRow {
+    static var rowKind: String { "release" }
+    var owningRequestUID: UUID? { request?.uid }
+
+    var rowFields: AssistantRowFields {
+        var f = AssistantRowFields()
+        f.set("uid", uid); f.set("received", receivedOn); f.set("pages_in_full", pagesReleasedInFull)
+        f.set("pages_in_part", pagesReleasedInPart); f.set("pages_withheld", pagesWithheld); f.set("note", note)
+        f.set("created", createdAt); f.set("import_batch", importBatchID)
+        return f
+    }
+
+    func apply(_ f: AssistantRowFields) {
+        if f.has("uid"), let value = f.uuid("uid") { uid = value }
+        if f.has("received"), let received = f.date("received") { receivedOn = received }
+        if f.has("pages_in_full") { pagesReleasedInFull = f.int("pages_in_full") }
+        if f.has("pages_in_part") { pagesReleasedInPart = f.int("pages_in_part") }
+        if f.has("pages_withheld") { pagesWithheld = f.int("pages_withheld") }
+        if f.has("note") { note = f.string("note") }
+        if f.has("created"), let created = f.date("created") { createdAt = created }
+        if f.has("import_batch") { importBatchID = f.uuid("import_batch") }
     }
 }
 
@@ -574,6 +621,8 @@ struct AssistantRowRestorer {
         case "exemption": return first(ExemptionClaim.self)
         case "appeal": return first(Appeal.self)
         case "pause": return first(ClockPause.self)
+        case "link": return first(RequestLink.self)
+        case "release": return first(ReleaseEntry.self)
         case "agency": return first(Agency.self)
         case "contact": return first(Contact.self)
         case "workspace": return first(Workspace.self)
@@ -641,6 +690,14 @@ struct AssistantRowRestorer {
             let pause = ClockPause()
             pause.request = owner
             row = pause
+        case "link":
+            let link = RequestLink()
+            link.source = owner
+            row = link
+        case "release":
+            let entry = ReleaseEntry()
+            entry.request = owner
+            row = entry
         case "agency":
             row = Agency(name: fields.string("name"))
         case "contact":

@@ -44,6 +44,23 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Added
 
+- **Linked requests.** Request → Link to Request… ties a follow-up,
+  resubmission, narrowed version or appeal to the request it builds on
+  (or marks two as the same request or simply related). Each request
+  lists the other from its own side, one click away.
+- **Release ledger.** Request → Record Release… records the pages a
+  response released in full, released in part and withheld. A request
+  totals its releases and shows the share withheld.
+- **Contact log.** Request → Log Contact… (⇧⌘L) puts a call, portal
+  message or conversation on the timeline, with who it was with and
+  what was promised. It is sealed like every other entry.
+- **Topic and identifiers show on the request.** Both were stored but
+  hidden; they are on the tracking card and editable in the inspector.
+- Assistants can do all of it: `link_requests`, `unlink_requests`,
+  `record_release`, `update_release`, `remove_release`, `log_contact`
+  and `update_form`, each with Undo. Export and import carry page
+  totals and links.
+
 - **Tamper-evident timeline.** Every timeline entry is sealed when it is
   written: a SHA-256 over the entry and the seal of the entry before it.
   An entry changed outside Custodian no longer matches its seal, a
@@ -122,6 +139,19 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   now appear while Custodian is the app in front.
 
 ### Changed
+
+- **Forms live on the agency's page.** The Forms section is gone from
+  the sidebar; each agency now has an Official Forms section. A form
+  added earlier goes to the agency in its municipality, and one that
+  can't be matched waits at the top of the agency list for you to
+  place. No form is removed. Go menu shortcuts now run ⌘1 to ⌘8.
+- **Seven leftover register fields are retired.** The request type and
+  kind, status note, file references, related request numbers and sync
+  stamps left by the old records-register sync were stored but shown
+  nowhere. Every request that had any gets one note, "Kept from the
+  records register", with all of them word for word, and related
+  request numbers that match a reference number become links. **This
+  changes stored data (schema V9); back up first (Settings → Backup).**
 
 - **The Search section is gone from the sidebar.** Its filters moved to
   the request list (above), and ⌘K still searches everything. ⌘K now

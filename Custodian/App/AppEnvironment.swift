@@ -144,8 +144,11 @@ final class AppEnvironment {
         SeedService.seedIfNeeded(context: modelContainer.mainContext, defaults: defaults)
         statusCatalog.load(from: modelContainer.mainContext)
         // Timeline entries written before sealing existed, or by a save
-        // that went around it, are sealed now.
-        modelContainer.mainContext.saveWithoutUndo()
+        // that went around it, are sealed now. Forms from when Forms was
+        // its own section go onto their agency in the same save.
+        modelContainer.mainContext.saveWithoutUndo {
+            AgencyForms.placeUnassignedForms(in: modelContainer.mainContext)
+        }
         glance.refresh(context: modelContainer.mainContext)
 
         let toolbox = CustodianAssistantToolbox(environment: self)

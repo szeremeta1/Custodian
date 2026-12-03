@@ -40,8 +40,7 @@ struct RequestSnapshot: Codable, Equatable {
     // MARK: Fields
 
     /// Every scalar field, with the name assistants and the Activity log
-    /// use for it. Register bookkeeping is included so a restore is
-    /// complete, even though no tool writes it.
+    /// use for it.
     static let stringFields: [(name: String, keyPath: ReferenceWritableKeyPath<RecordsRequest, String>)] = [
         ("title", \.title), ("request_text", \.requestText), ("law", \.lawID), ("status", \.statusKey),
         ("custodian_name", \.custodianName), ("municipality", \.municipality), ("county", \.county),
@@ -49,10 +48,7 @@ struct RequestSnapshot: Codable, Equatable {
         ("extension_tier", \.extensionTierID), ("assigned_to", \.assignedTo),
         ("records_received_summary", \.recordsReceivedSummary), ("reference_url", \.referenceURLString),
         ("fee_category", \.feeCategoryRaw), ("register_id", \.registerID), ("channel_detail", \.channelDetail),
-        ("recipient", \.recipient), ("request_type", \.requestTypeRaw), ("request_kind", \.requestKindRaw),
-        ("topic", \.topic), ("identifiers", \.identifiers), ("register_status_note", \.registerStatusNote),
-        ("file_references", \.fileReferences), ("related_register_ids", \.relatedRegisterIDs),
-        ("register_synced_status", \.registerSyncedStatusKey),
+        ("recipient", \.recipient), ("topic", \.topic), ("identifiers", \.identifiers),
     ]
 
     static let dateFields: [(name: String, keyPath: ReferenceWritableKeyPath<RecordsRequest, Date?>)] = [
@@ -61,8 +57,7 @@ struct RequestSnapshot: Codable, Equatable {
         ("extension_notice_date", \.extensionNoticeOn), ("acknowledged_date", \.acknowledgedAt),
         ("completed_date", \.completedAt), ("last_reply_date", \.lastReplyAt),
         ("agency_stated_due_date", \.agencyStatedDueAt), ("follow_up_date", \.followUpOverrideAt),
-        ("register_synced_at", \.registerSyncedAt), ("archived_date", \.archivedAt),
-        ("agency_received_date", \.agencyReceivedAt),
+        ("archived_date", \.archivedAt), ("agency_received_date", \.agencyReceivedAt),
     ]
 
     static let boolFields: [(name: String, keyPath: ReferenceWritableKeyPath<RecordsRequest, Bool>)] = [
@@ -91,6 +86,9 @@ struct RequestSnapshot: Codable, Equatable {
             "appeals": Self.sortedIDs(request.appealList.map(\.persistentModelID)),
             "exemptions": Self.sortedIDs(request.exemptionList.map(\.persistentModelID)),
             "clock_pauses": Self.sortedIDs(request.clockPauseList.map(\.persistentModelID)),
+            // A link belongs to the request it was made from.
+            "links": Self.sortedIDs((request.linksOut ?? []).map(\.persistentModelID)),
+            "releases": Self.sortedIDs(request.releaseList.map(\.persistentModelID)),
         ]
         updatedAt = request.updatedAt
         workspaceName = request.workspace?.displayName
@@ -175,6 +173,7 @@ struct RequestSnapshot: Codable, Equatable {
     static let childPrefixes: [String: String] = [
         "events": "event", "notes": "note", "fees": "fee", "attachments": "attachment",
         "emails": "email", "appeals": "appeal", "exemptions": "exemption", "clock_pauses": "pause",
+        "links": "link", "releases": "release",
     ]
 
     /// Assistant ids of the child rows present in `after` but not in

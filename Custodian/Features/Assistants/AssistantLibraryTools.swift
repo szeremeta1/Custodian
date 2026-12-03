@@ -127,14 +127,20 @@ extension AssistantToolCatalog {
                                    ("values", ["type": "object", "additionalProperties": ["type": "string"], "description": "Placeholder values to use instead, e.g. {\"expedited_justification\": \"…\"}."])],
                       required: ["request"]),
         AssistantTool(name: "list_forms", title: "List blank forms",
-                      description: "The blank forms kept in Forms (agency request forms, certifications), with ids and the agency each is for.",
+                      description: "The blank forms kept on agencies' pages (official request forms, certifications), with ids and the agency each belongs to. A form with no agency is waiting in Agencies to be given one.",
                       kind: .read, properties: [], required: []),
         AssistantTool(name: "add_form", title: "Add a blank form",
-                      description: "Adds a blank form to Forms from a finished upload (begin_upload … finish_upload).",
+                      description: "Adds a blank form to an agency's page from a finished upload (begin_upload … finish_upload). Pass agency: a form without one waits in Agencies until the user gives it one.",
                       kind: .write,
                       properties: [("upload_id", string("The finished upload of the form.")), ("name", string("Its name (default: the file's).")),
                                    ("summary", string("What it's for.")), ("agency", stringOrNull("The agency it's for, or null."))],
                       required: ["upload_id"]),
+        AssistantTool(name: "update_form", title: "Edit a blank form",
+                      description: "Renames a blank form, changes its summary, or moves it to another agency's page (null leaves it with no agency).",
+                      kind: .write,
+                      properties: [("form", string("The form's id from list_forms.")), ("name", string("Its name.")), ("summary", string("What it's for.")),
+                                   ("agency", stringOrNull("The agency it belongs to, or null."))],
+                      required: ["form"]),
         AssistantTool(name: "remove_form", title: "Remove a blank form",
                       description: "Removes a blank form; its file is kept aside so Undo brings it back.",
                       kind: .write, properties: [("form", string("The form's id from list_forms."))], required: ["form"], destructive: true),
@@ -679,6 +685,39 @@ extension CustodianAssistantToolbox {
             try context.save()
             recorder.created(form)
             return (["form_id": .string(form.assistantID)], nil)
+        }
+        change.recorder = recorder
+        return change
+    }
+
+    func prepareUpdateForm(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        try requireLibrary(scope, "Editing a form")
+        let id = try arguments.requiredString("form")
+        guard let form = fetchAll(FormTemplate.self).first(where: { $0.assistantID == id }) else {
+            throw AssistantToolError.notFound("No form \(id). Use list_forms.")
+        }
+        let name = try arguments.string("name")
+        let summary = try arguments.string("summary")
+        let movesAgency = arguments.has("agency")
+        let agency: Agency? = try arguments.isNull("agency") ? nil : arguments.string("agency").map(resolveAgency)
+        if let name, name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { throw AssistantToolError.invalid("name can't be blank.") }
+
+        var preview: [Change] = []
+        if let name, name != form.name { preview.append(Change(field: "name", before: form.name, after: name)) }
+        if let summary, summary != form.summary { preview.append(Change(field: "summary", before: form.summary, after: summary)) }
+        if movesAgency, agency !== form.agency {
+            preview.append(Change(field: "agency", before: form.agency?.displayName ?? "", after: agency?.displayName ?? ""))
+        }
+        guard !preview.isEmpty else { throw AssistantToolError.invalid("Nothing to change.") }
+        let recorder = AssistantChangeRecorder()
+        var change = AssistantPreparedChange(request: nil, summary: "Edit the blank form “\(form.displayName)”", preview: preview) { [self] in
+            recorder.watch(form)
+            if let name { form.name = name }
+            if let summary { form.summary = summary }
+            if movesAgency { form.agency = agency }
+            form.updatedAt = .now
+            try context.save()
+            return (["form_id": .string(form.assistantID), "agency": agencyReference(form.agency)], nil)
         }
         change.recorder = recorder
         return change

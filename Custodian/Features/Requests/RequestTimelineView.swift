@@ -15,6 +15,7 @@ struct RequestTimelineView: View {
     @Environment(\.modelContext) private var modelContext
     let request: RecordsRequest
     @Binding var isMilestoneSheetPresented: Bool
+    @Binding var isContactSheetPresented: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -27,6 +28,14 @@ struct RequestTimelineView: View {
                         .labelStyle(.titleAndIcon)
                 }
                 .controlSize(.small)
+                Button {
+                    isContactSheetPresented = true
+                } label: {
+                    Label("Log Contact", systemImage: "phone")
+                        .labelStyle(.titleAndIcon)
+                }
+                .controlSize(.small)
+                .help("Log a phone call, portal message or conversation with the agency")
             }
 
             let events = request.eventsByDate

@@ -101,7 +101,11 @@ struct AppCommands: Commands {
             requestButton("Record Tolling…", requestActions?.recordTolling)
             requestButton("Add Fee…", requestActions?.addFee)
                 .keyboardShortcut("p", modifiers: [.command, .option])
+            requestButton("Record Release…", requestActions?.recordRelease)
+            requestButton("Log Contact…", requestActions?.logContact)
+                .keyboardShortcut("l", modifiers: [.command, .shift])
             requestButton("Start Appeal…", requestActions?.startAppeal)
+            requestButton("Link to Request…", requestActions?.linkRequest)
 
             Divider()
 

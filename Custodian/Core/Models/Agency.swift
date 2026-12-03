@@ -87,6 +87,11 @@ extension Agency {
 
     var requestList: [RecordsRequest] { requests ?? [] }
 
+    /// The agency's blank forms, by name.
+    var formList: [FormTemplate] {
+        (forms ?? []).sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
     var preferredSubmissionMethod: SubmissionMethod {
         get { SubmissionMethod(rawValue: preferredSubmissionMethodRaw) ?? .email }
         set { preferredSubmissionMethodRaw = newValue.rawValue }

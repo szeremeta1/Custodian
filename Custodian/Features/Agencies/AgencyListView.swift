@@ -20,6 +20,10 @@ struct AgencyListView: View {
     @State private var isConfirmingDelete = false
     @State private var agencyPendingDelete: Agency?
 
+    /// Forms from before forms lived on agencies that no agency claimed.
+    @Query(filter: #Predicate<FormTemplate> { $0.agency == nil }) private var unfiledForms: [FormTemplate]
+    @State private var isUnfiledFormsPresented = false
+
     private var filtered: [Agency] {
         guard !searchText.isEmpty else { return agencies }
         return agencies.filter {
@@ -32,6 +36,20 @@ struct AgencyListView: View {
         @Bindable var appState = appState
 
         List(selection: $appState.selectedAgency) {
+            if !unfiledForms.isEmpty {
+                let count = unfiledForms.count
+                Button {
+                    isUnfiledFormsPresented = true
+                } label: {
+                    Label(
+                        "\(count) form\(count == 1 ? " has" : "s have") no agency",
+                        systemImage: "doc.badge.ellipsis"
+                    )
+                    .lineLimit(1)
+                }
+                .buttonStyle(.link)
+                .help("Give each form its agency")
+            }
             ForEach(filtered) { agency in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(agency.displayName)
@@ -126,6 +144,9 @@ struct AgencyListView: View {
         .sheet(isPresented: $isFederalImportPresented) {
             FederalAgencyImportView()
         }
+        .sheet(isPresented: $isUnfiledFormsPresented) {
+            UnfiledFormsSheet()
+        }
     }
 }
 
@@ -171,6 +192,8 @@ struct AgencyDetailView: View {
                     }
                 }
             }
+
+            AgencyFormsSection(agency: agency)
 
             Section("Notes") {
                 TextEditor(text: $agency.notes)

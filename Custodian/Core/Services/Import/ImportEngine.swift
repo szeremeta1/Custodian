@@ -169,6 +169,7 @@ final class ImportEngine {
                 batch.skipped += 1
             }
         }
+        writer.linkAddedRequests()
         batch.fieldChanges = changes
         batch.state = .completed
         batch.finishedAt = .now
@@ -252,6 +253,10 @@ final class ImportEngine {
         for fee in (try? context.fetch(FetchDescriptor<FeeRecord>(predicate: #Predicate { $0.importBatchID == id }))) ?? []
         where !fee.isDeleted {
             context.delete(fee)
+        }
+        for entry in (try? context.fetch(FetchDescriptor<ReleaseEntry>(predicate: #Predicate { $0.importBatchID == id }))) ?? []
+        where !entry.isDeleted {
+            context.delete(entry)
         }
         restoreFields(batch.fieldChanges, context: context)
         try? context.save()

@@ -122,6 +122,9 @@ struct RequestInspectorView: View {
                 WhenAssigneeInUse(orWhen: !request.assignedTo.isEmpty) {
                     TextField("Assigned to", text: tracked(\.assignedTo))
                 }
+                TextField("Topic", text: tracked(\.topic), prompt: Text("Investigation or subject"))
+                TextField("Identifiers", text: tracked(\.identifiers), prompt: Text("Case, lot or permit numbers"), axis: .vertical)
+                    .lineLimit(1...3)
                 TextField("Reference URL", text: tracked(\.referenceURLString))
                 Toggle("Commercial use", isOn: tracked(\.isCommercialUse))
                 TextField("Records received", text: tracked(\.recordsReceivedSummary), axis: .vertical)

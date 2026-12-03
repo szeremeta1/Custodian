@@ -17,7 +17,7 @@ invented.
 - [Reports](#reports)
 - [Workspaces](#workspaces)
 - [Agencies and contacts](#agencies-and-contacts)
-- [Generator, templates and forms](#generator-templates-and-forms)
+- [Generator and templates](#generator-and-templates)
 - [Importing requests and documents](#importing-requests-and-documents)
 - [Export](#export)
 - [Proving what you have](#proving-what-you-have)
@@ -30,7 +30,7 @@ Custodian has one main window in three columns, like Mail:
 
 1. **Sidebar.** The library (Dashboard, All Requests, Documents,
    Reports), your smart lists and workspaces, the directory (Agencies,
-   Contacts) and authoring tools (Generator, Templates, Forms).
+   Contacts) and authoring tools (Generator, Templates).
 2. **Content column.** What the sidebar item lists: requests, document
    filters, agencies, templates, report kinds, and so on.
 3. **Detail column.** The selected item. Requests also have an inspector
@@ -120,7 +120,6 @@ and the standard SwiftUI command groups it installs).
 | ⌘6 | Contacts | Go |
 | ⌘7 | Generator | Go |
 | ⌘8 | Templates | Go |
-| ⌘9 | Forms | Go |
 | — | Archive | Go |
 | ⌃⌘A | Archive (or Unarchive) the selected requests | Request |
 | ⌃⌘S | Show/Hide Sidebar | View |
@@ -318,6 +317,33 @@ When incoming mail or a scanned letter asks whether you are "still
 interested", demands you narrow the request, or threatens to close it,
 Custodian logs a flagged timeline event, notifies you, and the
 Still-Interested Response template is ready to answer it.
+
+### Linked requests
+
+A follow-up, a resubmission, a narrowed version, an appeal and the same
+request sent twice are one matter in several requests. **Request → Link
+to Request…** (or **Link Request** in the request's Linked Requests
+section) ties the request you're on to the one it builds on, with a kind
+and an optional note. Each request then shows the other, worded from its
+own side ("Follow-up of" on one, "Followed up by" on the other); click
+it to open it. Two requests carry one link. Removing a link changes
+neither request, and deleting a request removes only its links.
+
+### The release ledger
+
+**Request → Record Release…** records what a response actually gave
+you: pages released in full, pages released in part (redacted) and
+pages withheld, with the day it arrived. A request can have several
+releases; the Releases section totals them and shows the share
+withheld, and each release is noted on the timeline.
+
+### Logging a call
+
+**Request → Log Contact…** (⇧⌘L, also **Log Contact** above the
+timeline) records a phone call, a portal message or a conversation in
+person: who it was with, what was said and what the agency promised.
+It becomes a timeline entry, sealed like the rest, so "the clerk said
+Friday" has a dated record.
 
 ### Follow-ups and snooze
 
@@ -530,7 +556,16 @@ own free api.data.gov key there if the shared demo key is busy.
 **Contacts** are people (clerks, liaisons, lawyers), optionally tied to an
 agency or workspace.
 
-## Generator, templates and forms
+An agency's page also keeps its **Official Forms**: its own request form
+and anything else it makes you fill in. **Add Form…** stores the file
+once; Quick Look previews it, and the ⋯ menu opens it, renames it or
+moves it to another agency (**Form Details…**) or deletes it. Forms
+added before forms lived on agencies went to the agency in their
+municipality; any that couldn't be matched wait at the top of the
+agency list ("2 forms have no agency") until you pick an agency for
+each.
+
+## Generator and templates
 
 The **Generator** fills a template with the request, agency and your
 requester details, shows a live preview, lists any placeholders it could
@@ -540,8 +575,7 @@ Request** to keep the letter with the request.
 **Templates** are the letters behind it, grouped by kind (request letters,
 certifications, follow-ups, appeals, other). Built-in templates are marked
 and can be duplicated; your own templates are edited in place, with
-`{{TOKEN}}` placeholders that the Generator fills (the editor lists them). **Forms** stores municipalities'
-official request forms as files, so each is added once.
+`{{TOKEN}}` placeholders that the Generator fills (the editor lists them).
 
 ## Importing requests and documents
 
@@ -661,7 +695,9 @@ reads the files you choose, and nothing leaves your Mac.
 ## Export
 
 **Export Requests…** (⇧⌘E) writes CSV or JSON for all workspaces or one, optionally open requests
-only. The CSV opens in Excel and Numbers, and imports back cleanly.
+only. The CSV opens in Excel and Numbers, and imports back cleanly,
+including each request's page totals from the release ledger and its
+links to other requests.
 
 ## Proving what you have
 

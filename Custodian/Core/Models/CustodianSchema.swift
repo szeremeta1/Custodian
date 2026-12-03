@@ -4,7 +4,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Versioned schema and migration plan. Each schema version is a frozen
-//  snapshot (see CustodianSchemaV1…V7.swift); the
+//  snapshot (see CustodianSchemaV1…V8.swift); the
 //  newest version lists the live model classes. The rest of the app only
 //  ever sees `CurrentSchema`.
 //
@@ -49,14 +49,26 @@
 //  seal on its request (RecordsRequest.timelineSealCount /
 //  .timelineHeadSeal). Existing entries arrive unsealed and are sealed
 //  the first time the library opens.
-//  Every stage is lightweight.
+//
+//  V8 → V9 (linked requests release): the RequestLink and ReleaseEntry
+//  models with their lists on RecordsRequest (linksOut, linksIn,
+//  releases), and the first removal: seven RecordsRequest attributes left
+//  over from the register sync (requestTypeRaw, requestKindRaw,
+//  registerStatusNote, fileReferences, relatedRegisterIDs,
+//  registerSyncedStatusKey, registerSyncedAt). Nothing in them is lost:
+//  before the columns go, the stage writes whatever they hold into a note
+//  on the request, and afterwards it turns related reference numbers into
+//  links (see RegisterFieldRetirement).
+//  Every stage up to V8 is lightweight; V8 → V9 is a custom stage for
+//  that reason alone.
 //
 
 import Foundation
+import os
 import SwiftData
 
-nonisolated enum CustodianSchemaV8: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(8, 0, 0) }
+nonisolated enum CustodianSchemaV9: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(9, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [
@@ -77,6 +89,8 @@ nonisolated enum CustodianSchemaV8: VersionedSchema {
             ExemptionClaim.self,
             ImportBatch.self,
             ClockPause.self,
+            RequestLink.self,
+            ReleaseEntry.self,
         ]
     }
 }
@@ -86,7 +100,7 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
         [
             CustodianSchemaV1.self, CustodianSchemaV2.self, CustodianSchemaV3.self,
             CustodianSchemaV4.self, CustodianSchemaV5.self, CustodianSchemaV6.self,
-            CustodianSchemaV7.self, CustodianSchemaV8.self,
+            CustodianSchemaV7.self, CustodianSchemaV8.self, CustodianSchemaV9.self,
         ]
     }
 
@@ -120,9 +134,36 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
                 fromVersion: CustodianSchemaV7.self,
                 toVersion: CustodianSchemaV8.self
             ),
+            retireRegisterFields,
         ]
+    }
+
+    /// Related reference numbers read from the V8 store, waiting for the
+    /// V9 store they become links in. Held only while one migration runs.
+    private static let pendingLinks = OSAllocatedUnfairLock<[RegisterFieldRetirement.PendingLink]>(initialState: [])
+
+    /// V8 → V9. The schema change itself is inferred, as in a lightweight
+    /// stage; the two steps around it keep what the dropped register
+    /// fields held.
+    private static var retireRegisterFields: MigrationStage {
+        .custom(
+            fromVersion: CustodianSchemaV8.self,
+            toVersion: CustodianSchemaV9.self,
+            willMigrate: { context in
+                let links = try RegisterFieldRetirement.moveLeftoversIntoNotes(in: context)
+                pendingLinks.withLock { $0 = links }
+            },
+            didMigrate: { context in
+                let links = pendingLinks.withLock { pending in
+                    let links = pending
+                    pending = []
+                    return links
+                }
+                try RegisterFieldRetirement.linkRelatedRequests(links, in: context)
+            }
+        )
     }
 }
 
 /// Convenience alias for the current schema version.
-typealias CurrentSchema = CustodianSchemaV8
+typealias CurrentSchema = CustodianSchemaV9

@@ -25,6 +25,9 @@ struct RequestDetailView: View {
     @State private var isResponseSheetPresented = false
     @State private var isFeeSheetPresented = false
     @State private var isMilestoneSheetPresented = false
+    @State private var isContactSheetPresented = false
+    @State private var isLinkSheetPresented = false
+    @State private var isReleaseSheetPresented = false
     @State private var isFollowUpPresented = false
     @State private var isStartAppealPresented = false
     @State private var isVerifyingFiles = RequestDetailView.demoSheet == "verify"
@@ -62,6 +65,8 @@ struct RequestDetailView: View {
                     AppealCardView(request: request, appeal: appeal)
                 }
 
+                LinkedRequestsSection(request: request)
+
                 requestTextSection
 
                 AttachmentSectionView(request: request)
@@ -72,9 +77,15 @@ struct RequestDetailView: View {
 
                 feesSection
 
+                ReleaseLedgerSection(request: request)
+
                 exemptionsSection
 
-                RequestTimelineView(request: request, isMilestoneSheetPresented: $isMilestoneSheetPresented)
+                RequestTimelineView(
+                    request: request,
+                    isMilestoneSheetPresented: $isMilestoneSheetPresented,
+                    isContactSheetPresented: $isContactSheetPresented
+                )
             }
             .padding(24)
             .frame(maxWidth: 760, alignment: .leading)
@@ -149,6 +160,9 @@ struct RequestDetailView: View {
         .sheet(isPresented: $isResponseSheetPresented) { ResponseSheet(request: request) }
         .sheet(isPresented: $isFeeSheetPresented) { FeeSheet(request: request) }
         .sheet(isPresented: $isMilestoneSheetPresented) { MilestoneSheet(request: request) }
+        .sheet(isPresented: $isContactSheetPresented) { LogContactSheet(request: request) }
+        .sheet(isPresented: $isLinkSheetPresented) { LinkRequestSheet(request: request) }
+        .sheet(isPresented: $isReleaseSheetPresented) { ReleaseSheet(request: request, entry: nil) }
         .sheet(isPresented: $isFollowUpPresented) { FollowUpSheet(request: request) }
         .sheet(isPresented: $isStartAppealPresented) { StartAppealSheet(request: request) }
         .sheet(isPresented: $isVerifyingFiles) { IntegrityCheckSheet(request: request) }
@@ -264,6 +278,9 @@ struct RequestDetailView: View {
             grantExtension: submitted ? { isExtensionSheetPresented = true } : nil,
             recordTolling: canRecordTolling ? { isTollingSheetPresented = true } : nil,
             addFee: { isFeeSheetPresented = true },
+            recordRelease: { isReleaseSheetPresented = true },
+            logContact: { isContactSheetPresented = true },
+            linkRequest: { isLinkSheetPresented = true },
             startAppeal: canStartAppeal ? { isStartAppealPresented = true } : nil,
             draftFollowUp: hasIntelligence && submitted ? { isFollowUpPresented = true } : nil,
             snoozeFollowUp: environment.agenda.isFollowUpDue(request) ? { snooze in
