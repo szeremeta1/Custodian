@@ -80,11 +80,12 @@ yourself is touched.
 Custodian also sets up, on any first launch:
 
 - the fifteen built-in statuses (Draft through Litigation),
-- ten built-in templates: the standard OPRA request, the commercial-use and
+- thirteen built-in templates: the standard OPRA request, the commercial-use and
   criminal-conviction certifications, an OPRA follow-up, the GRC denial of
   access complaint, the Special Service Charge challenge, and the standard
   FOIA request, FOIA administrative appeal, FOIA fee-waiver request and
-  Still-Interested response,
+  Still-Interested response, plus a request letter, a follow-up and an
+  appeal of a denial that work under any law,
 - a starter workspace, **Municipal Requests**.
 
 ## Keyboard shortcuts
@@ -576,6 +577,36 @@ Request** to keep the letter with the request.
 certifications, follow-ups, appeals, other). Built-in templates are marked
 and can be duplicated; your own templates are edited in place, with
 `{{TOKEN}}` placeholders that the Generator fills (the editor lists them).
+
+Ten built-in templates are written for OPRA or FOIA. Three are marked
+**(Any Law)**: a request letter, a follow-up and an appeal of a denial.
+They name no statute themselves. The Generator fills these placeholders
+from the request's law, so the same letter is right in every state:
+
+| Placeholder | Filled with | Pennsylvania example |
+| --- | --- | --- |
+| `{{LAW_NAME}}` | The statute's full name | Pennsylvania Right-to-Know Law |
+| `{{LAW_CITATION}}` | Its citation | 65 P.S. § 67.101 et seq. |
+| `{{LAW_SHORT_NAME}}` | Its short name | RTKL |
+| `{{REQUEST_NOUN}}` | What the law calls a request | Right-to-Know Request |
+| `{{CUSTODIAN_TITLE}}` | The official a request goes to | Agency Open Records Officer |
+| `{{DENIAL_TERM}}` | What the law calls a refusal | Denial |
+| `{{RESPONSE_DEADLINE_SENTENCE}}` | The closing line of a request | I look forward to your response within the 5 business days the law allows. |
+| `{{RESPONSE_PERIOD_SENTENCE}}` | How long the law allows, for a follow-up | The Pennsylvania Right-to-Know Law allows 5 business days for a response. |
+| `{{APPEAL_VENUE}}` | The review an appeal asks for | Office of Open Records |
+
+Where a law sets no fixed number of days (Ohio, Florida, Wisconsin and
+others), the two sentences say so and name no deadline. You can use these
+placeholders in your own templates too.
+
+A request under OPRA or FOIA still starts from the letter written for that
+law. A request under any other law starts from the any-law letter, unless
+you have written your own template for that law or for the agency, which
+comes first. On a denied request, **Draft Appeal** is offered for a review
+made by letter (an agency head, an attorney general, an ombudsman, a
+records council) and not for a court, where the filing is a pleading. The
+appeal letter leaves the reviewing office's address and your argument for
+you to fill in, in square brackets.
 
 ## Importing requests and documents
 

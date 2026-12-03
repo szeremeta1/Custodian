@@ -510,10 +510,21 @@ tokens; `RequestGeneratorService` builds the token context from request +
 agency + settings. The `DocumentComposing` protocol is the composition
 seam: the app ships the deterministic `TemplateComposer`, and a smarter
 composer would conform to the same protocol. Built-in templates are seeded
-by `SeedService` with stable identifiers (ten today, for OPRA and FOIA;
-the state laws have none yet), so
+by `SeedService` with stable identifiers (ten for OPRA and FOIA, and three
+written for any law), so
 app updates add new built-ins without touching a user's edits. PDF output goes through `PDFRenderer`
 (ImageRenderer → CGContext, no third-party PDF code).
+
+The any-law templates (`RequestTemplate.anyLawID`) name no statute. Their
+`{{LAW_NAME}}`, `{{LAW_CITATION}}`, `{{CUSTODIAN_TITLE}}`,
+`{{RESPONSE_DEADLINE_SENTENCE}}` and sibling tokens are filled from the
+request's provider: `LawLetterContext` (a pure value type in the law
+engine) decides the wording, and `RequestGeneratorService.lawValues` maps
+it to tokens. Which template a request starts from is one function,
+`RequestGeneratorService.preferredTemplate` (tailored to the agency, then
+written for the law, then any-law), used by the template picker, the
+Filing Helper and `generate_letter`; `appealTemplate` does the same for an
+appeal and returns nothing for a venue marked `isCourt`.
 
 ## Intelligence
 

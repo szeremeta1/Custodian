@@ -3,6 +3,42 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
+## Unreleased
+
+### Added
+
+- **Letters for every law.** Three new built-in templates work under any
+  of the registered laws, the 50 states and D.C. included: **Standard
+  Request (Any Law)**, **Follow-Up on Pending Request (Any Law)** and
+  **Appeal of a Denial (Any Law)**. They name no statute themselves. The
+  statute's full name and citation, the title of the official the letter
+  goes to, what the law calls a request, and the response period come
+  from the request's law, so a Pennsylvania letter cites the Pennsylvania
+  Right-to-Know Law (65 P.S. § 67.101 et seq.) and its 5 business days,
+  and an Ohio letter names no deadline, because Ohio sets none. OPRA and
+  FOIA requests still start from the letters written for those laws.
+- **Generate Letter, the Filing Helper and assistants now have a letter
+  for every request.** A request under a law without its own template
+  used to open a letter written for another law, and the Filing Helper
+  had no letter text at all. They now pick, in order, a template tailored to the agency,
+  one written for the law, then the any-law letter.
+- **Draft Appeal for every state.** A denied request's appeal card
+  offers a draft for any review made by letter (an agency head, an
+  attorney general, an ombudsman, a records council). Courts get no
+  draft: every court, suit and writ among the 114 appeal venues is now
+  marked as one.
+- **New placeholders for your own templates:** `{{LAW_NAME}}`,
+  `{{LAW_CITATION}}`, `{{LAW_SHORT_NAME}}`, `{{REQUEST_NOUN}}`,
+  `{{CUSTODIAN_TITLE}}`, `{{DENIAL_TERM}}`,
+  `{{RESPONSE_DEADLINE_SENTENCE}}`, `{{RESPONSE_PERIOD_SENTENCE}}` and
+  `{{APPEAL_VENUE}}`.
+
+### Stored data
+
+- No schema change. On first launch the three new templates are added to
+  an existing library; nothing else is touched, and templates you have
+  edited keep your text.
+
 ## 1.4 (build 11) — 2026-12-02
 
 ### Security

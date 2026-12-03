@@ -242,12 +242,17 @@ names and ids are in [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 
 - **Generator.** Turns templates into finished letters with a live
   preview, PDF export, email hand-off and filing back onto the request.
-  Ten built-in templates: the OPRA request, the commercial-use and
+  Thirteen built-in templates. Ten are written for one law: the OPRA request, the commercial-use and
   criminal-conviction certifications, an OPRA follow-up, the GRC
   complaint, a Special Service Charge challenge, and the FOIA request,
   administrative appeal, fee-waiver request (walking DOJ's six factors)
-  and Still-Interested response. Write your own, with `{{TOKEN}}`
-  placeholders, for any other law.
+  and Still-Interested response. Three more work under every law,
+  the 50 states and D.C. included: a request letter, a follow-up and an
+  appeal of a denial. Each takes the statute's name and citation, the
+  official's title and the response period from the request's law, so
+  a Pennsylvania request cites the Right-to-Know Law and its five
+  business days and an Ohio one claims no deadline the law doesn't set.
+  Write your own, with `{{TOKEN}}` placeholders, for one law or all.
 - **Email.** Compose through Apple Mail, Outlook or your default mail
   app; file correspondence by dragging `.eml` messages onto a request.
 
@@ -481,7 +486,7 @@ yours.
 **First launch.** On an empty library the Setup Assistant opens: your name
 and address for letters, the law you usually file under, storage,
 workspaces, bringing in what you have, and reminders. Custodian also seeds
-the fifteen built-in statuses, the ten built-in templates and a starter
+the fifteen built-in statuses, the thirteen built-in templates and a starter
 workspace.
 
 ## Documentation
@@ -567,7 +572,6 @@ them. It must stay green with Xcode 27 on every commit to `main`.
 
 Ideas, none of them scheduled.
 
-- Built-in letter templates for the state laws.
 - Outlook `.msg` import, and a Share extension for Finder and Mail.
 - Multi-window support: one `AppState` per window over one shared
   environment.
