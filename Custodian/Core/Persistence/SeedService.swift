@@ -233,6 +233,30 @@ enum SeedService {
                 body: Self.foiaStillInterestedBody,
                 lawID: FederalFOIA.lawID
             ),
+            TemplateSpec(
+                identifier: "any-law-request",
+                name: "Standard Request (Any Law)",
+                summary: "Request letter for any state or federal law. The statute, its citation, the official's title and the response period come from the request's law.",
+                kind: .requestLetter,
+                body: Self.anyLawRequestBody,
+                lawID: RequestTemplate.anyLawID
+            ),
+            TemplateSpec(
+                identifier: "any-law-follow-up",
+                name: "Follow-Up on Pending Request (Any Law)",
+                summary: "Asks where a request stands, under any state or federal law, citing the response period that law sets.",
+                kind: .followUp,
+                body: Self.anyLawFollowUpBody,
+                lawID: RequestTemplate.anyLawID
+            ),
+            TemplateSpec(
+                identifier: "any-law-appeal",
+                name: "Appeal of a Denial (Any Law)",
+                summary: "Asks the official or body that reviews denials under the request's law to reverse one. For reviews made by letter, not for court filings.",
+                kind: .appeal,
+                body: Self.anyLawAppealBody,
+                lawID: RequestTemplate.anyLawID
+            ),
         ]
     }
 
@@ -414,6 +438,89 @@ enum SeedService {
     That determination should be reversed. FOIA's disclosure obligations are construed broadly and its exemptions narrowly; the agency bears the burden of sustaining each claimed withholding, and all reasonably segregable non-exempt portions of any record must be released (5 U.S.C. § 552(a)(8), (b)). I ask that you reverse the determination and release the requested records in full.
 
     This appeal is timely, filed within the period guaranteed by 5 U.S.C. § 552(a)(6)(A)(i)(III)(aa). I look forward to your decision within 20 working days as the statute requires.
+
+    Sincerely,
+
+    {{REQUESTER_NAME}}
+    {{REQUESTER_ADDRESS}}
+    {{REQUESTER_EMAIL}}
+    {{REQUESTER_PHONE}}
+    """
+
+    // The any-law letters name no statute themselves: {{LAW_NAME}} and the
+    // tokens beside it are filled from the request's law by
+    // `RequestGeneratorService.lawValues(for:appealVenueID:)`.
+
+    static let anyLawRequestBody = """
+    {{DATE}}
+
+    {{CUSTODIAN_TITLE}}
+    {{AGENCY_NAME}}
+    {{AGENCY_ADDRESS}}
+
+    Re: {{REQUEST_NOUN}}: {{REQUEST_TITLE}}
+
+    Dear {{CUSTODIAN_TITLE}}:
+
+    Under the {{LAW_NAME}} ({{LAW_CITATION}}), I request access to the following records:
+
+    {{RECORDS_DESCRIPTION}}
+
+    I would prefer to receive these records {{DELIVERY_PREFERENCE}}. If any part of this request is denied, please state in writing the specific legal basis for each denial, and release every part of a record that can be separated from what you withhold.
+
+    If the cost of fulfilling this request will exceed ${{FEE_LIMIT}}, please contact me with an estimate before proceeding.
+
+    {{RESPONSE_DEADLINE_SENTENCE}}
+
+    Sincerely,
+
+    {{REQUESTER_NAME}}
+    {{REQUESTER_ADDRESS}}
+    {{REQUESTER_EMAIL}}
+    {{REQUESTER_PHONE}}
+    """
+
+    static let anyLawFollowUpBody = """
+    {{DATE}}
+
+    {{CUSTODIAN_TITLE}}
+    {{AGENCY_NAME}}
+
+    Re: Follow-up: {{REQUEST_NOUN}} of {{SUBMITTED_DATE}} ({{REQUEST_TITLE}})
+
+    Dear {{CUSTODIAN_TITLE}}:
+
+    I write to follow up on the request I submitted on {{SUBMITTED_DATE}} under the {{LAW_NAME}} ({{LAW_CITATION}}), described as: {{REQUEST_TITLE}}.
+
+    {{RESPONSE_PERIOD_SENTENCE}} As of today I have not received the records, a denial, or a notice extending the time to respond. Please tell me where the request stands and when I can expect a response.
+
+    If the records are ready, I remain happy to receive them {{DELIVERY_PREFERENCE}}.
+
+    Sincerely,
+
+    {{REQUESTER_NAME}}
+    {{REQUESTER_EMAIL}}
+    {{REQUESTER_PHONE}}
+    """
+
+    static let anyLawAppealBody = """
+    {{DATE}}
+
+    [Name and address of the office that reviews the denial]
+
+    Re: {{APPEAL_VENUE}}: {{REQUEST_NOUN}} of {{SUBMITTED_DATE}} to {{AGENCY_NAME}} ({{REQUEST_TITLE}})
+
+    To whom it may concern:
+
+    I ask for review, under the {{LAW_NAME}} ({{LAW_CITATION}}), of the response of {{AGENCY_NAME}} to the request I submitted on {{SUBMITTED_DATE}}, which sought:
+
+    {{RECORDS_DESCRIPTION}}
+
+    On {{DENIAL_DATE}}, the agency denied the request in whole or in part. The stated basis was: {{DENIAL_REASON}}
+
+    The denial should be reversed. [Explain why the records are public and answer each reason the agency gave.]
+
+    I ask that you find the records are open to the public under the law cited above, direct {{AGENCY_NAME}} to release them, and require it to identify the specific exemption it relies on for anything it continues to withhold. A copy of my request and of the agency's response is enclosed.
 
     Sincerely,
 

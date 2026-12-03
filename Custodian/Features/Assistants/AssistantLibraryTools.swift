@@ -106,7 +106,7 @@ extension AssistantToolCatalog {
                       kind: .write,
                       properties: [("name", string("Its name.")), ("summary", string("What it's for.")),
                                    ("kind", enumeration(TemplateKind.allCases.map(\.rawValue), "What kind of letter.")),
-                                   ("body", string("The letter, with {{placeholders}}.")), ("law", string("The law it's for.")),
+                                   ("body", string("The letter, with {{placeholders}}.")), ("law", string("The law it's for, or any-law for a letter that works under every law.")),
                                    ("agency", stringOrNull("An agency it's tailored to, or null."))],
                       required: ["name", "body"]),
         AssistantTool(name: "update_template", title: "Edit a letter template",
@@ -114,7 +114,7 @@ extension AssistantToolCatalog {
                       kind: .write,
                       properties: [("template", string("The template's id from list_templates.")), ("name", string("Its name.")), ("summary", string("What it's for.")),
                                    ("kind", enumeration(TemplateKind.allCases.map(\.rawValue), "What kind of letter.")),
-                                   ("body", string("The letter, with {{placeholders}}.")), ("law", string("The law it's for.")),
+                                   ("body", string("The letter, with {{placeholders}}.")), ("law", string("The law it's for, or any-law for a letter that works under every law.")),
                                    ("agency", stringOrNull("An agency it's tailored to, or null."))],
                       required: ["template"]),
         AssistantTool(name: "remove_template", title: "Remove a letter template",
@@ -559,7 +559,7 @@ extension CustodianAssistantToolbox {
     ]
 
     private func checkTemplateValues(_ arguments: AssistantArguments) throws -> Agency?? {
-        if let law = try arguments.string("law") { _ = try lawID(for: law) }
+        if let law = try arguments.string("law"), law != RequestTemplate.anyLawID { _ = try lawID(for: law) }
         _ = try arguments.choice("kind", from: Dictionary(uniqueKeysWithValues: TemplateKind.allCases.map { ($0.rawValue, $0) }))
         return arguments.has("agency") ? .some(try arguments.string("agency").map(resolveAgency)) : nil
     }
@@ -629,9 +629,8 @@ extension CustodianAssistantToolbox {
         if let id = try arguments.string("template") {
             template = try self.template(id)
         } else {
-            let all = fetchAll(RequestTemplate.self).filter { $0.kind == .requestLetter }
-            guard let match = all.first(where: { $0.lawID == request.lawID && $0.agency?.persistentModelID == request.agency?.persistentModelID })
-                    ?? all.first(where: { $0.lawID == request.lawID }) ?? all.first else {
+            guard let match = generator.preferredTemplate(kind: .requestLetter, lawID: request.lawID, agency: request.agency,
+                                                          from: fetchAll(RequestTemplate.self)) else {
                 throw AssistantToolError.notFound("There's no request-letter template. Use list_templates.")
             }
             template = match

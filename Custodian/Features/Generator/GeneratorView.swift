@@ -14,6 +14,7 @@ import UniformTypeIdentifiers
 
 /// Content column for the Generator section: pick the template to compose.
 struct GeneratorTemplatePickerView: View {
+    @Environment(AppEnvironment.self) private var environment
     @Environment(AppState.self) private var appState
     @Query(sort: \RequestTemplate.name) private var templates: [RequestTemplate]
 
@@ -44,11 +45,11 @@ struct GeneratorTemplatePickerView: View {
             // hand-off pre-selects the complaint template, for example.
             let subjectLawID = appState.selectedRequestForGeneration?.lawID
             if let selected = appState.selectedTemplate,
-               subjectLawID == nil || selected.lawID == subjectLawID {
+               subjectLawID == nil || selected.lawID == subjectLawID || selected.appliesToAnyLaw {
                 return
             }
             appState.selectedTemplate =
-                templates.first { $0.kind == .requestLetter && $0.lawID == subjectLawID }
+                subjectLawID.flatMap { environment.generator.preferredTemplate(kind: .requestLetter, lawID: $0, from: templates) }
                 ?? appState.selectedTemplate
                 ?? templates.first { $0.kind == .requestLetter }
         }

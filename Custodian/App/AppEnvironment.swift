@@ -103,7 +103,7 @@ final class AppEnvironment {
         self.email = EmailService()
         let appLock = AppLockService(settings: settings)
         self.appLock = appLock
-        self.generator = RequestGeneratorService()
+        self.generator = RequestGeneratorService(lawRegistry: lawRegistry)
         self.backup = BackupService()
         let integrity = IntegrityService(attachmentStore: attachmentStore)
         self.integrity = integrity

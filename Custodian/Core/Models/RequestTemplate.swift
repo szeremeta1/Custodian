@@ -80,6 +80,14 @@ final class RequestTemplate {
 }
 
 extension RequestTemplate {
+    /// The `lawID` of a template written for every law: its law-specific
+    /// wording comes from {{LAW_NAME}}-style tokens that the generator
+    /// fills from the request's law. Persisted; never change it.
+    static let anyLawID = "any-law"
+
+    /// Whether this template is written for every law rather than one.
+    var appliesToAnyLaw: Bool { lawID == Self.anyLawID }
+
     var kind: TemplateKind {
         get { TemplateKind(rawValue: kindRaw) ?? .other }
         set { kindRaw = newValue.rawValue }

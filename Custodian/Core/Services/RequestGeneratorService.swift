@@ -45,9 +45,97 @@ final class TemplateComposer: DocumentComposing {
 @MainActor
 final class RequestGeneratorService {
     private let composer: any DocumentComposing
+    private let lawRegistry: LawRegistry
 
-    init(composer: any DocumentComposing = TemplateComposer()) {
+    init(composer: any DocumentComposing = TemplateComposer(), lawRegistry: LawRegistry = .standard()) {
         self.composer = composer
+        self.lawRegistry = lawRegistry
+    }
+
+    // MARK: Choosing a template
+
+    /// Built-in letters written for one appeal venue's own procedure.
+    private static let venueTemplateIdentifiers = [
+        "nj-grc": "nj-grc-complaint",
+        "foia-agency-appeal": "us-foia-admin-appeal",
+    ]
+
+    /// The template of `kind` to start from for a request under `lawID`:
+    /// the one answer for the composer's default, the Filing Helper and
+    /// assistants. A template tailored to `agency` comes first, then one
+    /// written for the law, then one written for any law; within each,
+    /// built-ins come before the user's own and ties go by name.
+    func preferredTemplate(
+        kind: TemplateKind,
+        lawID: String,
+        agency: Agency? = nil,
+        from templates: [RequestTemplate]
+    ) -> RequestTemplate? {
+        func rank(_ template: RequestTemplate) -> [Int] {
+            let tailored = template.agency != nil
+            let tailoredHere = tailored && template.agency?.persistentModelID == agency?.persistentModelID
+            return [
+                tailoredHere ? 0 : 1,
+                template.lawID == lawID ? 0 : 1,
+                tailored && !tailoredHere ? 1 : 0,
+                template.isBuiltIn ? 0 : 1,
+            ]
+        }
+        return templates
+            .filter { $0.kind == kind && ($0.lawID == lawID || $0.appliesToAnyLaw) }
+            .min { first, second in
+                let (a, b) = (rank(first), rank(second))
+                if a != b { return a.lexicographicallyPrecedes(b) }
+                return first.name.localizedStandardCompare(second.name) == .orderedAscending
+            }
+    }
+
+    /// The letter to draft an appeal from: the built-in written for the
+    /// venue when there is one, else an any-law appeal letter when the
+    /// venue takes an appeal by letter. Nil for courts, where the filing
+    /// is a pleading, and for a venue the law doesn't list.
+    func appealTemplate(venueID: String, lawID: String, from templates: [RequestTemplate]) -> RequestTemplate? {
+        if let identifier = Self.venueTemplateIdentifiers[venueID] {
+            return templates.first { $0.builtInIdentifier == identifier }
+        }
+        guard let venue = lawRegistry.law(id: lawID)?.appealOptions.first(where: { $0.id == venueID }),
+              !venue.isCourt
+        else { return nil }
+        return preferredTemplate(kind: .appeal, lawID: RequestTemplate.anyLawID, from: templates)
+    }
+
+    // MARK: Filling a template
+
+    /// The law a document is written under: the request's, else the one
+    /// the template is written for, else the agency's usual law, else the
+    /// default law in Settings.
+    func law(request: RecordsRequest?, template: RequestTemplate, agency: Agency?, settings: AppSettings) -> (any PublicRecordsLaw)? {
+        let candidates = [request?.lawID, template.lawID, agency?.defaultLawID, settings.defaultLawID]
+        for case let lawID? in candidates {
+            if let law = lawRegistry.law(id: lawID) { return law }
+        }
+        return nil
+    }
+
+    /// The tokens a law fills in. `LawLetterContext` decides the wording.
+    func lawValues(for law: any PublicRecordsLaw, appealVenueID: String?) -> [String: String] {
+        let context = LawLetterContext(law: law, appealVenueID: appealVenueID)
+        var values: [TemplateToken: String] = [
+            .lawName: context.statuteName,
+            .lawCitation: context.citation,
+            .lawShortName: context.statuteShortName,
+            .requestNoun: context.requestNoun,
+            .custodianTitle: context.custodianTitle,
+            .denialTerm: context.denialTerm,
+            .responseDeadlineSentence: context.responseDeadlineSentence,
+            .responsePeriodSentence: context.responsePeriodSentence,
+        ]
+        // Absent, not empty, when the law has no venue to write to: the
+        // renderer then reports the token as missing.
+        if let venue = context.appealVenueName {
+            values[.appealVenue] = venue
+        }
+        return Dictionary(uniqueKeysWithValues: values.map { ($0.key.rawValue, $0.value) })
     }
 
     /// The agency a document is addressed to — used for the letter's
@@ -136,6 +224,9 @@ final class RequestGeneratorService {
         overrides: [String: String] = [:]
     ) -> GeneratedDocument {
         var values = contextValues(request: request, agency: agency, settings: settings)
+        if let law = law(request: request, template: template, agency: agency ?? request?.agency, settings: settings) {
+            values.merge(lawValues(for: law, appealVenueID: request?.currentAppeal?.venueID)) { _, lawValue in lawValue }
+        }
         values.merge(overrides) { _, override in override }
 
         // Composite sections that depend on override text are assembled

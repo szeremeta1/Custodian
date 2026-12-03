@@ -158,12 +158,11 @@ private struct FilingFieldRow: View {
 }
 
 extension RequestGeneratorService {
-    /// The request's letter from its law's request-letter template (the
-    /// built-in one first); nil when the law has no letter template.
+    /// The request's letter from the request-letter template for its law
+    /// (see `preferredTemplate`); nil when the library has none.
     func requestLetter(for request: RecordsRequest, context: ModelContext, settings: AppSettings) -> String? {
         let templates = (try? context.fetch(FetchDescriptor<RequestTemplate>())) ?? []
-        guard let template = templates.first(where: { $0.kind == .requestLetter && $0.lawID == request.lawID && $0.isBuiltIn })
-            ?? templates.first(where: { $0.kind == .requestLetter && $0.lawID == request.lawID })
+        guard let template = preferredTemplate(kind: .requestLetter, lawID: request.lawID, agency: request.agency, from: templates)
         else { return nil }
         return generate(from: template, request: request, agency: request.agency, settings: settings).body
     }

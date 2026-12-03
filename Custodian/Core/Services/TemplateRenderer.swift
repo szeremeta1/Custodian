@@ -35,6 +35,17 @@ nonisolated enum TemplateToken: String, CaseIterable {
     case expeditedSection = "EXPEDITED_SECTION"
     case expeditedJustification = "EXPEDITED_JUSTIFICATION"
     case feeWaiverJustification = "FEE_WAIVER_JUSTIFICATION"
+    // Filled from the request's law (see `LawLetterContext`), so one
+    // template reads correctly under any registered law.
+    case lawName = "LAW_NAME"
+    case lawCitation = "LAW_CITATION"
+    case lawShortName = "LAW_SHORT_NAME"
+    case requestNoun = "REQUEST_NOUN"
+    case custodianTitle = "CUSTODIAN_TITLE"
+    case denialTerm = "DENIAL_TERM"
+    case responseDeadlineSentence = "RESPONSE_DEADLINE_SENTENCE"
+    case responsePeriodSentence = "RESPONSE_PERIOD_SENTENCE"
+    case appealVenue = "APPEAL_VENUE"
 
     var displayName: String {
         rawValue.replacingOccurrences(of: "_", with: " ").capitalized
