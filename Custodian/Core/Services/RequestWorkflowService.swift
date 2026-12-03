@@ -1017,6 +1017,9 @@ final class RequestWorkflowService {
         if changed.contains("agency") {
             request.agency = snapshot.agency.flatMap { existing(Agency.self, $0, in: context) }
         }
+        if changed.contains("batch") {
+            request.batch = snapshot.batch.flatMap { existing(RequestBatch.self, $0, in: context) }
+        }
         if changed.contains("tags") {
             request.tags = snapshot.tags.compactMap { existing(Tag.self, $0, in: context) }
         }

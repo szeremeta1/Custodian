@@ -157,6 +157,7 @@ extension CustodianAssistantToolbox {
             }),
         ]
         detail["linked_requests"] = linkedRequestsJSON(request)
+        detail["batch"] = batchReference(request.batch)
         detail["releases"] = releasesJSON(request)
         detail["timeline"] = .array(request.eventsByDate.map { event in
             [
