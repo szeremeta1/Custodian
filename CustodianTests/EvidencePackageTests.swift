@@ -24,7 +24,7 @@ struct EvidencePackageTests {
             completedAt: "", submissionMethod: "Email", confirmationNumber: "", assignedTo: "", tags: "",
             feesPaid: "0", feeCategory: "", expeditedRequested: "No", isCommercialUse: "No", recordsReceived: "",
             referenceURL: "", createdAt: "2026-11-02", appealVenue: "", appealFiled: "", appealOutcome: "",
-            archivedAt: ""
+            archivedAt: "", pagesReleasedInFull: "", pagesReleasedInPart: "", pagesWithheld: "", linkedRequests: ""
         )
     }
 

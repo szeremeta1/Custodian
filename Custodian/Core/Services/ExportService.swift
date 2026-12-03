@@ -71,6 +71,31 @@ nonisolated struct RequestExportRecord: Codable, Sendable {
     var appealOutcome: String
     /// When the request was archived; empty when it isn't.
     var archivedAt: String
+    /// Release ledger totals; empty when nothing is recorded.
+    var pagesReleasedInFull: String
+    var pagesReleasedInPart: String
+    var pagesWithheld: String
+    /// The requests this one builds on, as "kind:UID; kind:UID" (see
+    /// `RequestLinkExport`). Each link is listed once, on the request it
+    /// was made from.
+    var linkedRequests: String
+}
+
+/// Links in an export cell: "follow-up:<uid>; related:<uid>".
+nonisolated enum RequestLinkExport {
+    static func text(for links: [(kind: RequestLinkKind, uid: UUID)]) -> String {
+        links.map { "\($0.kind.rawValue):\($0.uid.uuidString)" }.joined(separator: "; ")
+    }
+
+    /// The links a cell names. Entries that aren't "kind:UID" are left
+    /// out; an unknown kind reads as related.
+    static func links(in text: String) -> [(kind: RequestLinkKind, uid: UUID)] {
+        text.split(separator: ";").compactMap { entry in
+            let parts = entry.trimmingCharacters(in: .whitespaces).split(separator: ":", maxSplits: 1)
+            guard parts.count == 2, let uid = UUID(uuidString: parts[1].trimmingCharacters(in: .whitespaces)) else { return nil }
+            return (RequestLinkKind(rawValue: String(parts[0]).lowercased()) ?? .related, uid)
+        }
+    }
 }
 
 @MainActor
@@ -85,7 +110,12 @@ enum ExportService {
     // MARK: Projection
 
     static func record(from request: RecordsRequest, statusCatalog: StatusCatalog) -> RequestExportRecord {
-        RequestExportRecord(
+        let totals = request.releaseTotals
+        let hasReleases = !request.releaseList.isEmpty
+        let links = (request.linksOut ?? [])
+            .sorted { $0.createdAt < $1.createdAt }
+            .compactMap { link in link.target.map { (kind: link.kind, uid: $0.uid) } }
+        return RequestExportRecord(
             uid: request.uid.uuidString,
             title: request.title,
             status: statusCatalog.name(for: request.statusKey),
@@ -112,7 +142,11 @@ enum ExportService {
             appealVenue: request.currentAppeal?.venueName ?? "",
             appealFiled: request.currentAppeal?.filedOn.map(dateFormatter.string(from:)) ?? "",
             appealOutcome: request.currentAppeal?.outcome?.displayName ?? "",
-            archivedAt: request.archivedAt.map(dateFormatter.string(from:)) ?? ""
+            archivedAt: request.archivedAt.map(dateFormatter.string(from:)) ?? "",
+            pagesReleasedInFull: hasReleases ? "\(totals.releasedInFull)" : "",
+            pagesReleasedInPart: hasReleases ? "\(totals.releasedInPart)" : "",
+            pagesWithheld: hasReleases ? "\(totals.withheld)" : "",
+            linkedRequests: RequestLinkExport.text(for: links)
         )
     }
 
@@ -124,7 +158,8 @@ enum ExportService {
         "Confirmation #", "Assigned To", "Tags", "Fees Paid", "Fee Category",
         "Expedited", "Commercial Use", "Records Received", "URL", "Created",
         "Appeal Venue", "Appeal Filed", "Appeal Outcome", "Request Text",
-        "Archived",
+        "Archived", "Pages in Full", "Pages in Part", "Pages Withheld",
+        "Linked Requests",
     ]
 
     /// The byte-order mark every CSV export starts with. Excel needs it to
@@ -145,7 +180,9 @@ enum ExportService {
                 record.isCommercialUse, record.recordsReceived,
                 record.referenceURL, record.createdAt, record.appealVenue,
                 record.appealFiled, record.appealOutcome, record.requestText,
-                record.archivedAt,
+                record.archivedAt, record.pagesReleasedInFull,
+                record.pagesReleasedInPart, record.pagesWithheld,
+                record.linkedRequests,
             ].map(spreadsheetSafe))
         }
         return Data((byteOrderMark + CSV.encode(rows)).utf8)

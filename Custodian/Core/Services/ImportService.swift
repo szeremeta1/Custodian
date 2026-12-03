@@ -40,6 +40,10 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
     case responseDate
     case workspaceName
     case statute
+    case pagesInFull
+    case pagesInPart
+    case pagesWithheld
+    case linkedRequests
 
     var id: String { rawValue }
 
@@ -72,6 +76,10 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
         case .responseDate: "Date of Response"
         case .workspaceName: "Workspace"
         case .statute: "Law"
+        case .pagesInFull: "Pages Released in Full"
+        case .pagesInPart: "Pages Released in Part"
+        case .pagesWithheld: "Pages Withheld"
+        case .linkedRequests: "Linked Requests"
         }
     }
 
@@ -130,6 +138,10 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
         case .responseDate: ["response date", "date of response", "responded", "responded on", "date responded", "reply date", "last reply", "last response", "response received"]
         case .workspaceName: ["workspace", "project", "investigation", "matter", "folder", "story"]
         case .statute: ["law", "statute", "jurisdiction", "act", "request type", "type", "regime"]
+        case .pagesInFull: ["pages in full", "pages released in full", "pages released", "pages granted in full", "full pages"]
+        case .pagesInPart: ["pages in part", "pages released in part", "pages redacted", "pages granted in part", "partial pages"]
+        case .pagesWithheld: ["pages withheld", "pages denied", "withheld pages", "pages withheld in full"]
+        case .linkedRequests: ["linked requests", "links", "related requests"]
         }
     }
 }

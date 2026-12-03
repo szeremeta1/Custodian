@@ -21,6 +21,9 @@ struct RequestRowWriter {
 
     private var agencies: [String: Agency] = [:]
     private var workspaces: [String: Workspace] = [:]
+    /// Links named by rows added so far, made once every row is in (a
+    /// row can name a request further down the file).
+    private var pendingLinks: [(request: RecordsRequest, text: String)] = []
 
     /// The number format fee columns are read in: files carry US-formatted
     /// dollar amounts whatever this Mac's locale is.
@@ -115,6 +118,20 @@ struct RequestRowWriter {
         }
 
         context.insert(request)
+        let pages = [ImportField.pagesInFull, .pagesInPart, .pagesWithheld].map { Self.pageCount(mapping.value($0, in: row)) }
+        if pages.contains(where: { $0 > 0 }) {
+            let entry = ReleaseEntry(
+                receivedOn: request.completedAt ?? replyAt ?? values.filedAt ?? .now,
+                pagesReleasedInFull: pages[0], pagesReleasedInPart: pages[1], pagesWithheld: pages[2],
+                note: "Imported"
+            )
+            entry.importBatchID = batch.uid
+            entry.request = request
+            context.insert(entry)
+        }
+        if let linkText = mapping.value(.linkedRequests, in: row) {
+            pendingLinks.append((request, linkText))
+        }
         if let noteText = mapping.value(.notes, in: row) {
             let note = Note(text: noteText)
             note.request = request
@@ -122,6 +139,36 @@ struct RequestRowWriter {
         }
         backdateTimeline(of: request, values: values, replyAt: replyAt)
         return request
+    }
+
+    /// A page count from a cell: digits, with any thousands separators;
+    /// anything else is zero.
+    private static func pageCount(_ text: String?) -> Int {
+        guard let text else { return 0 }
+        let digits = text.filter { $0 != "," && $0 != " " }
+        return max(0, Int(digits) ?? 0)
+    }
+
+    /// Makes the links the added rows named, to requests in this file or
+    /// already in the library. A link whose other request isn't found,
+    /// or that already exists, is left out. The links go when the import
+    /// is reverted, with the requests that own them.
+    mutating func linkAddedRequests() {
+        guard !pendingLinks.isEmpty else { return }
+        let byUID = Dictionary(
+            ((try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []).map { ($0.uid, $0) }
+        ) { first, _ in first }
+        for pending in pendingLinks {
+            for named in RequestLinkExport.links(in: pending.text) {
+                guard let other = byUID[named.uid], other !== pending.request,
+                      pending.request.link(with: other) == nil else { continue }
+                let link = RequestLink(kind: named.kind)
+                context.insert(link)
+                link.source = pending.request
+                link.target = other
+            }
+        }
+        pendingLinks = []
     }
 
     /// The status: what the sheet says (as mapped), else what the dates imply.
