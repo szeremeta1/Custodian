@@ -76,12 +76,10 @@ final class RecordsRequest {
 
     // MARK: Tracking details (V4)
     // Added in V4 for a records-register sync that has since been removed.
-    // Every field stays so existing libraries open unchanged. The reference
-    // number, recipient, topic and identifiers are still set through
-    // update_request, the channel and dates still show on the tracking
-    // card, and search still covers them. The type, kind, status note,
-    // file references, related rows and the synced status/date are kept
-    // as stored but nothing writes or shows them any more.
+    // V9 dropped the seven fields nothing wrote or showed (type, kind,
+    // status note, file references, related rows, synced status and
+    // date); their contents moved into a note on each request and into
+    // linked requests (see `RegisterFieldRetirement`).
     /// The request's own reference number, e.g. "R-042". Unique when set.
     var registerID: String = ""
     /// Delivery channel exactly as logged ("email+portal");
@@ -89,30 +87,16 @@ final class RecordsRequest {
     var channelDetail: String = ""
     /// Address or portal the request went to.
     var recipient: String = ""
-    /// Register type: statutory, archive-enquiry, or commercial-enquiry.
-    var requestTypeRaw: String = ""
-    /// Register kind: original, follow-up, resubmission, appeal, …
-    var requestKindRaw: String = ""
     /// Investigation or subject the request belongs to.
     var topic: String = ""
     /// Lots, tail numbers, case numbers and other identifiers named in it.
     var identifiers: String = ""
-    /// Status as worded in the register — richer than the status key.
-    var registerStatusNote: String = ""
-    /// Hub-relative file paths and mail references, one per line.
-    var fileReferences: String = ""
-    /// Other register rows this one builds on, e.g. "R-099", one per line.
-    var relatedRegisterIDs: String = ""
     /// Most recent reply from the agency.
     var lastReplyAt: Date?
     /// A due date the agency itself stated ("due 15 Dec 2026").
     var agencyStatedDueAt: Date?
     /// Manual follow-up date; wins over the computed follow-up date.
     var followUpOverrideAt: Date?
-    /// Status key the last register sync wrote. A later sync only moves the
-    /// status if it still equals this — edits made in Custodian win.
-    var registerSyncedStatusKey: String = ""
-    var registerSyncedAt: Date?
 
     // MARK: Archive (V5)
     /// When the user archived the request; nil while it isn't archived.
@@ -173,6 +157,19 @@ final class RecordsRequest {
     @Relationship(deleteRule: .cascade, inverse: \ClockPause.request)
     var clockPauses: [ClockPause]?
 
+    // MARK: Linked requests and releases (V9)
+
+    /// Links that start here: "this request is a follow-up of that one".
+    @Relationship(deleteRule: .cascade, inverse: \RequestLink.source)
+    var linksOut: [RequestLink]?
+    /// Links that end here: "that request is a follow-up of this one".
+    @Relationship(deleteRule: .cascade, inverse: \RequestLink.target)
+    var linksIn: [RequestLink]?
+
+    /// What each response released, in pages (the release ledger).
+    @Relationship(deleteRule: .cascade, inverse: \ReleaseEntry.request)
+    var releases: [ReleaseEntry]?
+
     init(title: String = "", workspace: Workspace? = nil, agency: Agency? = nil) {
         self.title = title
         self.workspace = workspace
@@ -228,6 +225,7 @@ extension RecordsRequest {
     var appealList: [Appeal] { appeals ?? [] }
     var exemptionList: [ExemptionClaim] { exemptions ?? [] }
     var clockPauseList: [ClockPause] { clockPauses ?? [] }
+    var releaseList: [ReleaseEntry] { releases ?? [] }
 
     /// The pause in force, while the statutory clock is stopped.
     var openClockPause: ClockPause? {
@@ -325,7 +323,7 @@ extension RecordsRequest {
             title, requestText, custodianName, municipality, county,
             confirmationNumber, assignedTo, recordsReceivedSummary,
             agency?.name ?? "",
-            registerID, recipient, topic, identifiers, registerStatusNote,
+            registerID, recipient, topic, identifiers,
         ]
         fields += appealList.map { "\($0.venueName) \($0.docketNumber)" }
         return fields.joined(separator: " ")
