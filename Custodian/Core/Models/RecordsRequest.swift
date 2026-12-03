@@ -170,6 +170,12 @@ final class RecordsRequest {
     @Relationship(deleteRule: .cascade, inverse: \ReleaseEntry.request)
     var releases: [ReleaseEntry]?
 
+    // MARK: Batch (V10)
+
+    /// The batch this request was filed in, when it is one of several
+    /// agencies sent the same request. Nil for a request on its own.
+    var batch: RequestBatch?
+
     init(title: String = "", workspace: Workspace? = nil, agency: Agency? = nil) {
         self.title = title
         self.workspace = workspace
