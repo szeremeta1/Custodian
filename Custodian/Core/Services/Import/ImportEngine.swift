@@ -274,6 +274,10 @@ final class ImportEngine {
         where (tag.requests ?? []).isEmpty {
             context.delete(tag)
         }
+        for requestBatch in (try? context.fetch(FetchDescriptor<RequestBatch>(predicate: #Predicate { $0.importBatchID == id }))) ?? []
+        where requestBatch.requestList.isEmpty {
+            context.delete(requestBatch)
+        }
 
         batch.state = .reverted
         batch.revertedAt = .now
