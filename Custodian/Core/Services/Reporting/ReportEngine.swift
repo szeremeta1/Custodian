@@ -502,6 +502,18 @@ nonisolated enum ReportEngine {
             : Double(sorted[middle])
     }
 
+    /// Median of money amounts, to the cent; nil for none.
+    static func median(_ values: [Decimal]) -> Decimal? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let middle = sorted.count / 2
+        guard sorted.count.isMultiple(of: 2) else { return sorted[middle] }
+        var midpoint = (sorted[middle - 1] + sorted[middle]) / 2
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &midpoint, 2, .bankers)
+        return rounded
+    }
+
     static func average(_ values: [Int]) -> Double? {
         values.isEmpty ? nil : Double(values.reduce(0, +)) / Double(values.count)
     }
