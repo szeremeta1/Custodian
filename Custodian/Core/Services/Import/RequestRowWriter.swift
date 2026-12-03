@@ -24,6 +24,9 @@ struct RequestRowWriter {
     /// Links named by rows added so far, made once every row is in (a
     /// row can name a request further down the file).
     private var pendingLinks: [(request: RecordsRequest, text: String)] = []
+    /// Request batches (one request sent to many agencies) the rows
+    /// name, found or made once per import.
+    private var requestBatches: [RequestBatch] = []
 
     /// The number format fee columns are read in: files carry US-formatted
     /// dollar amounts whatever this Mac's locale is.
@@ -39,6 +42,7 @@ struct RequestRowWriter {
         for workspace in (try? context.fetch(FetchDescriptor<Workspace>())) ?? [] {
             workspaces[workspace.name.lowercased()] = workspaces[workspace.name.lowercased()] ?? workspace
         }
+        requestBatches = ((try? context.fetch(FetchDescriptor<RequestBatch>())) ?? []).sorted { $0.createdAt < $1.createdAt }
     }
 
     // MARK: New requests
@@ -132,6 +136,11 @@ struct RequestRowWriter {
         if let linkText = mapping.value(.linkedRequests, in: row) {
             pendingLinks.append((request, linkText))
         }
+        request.batch = requestBatch(
+            named: mapping.value(.batchName, in: row),
+            id: mapping.value(.batchID, in: row).flatMap(UUID.init(uuidString:)),
+            requestText: request.requestText
+        )
         if let noteText = mapping.value(.notes, in: row) {
             let note = Note(text: noteText)
             note.request = request
@@ -342,6 +351,24 @@ struct RequestRowWriter {
         context.insert(workspace)
         workspaces[name.lowercased()] = workspace
         return workspace
+    }
+
+    /// The request batch a row names: the one with its id, else the one
+    /// with its name, else a new one (stamped with this import, so a
+    /// revert removes it). Nil when the row names no batch.
+    private mutating func requestBatch(named name: String?, id: UUID?, requestText: String) -> RequestBatch? {
+        guard name != nil || id != nil else { return nil }
+        if let id, let match = requestBatches.first(where: { $0.uid == id }) { return match }
+        if id == nil, let name,
+           let match = requestBatches.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            return match
+        }
+        let created = RequestBatch(name: name ?? "Imported Batch", requestText: requestText)
+        if let id { created.uid = id }
+        created.importBatchID = batch.uid
+        context.insert(created)
+        requestBatches.append(created)
+        return created
     }
 
     private func tagNamed(_ name: String) -> Tag {

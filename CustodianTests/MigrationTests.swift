@@ -893,7 +893,256 @@ struct MigrationTests {
         }
     }
 
-    @Test("The frozen V8 snapshot is the live schema minus the V9 additions, plus the seven fields V9 dropped")
+    @Test("A populated V9 store migrates lightweight to V10: every row survives, nothing is in a batch, and a batch can then be made")
+    func migratesV9StoreToV10() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "CustodianMigration-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appending(path: "default.store")
+        let submitted = Date(timeIntervalSince1970: 1_760_000_000)
+        let due = Date(timeIntervalSince1970: 1_760_600_000)
+        let created = Date(timeIntervalSince1970: 1_759_000_000)
+        let updated = Date(timeIntervalSince1970: 1_761_500_000)
+        let archivedOn = Date(timeIntervalSince1970: 1_762_000_000)
+        let originalUID = UUID()
+        let followUpUID = UUID()
+        let importID = UUID()
+
+        do {
+            let schemaV9 = Schema(versionedSchema: CustodianSchemaV9.self)
+            let configuration = ModelConfiguration(schema: schemaV9, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schemaV9, configurations: [configuration])
+            let context = container.mainContext
+
+            let workspace = CustodianSchemaV9.Workspace()
+            workspace.name = "Harbor Dredging"
+            context.insert(workspace)
+
+            let agency = CustodianSchemaV9.Agency()
+            agency.name = "Township of Example"
+            context.insert(agency)
+
+            let contact = CustodianSchemaV9.Contact()
+            contact.name = "Jane Clerk"
+            contact.agency = agency
+            context.insert(contact)
+
+            let tag = CustodianSchemaV9.Tag()
+            tag.name = "dredging"
+            context.insert(tag)
+
+            let form = CustodianSchemaV9.FormTemplate()
+            form.name = "Township OPRA form"
+            form.agency = agency
+            context.insert(form)
+
+            let template = CustodianSchemaV9.RequestTemplate()
+            template.name = "My own letter"
+            context.insert(template)
+
+            let status = CustodianSchemaV9.StatusDefinition()
+            status.key = "with-counsel"
+            status.name = "With Counsel"
+            context.insert(status)
+
+            let importBatch = CustodianSchemaV9.ImportBatch()
+            importBatch.uid = importID
+            importBatch.sourceSummary = "register.csv"
+            context.insert(importBatch)
+
+            let original = CustodianSchemaV9.RecordsRequest()
+            original.uid = originalUID
+            original.title = "Dredging permits, 2019–2024"
+            original.requestText = "All dredging permits."
+            original.statusKey = "denied"
+            original.submittedAt = submitted
+            original.statutoryDueAt = due
+            original.registerID = "R-099"
+            original.confirmationNumber = "TWP-1"
+            original.createdAt = created
+            original.updatedAt = updated
+            original.archivedAt = archivedOn
+            original.importBatchID = importID
+            original.workspace = workspace
+            original.agency = agency
+            original.tags = [tag]
+            context.insert(original)
+
+            let followUp = CustodianSchemaV9.RecordsRequest()
+            followUp.uid = followUpUID
+            followUp.title = "Dredging permits, narrowed to 2023"
+            followUp.registerID = "R-104"
+            followUp.workspace = workspace
+            followUp.agency = agency
+            context.insert(followUp)
+
+            let link = CustodianSchemaV9.RequestLink()
+            link.kindRaw = "narrowed"
+            link.note = "Clerk asked for less"
+            link.source = followUp
+            link.target = original
+            context.insert(link)
+
+            let release = CustodianSchemaV9.ReleaseEntry()
+            release.pagesReleasedInFull = 200
+            release.pagesReleasedInPart = 100
+            release.pagesWithheld = 12
+            release.request = original
+            context.insert(release)
+
+            let event = CustodianSchemaV9.TimelineEvent()
+            event.kindRaw = "submitted"
+            event.title = "Submitted"
+            event.occurredAt = submitted
+            event.request = original
+            context.insert(event)
+
+            let note = CustodianSchemaV9.Note()
+            note.text = "Called the clerk."
+            note.request = original
+            context.insert(note)
+
+            let fee = CustodianSchemaV9.FeeRecord()
+            fee.amount = 12.5
+            fee.request = original
+            context.insert(fee)
+
+            let attachment = CustodianSchemaV9.Attachment()
+            attachment.fileName = "Response.pdf"
+            attachment.sha256 = String(repeating: "a", count: 64)
+            attachment.request = original
+            context.insert(attachment)
+
+            let email = CustodianSchemaV9.EmailMessage()
+            email.subject = "RE: OPRA request"
+            email.request = original
+            context.insert(email)
+
+            let appeal = CustodianSchemaV9.Appeal()
+            appeal.docketNumber = "GRC 2026-001"
+            appeal.request = original
+            context.insert(appeal)
+
+            let claim = CustodianSchemaV9.ExemptionClaim()
+            claim.code = "opra-acd"
+            claim.request = original
+            context.insert(claim)
+
+            let pause = CustodianSchemaV9.ClockPause()
+            pause.reason = "Waiting on a certification"
+            pause.request = original
+            context.insert(pause)
+            try context.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let context = container.mainContext
+
+        // Every row is still there, with what it held.
+        let requests = try context.fetch(FetchDescriptor<RecordsRequest>())
+        #expect(requests.count == 2)
+        let original = try #require(requests.first { $0.uid == originalUID })
+        let followUp = try #require(requests.first { $0.uid == followUpUID })
+        #expect(original.title == "Dredging permits, 2019–2024")
+        #expect(original.requestText == "All dredging permits.")
+        #expect(original.statusKey == "denied")
+        #expect(original.submittedAt == submitted)
+        #expect(original.statutoryDueAt == due)
+        #expect(original.registerID == "R-099")
+        #expect(original.confirmationNumber == "TWP-1")
+        #expect(original.createdAt == created)
+        #expect(original.updatedAt == updated)
+        #expect(original.archivedAt == archivedOn)
+        #expect(original.importBatchID == importID)
+        #expect(original.workspace?.name == "Harbor Dredging")
+        #expect(original.agency?.name == "Township of Example")
+        #expect(original.tagList.map(\.name) == ["dredging"])
+        #expect(original.eventList.map(\.title) == ["Submitted"])
+        #expect(original.noteList.map(\.text) == ["Called the clerk."])
+        #expect(original.feeList.map(\.amount) == [12.5])
+        #expect(original.attachmentList.first?.sha256 == String(repeating: "a", count: 64))
+        #expect(original.emailList.first?.subject == "RE: OPRA request")
+        #expect(original.appealList.first?.docketNumber == "GRC 2026-001")
+        #expect(original.exemptionList.map(\.code) == ["opra-acd"])
+        #expect(original.clockPauseList.first?.reason == "Waiting on a certification")
+        #expect(original.releaseTotals == ReleaseTotals(releasedInFull: 200, releasedInPart: 100, withheld: 12))
+        #expect(followUp.registerID == "R-104")
+        #expect(followUp.linkedRequests.map(\.label) == ["Narrowed version of"])
+        #expect(followUp.linkedRequests.first?.other === original)
+        #expect(followUp.linkedRequests.first?.link.note == "Clerk asked for less")
+
+        #expect(try context.fetch(FetchDescriptor<Workspace>()).map(\.name) == ["Harbor Dredging"])
+        #expect(try context.fetch(FetchDescriptor<Agency>()).map(\.name) == ["Township of Example"])
+        #expect(try context.fetch(FetchDescriptor<Contact>()).map(\.name) == ["Jane Clerk"])
+        #expect(try context.fetch(FetchDescriptor<Custodian.Tag>()).map(\.name) == ["dredging"])
+        #expect(try context.fetch(FetchDescriptor<FormTemplate>()).first?.agency?.name == "Township of Example")
+        #expect(try context.fetch(FetchDescriptor<RequestTemplate>()).map(\.name) == ["My own letter"])
+        #expect(try context.fetch(FetchDescriptor<StatusDefinition>()).map(\.key) == ["with-counsel"])
+        #expect(try context.fetch(FetchDescriptor<ImportBatch>()).map(\.sourceSummary) == ["register.csv"])
+        #expect(try context.fetch(FetchDescriptor<RequestLink>()).count == 1)
+        #expect(try context.fetch(FetchDescriptor<ReleaseEntry>()).count == 1)
+
+        // The V10 addition arrives empty.
+        #expect(requests.allSatisfy { $0.batch == nil })
+        #expect(try context.fetch(FetchDescriptor<RequestBatch>()).isEmpty)
+
+        // And the migrated store takes a batch, which survives a reopen.
+        let batch = RequestBatch(name: "Dredging, every town", requestText: "All dredging permits.")
+        context.insert(batch)
+        original.batch = batch
+        followUp.batch = batch
+        try context.save()
+        let batchUID = batch.uid
+
+        let reopened = try ModelContainer(
+            for: schema,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)]
+        )
+        let stored = try #require(reopened.mainContext.batch(withUID: batchUID))
+        #expect(stored.name == "Dredging, every town")
+        #expect(Set(stored.requestList.map(\.uid)) == [originalUID, followUpUID])
+    }
+
+    @Test("The frozen V9 snapshot is the live schema minus exactly the V10 batch")
+    func frozenV9MatchesLiveMinusV10() {
+        /// entity → property name → its type, or its destination for a relationship
+        func shape(_ schema: Schema) -> [String: [String: String]] {
+            var shapes: [String: [String: String]] = [:]
+            for entity in schema.entities {
+                var properties: [String: String] = [:]
+                for attribute in entity.attributes {
+                    properties[attribute.name] = "\(String(describing: attribute.valueType)), optional \(attribute.isOptional)"
+                }
+                for relationship in entity.relationships {
+                    properties[relationship.name] = "to \(relationship.destination)"
+                }
+                shapes[entity.name] = properties
+            }
+            return shapes
+        }
+        let frozen = shape(Schema(versionedSchema: CustodianSchemaV9.self))
+        var live = shape(Schema(versionedSchema: CurrentSchema.self))
+
+        #expect(live.removeValue(forKey: "RequestBatch") != nil, "RequestBatch should be a live V10 model")
+        #expect(frozen["RequestBatch"] == nil, "RequestBatch must not be in the frozen V9 snapshot")
+        #expect(live["RecordsRequest"]?.removeValue(forKey: "batch") != nil, "RecordsRequest.batch should be a live V10 relationship")
+        #expect(frozen["RecordsRequest"]?["batch"] == nil, "RecordsRequest.batch must not be in the frozen V9 snapshot")
+
+        #expect(Set(frozen.keys) == Set(live.keys))
+        for (name, properties) in live {
+            #expect(frozen[name] == properties, "\(name) differs between the frozen V9 snapshot and the live models")
+        }
+    }
+
+    @Test("The frozen V8 snapshot is the V9 snapshot minus the V9 additions, plus the seven fields V9 dropped")
     func frozenV8MatchesLiveMinusV9() {
         /// entity → property name → its type, or its destination for a relationship
         func shape(_ schema: Schema) -> [String: [String: String]] {
@@ -911,14 +1160,14 @@ struct MigrationTests {
             return shapes
         }
         var frozen = shape(Schema(versionedSchema: CustodianSchemaV8.self))
-        var live = shape(Schema(versionedSchema: CurrentSchema.self))
+        var live = shape(Schema(versionedSchema: CustodianSchemaV9.self))
 
         for entity in ["RequestLink", "ReleaseEntry"] {
-            #expect(live.removeValue(forKey: entity) != nil, "\(entity) should be a live V9 model")
+            #expect(live.removeValue(forKey: entity) != nil, "\(entity) should be a V9 model")
             #expect(frozen[entity] == nil, "\(entity) must not be in the frozen V8 snapshot")
         }
         for name in ["linksOut", "linksIn", "releases"] {
-            #expect(live["RecordsRequest"]?.removeValue(forKey: name) != nil, "RecordsRequest.\(name) should be a live V9 list")
+            #expect(live["RecordsRequest"]?.removeValue(forKey: name) != nil, "RecordsRequest.\(name) should be a V9 list")
             #expect(frozen["RecordsRequest"]?[name] == nil, "RecordsRequest.\(name) must not be in the frozen V8 snapshot")
         }
         let dropped = [
@@ -927,11 +1176,11 @@ struct MigrationTests {
         ]
         for name in dropped {
             #expect(frozen["RecordsRequest"]?.removeValue(forKey: name) != nil, "RecordsRequest.\(name) should be in the frozen V8 snapshot")
-            #expect(live["RecordsRequest"]?[name] == nil, "RecordsRequest.\(name) must be gone from the live models")
+            #expect(live["RecordsRequest"]?[name] == nil, "RecordsRequest.\(name) must be gone from V9")
         }
         #expect(Set(frozen.keys) == Set(live.keys))
         for (name, properties) in live {
-            #expect(frozen[name] == properties, "\(name) differs between the frozen V8 snapshot and the live models")
+            #expect(frozen[name] == properties, "\(name) differs between the frozen V8 and V9 snapshots")
         }
     }
 

@@ -3,7 +3,7 @@
 This document explains how Custodian is put together and, more importantly,
 why: so that new jurisdictions, smarter providers behind the existing
 seams, and new export formats land as additions, not rewrites. It
-describes `main` (schema V9). For using the app, see
+describes `main` (schema V10). For using the app, see
 [Docs/USER-GUIDE.md](Docs/USER-GUIDE.md); for adding a law, see
 [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 
@@ -184,9 +184,9 @@ the same bookkeeping entries the reports do
 
 ## Data model
 
-Nineteen `@Model` types under a versioned schema. `CustodianSchemaV1`
-through `CustodianSchemaV8` are frozen snapshots (nested model classes
-that exist only for the migration plan); `CustodianSchemaV9` lists the
+Twenty `@Model` types under a versioned schema. `CustodianSchemaV1`
+through `CustodianSchemaV9` are frozen snapshots (nested model classes
+that exist only for the migration plan); `CustodianSchemaV10` lists the
 live classes, and `CustodianMigrationPlan` carries lightweight V1 → V2
 (six additive FOIA fields), V2 → V3 (the `ExemptionClaim` model plus
 `RecordsRequest.extensionTierID` / `.extensionNoticeOn`), V3 → V4
@@ -197,7 +197,8 @@ defaulted provenance, dedupe and threading attributes such as
 V6 → V7 (the `ClockPause` model and
 `RecordsRequest.agencyReceivedAt`) and V7 → V8 stages (the timeline
 seal: five attributes on `TimelineEvent`, two on `RecordsRequest`), and
-one custom stage, V8 → V9, described below. Real
+one custom stage, V8 → V9, described below, then a lightweight V9 → V10
+(the `RequestBatch` model and `RecordsRequest.batch`). Real
 on-disk migration tests (`MigrationTests`) write data under the frozen
 snapshots and reopen them under the plan, and one test holds the newest
 frozen snapshot to the live models minus the newest stage's fields.
@@ -400,6 +401,34 @@ stays in the note. Nothing is deleted.
 - `ReleaseEntry` is one line of a request's release ledger: the day a
   response arrived and how many pages it released in full, released in
   part and withheld. `ReleaseTotals` adds them up.
+
+**Schema V10** adds batches: one request sent to many agencies. A
+`RequestBatch` holds a name, the wording and a note, and
+`RecordsRequest.batch` points at it (nullify both ways: removing a batch
+ungroups its requests, deleting a request leaves the batch). A batch is
+only a grouping. Each request in it is an ordinary request with its own
+law, reference number, deadline and timeline, so nothing about deadlines
+or reports has a batch-shaped special case.
+
+- `RequestWorkflowService+Batches` makes and changes batches.
+  `createBatch` drafts one request per agency (the agency's law, the
+  next reference number each) in one save; `markBatchSubmitted` files
+  every unfiled request through the same `applySubmission` Mark
+  Submitted uses, so each gets its due date from its own law. Every step
+  is one Undo.
+- `RequestBatchService` reads a batch as a grid of `BatchRow`s and sums
+  it into a pure `BatchProgress`. It computes nothing itself: overdue
+  days come from `DeadlineAgendaService`, open or resolved from the
+  status catalog, pages from `ReleaseTotals`, money from
+  `FeeSettlement`. It also writes the progress CSV and one letter per
+  agency through `RequestGeneratorService.preferredTemplate`.
+- A batch is a sidebar item (`SidebarItem.batch`): the content column is
+  the request list scoped to it, and the detail column shows
+  `BatchOverviewView` until a request is selected.
+- Export and import carry "Batch" and "Batch ID" columns; an import
+  joins a batch the library already has (by id, else by name) or makes
+  one, and reverting the import removes only a batch it made and
+  emptied. A backup is the store itself, so batches ride along.
 - The contact log has no model: a call, portal message or conversation
   is a `TimelineEvent` of kind `contactLogged`, so it is sealed like the
   rest of the timeline.

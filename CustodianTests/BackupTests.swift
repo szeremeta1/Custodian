@@ -334,6 +334,76 @@ struct BackupTests {
         #expect(restored.first { $0.uid == visibleUID }?.archivedAt == nil)
     }
 
+    @Test("A batch comes back from a backup with its requests still grouped")
+    @MainActor
+    func batchRoundTrips() async throws {
+        let source = try makeLibrary(storeText: "")
+        defer { try? fileManager.removeItem(at: source) }
+        for name in ["default.store", "default.store-shm", "default.store-wal"] {
+            try? fileManager.removeItem(at: source.appending(path: name))
+        }
+        let storeURL = source.appending(path: "default.store")
+        let batchUID = UUID()
+        let memberUIDs = [UUID(), UUID()]
+        let aloneUID = UUID()
+        do {
+            let schema = Schema(versionedSchema: CurrentSchema.self)
+            let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            let batch = RequestBatch(name: "Overtime, every town", requestText: "Overtime records.", note: "First wave")
+            batch.uid = batchUID
+            container.mainContext.insert(batch)
+            for uid in memberUIDs {
+                let request = RecordsRequest(title: "Overtime, every town")
+                request.uid = uid
+                container.mainContext.insert(request)
+                request.batch = batch
+            }
+            let alone = RecordsRequest(title: "On its own")
+            alone.uid = aloneUID
+            container.mainContext.insert(alone)
+            try container.mainContext.save()
+        }
+
+        let service = BackupService()
+        let zipURL = fileManager.temporaryDirectory
+            .appending(path: "BackupTests-\(UUID().uuidString).zip")
+        defer { try? fileManager.removeItem(at: zipURL) }
+        _ = try await service.createBackup(
+            storeURL: storeURL,
+            attachmentsURL: source.appending(path: "Custodian/Attachments", directoryHint: .isDirectory),
+            settings: SettingsSnapshot(),
+            to: zipURL
+        )
+        let target = try makeLibrary(storeText: "CURRENT-STORE")
+        defer { try? fileManager.removeItem(at: target) }
+        try await service.stageRestore(try await service.inspect(backupAt: zipURL), applicationSupport: target)
+        #expect(BackupService.applyPendingRestoreIfNeeded(applicationSupport: target))
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(
+            schema: schema,
+            url: target.appending(path: "default.store"),
+            cloudKitDatabase: .none
+        )
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: CustodianMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let batches = try container.mainContext.fetch(FetchDescriptor<RequestBatch>())
+        #expect(batches.count == 1)
+        let restored = try #require(batches.first)
+        #expect(restored.uid == batchUID)
+        #expect(restored.name == "Overtime, every town")
+        #expect(restored.requestText == "Overtime records.")
+        #expect(restored.note == "First wave")
+        #expect(Set(restored.requestList.map(\.uid)) == Set(memberUIDs))
+        let requests = try container.mainContext.fetch(FetchDescriptor<RecordsRequest>())
+        #expect(requests.count == 3)
+        #expect(requests.first { $0.uid == aloneUID }?.batch == nil)
+    }
+
     @Test("A hand-made container copy (no manifest) restores")
     func manualLayoutRestores() async throws {
         // Same shape as a Desktop backup made by hand: a wrapper folder

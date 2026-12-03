@@ -15,6 +15,7 @@ import SwiftData
 enum NavigationRestoration {
     private static let workspacePrefix = "workspace:"
     private static let smartListPrefix = "smart-list:"
+    private static let batchPrefix = "batch:"
 
     /// Where the content of a section since merged into another went, so
     /// a window last left on one reopens there instead of on the
@@ -47,18 +48,24 @@ enum NavigationRestoration {
             }
         case .smartList(let id):
             smartListPrefix + id.uuidString
+        case .batch(let batch):
+            batchPrefix + batch.uid.uuidString
         }
     }
 
     /// The sidebar selection a stored key names, or nil when it names
     /// nothing: an unknown key (such as a section a later version
-    /// removed), or a workspace or smart list since deleted. A section
+    /// removed), or a workspace, smart list or batch since deleted. A section
     /// merged into another restores to the one that took it in.
     static func sidebarItem(forKey key: String, context: ModelContext, smartLists: [SmartList] = []) -> SidebarItem? {
         if key.hasPrefix(smartListPrefix) {
             guard let id = UUID(uuidString: String(key.dropFirst(smartListPrefix.count))),
                   smartLists.contains(where: { $0.id == id }) else { return nil }
             return .smartList(id)
+        }
+        if key.hasPrefix(batchPrefix) {
+            guard let uid = UUID(uuidString: String(key.dropFirst(batchPrefix.count))) else { return nil }
+            return context.batch(withUID: uid).map(SidebarItem.batch)
         }
         if key.hasPrefix(workspacePrefix) {
             guard let data = Data(base64Encoded: String(key.dropFirst(workspacePrefix.count))),

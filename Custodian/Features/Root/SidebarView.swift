@@ -3,7 +3,7 @@
 //  Custodian
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  The six fixed destinations, then smart lists and workspaces. Workspace
+//  The six fixed destinations, then smart lists, batches and workspaces. Workspace
 //  rows show a live open-request count and support rename/archive/delete
 //  via context menu.
 //  Smart lists (saved filters) show how many requests match now. Archived
@@ -19,6 +19,7 @@ struct SidebarView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Workspace.sortOrder) private var workspaces: [Workspace]
+    @Query(sort: \RequestBatch.createdAt, order: .reverse) private var batches: [RequestBatch]
     @Query(filter: #Predicate<RecordsRequest> { $0.archivedAt != nil }) private var archivedRequests: [RecordsRequest]
     /// What smart lists count over: everything that isn't archived.
     @Query(filter: #Predicate<RecordsRequest> { $0.archivedAt == nil }) private var unarchivedRequests: [RecordsRequest]
@@ -56,6 +57,16 @@ struct SidebarView: View {
                             count: environment.requestFilters.requests(unarchivedRequests, matching: list.filter).count
                         )
                         .tag(SidebarItem.smartList(list.id))
+                    }
+                }
+            }
+
+            // Only once there is one, like Smart Lists.
+            if !batches.isEmpty {
+                Section("Batches") {
+                    ForEach(batches) { batch in
+                        BatchSidebarRow(batch: batch)
+                            .tag(SidebarItem.batch(batch))
                     }
                 }
             }
@@ -268,6 +279,63 @@ private struct SmartListRow: View {
             } message: {
                 Text("Only the saved filter is deleted. Your requests are not changed.")
             }
+    }
+}
+
+/// A batch: one request sent to many agencies, with how many of its
+/// requests are still open. Removing it only ungroups them.
+private struct BatchSidebarRow: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var modelContext
+
+    let batch: RequestBatch
+    @State private var isConfirmingRemoval = false
+    @State private var isEditing = false
+    @State private var isDropTarget = false
+
+    /// Requests still in play: open and not archived, as workspaces count.
+    private var openCount: Int {
+        batch.requestList.unarchived.count(where: { environment.statusCatalog.isOpen($0.statusKey) })
+    }
+
+    var body: some View {
+        Label(batch.displayName, systemImage: SidebarItem.batchSystemImage)
+            .badge(openCount)
+            // Requests dragged from the list join the batch.
+            .dropDestination(for: String.self) { items, _ in
+                addDroppedRequests(items)
+            } isTargeted: { isDropTarget = $0 }
+            .listRowBackground(
+                isDropTarget
+                    ? RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.tint.opacity(0.25))
+                    : nil
+            )
+            .contextMenu {
+                Button("Edit Batch…") { isEditing = true }
+                Divider()
+                Button("Remove Batch…", role: .destructive) { isConfirmingRemoval = true }
+            }
+            .sheet(isPresented: $isEditing) { BatchEditSheet(batch: batch) }
+            .confirmationDialog("Remove the batch “\(batch.displayName)”?", isPresented: $isConfirmingRemoval) {
+                Button("Remove Batch", role: .destructive) {
+                    if appState.selectedBatch == batch {
+                        appState.sidebarSelection = .allRequests
+                    }
+                    environment.workflow.deleteBatch(batch, context: modelContext)
+                }
+            } message: {
+                Text("Only the grouping is removed. Your requests are not changed.")
+            }
+    }
+
+    private func addDroppedRequests(_ items: [String]) -> Bool {
+        let requests = items.flatMap(RequestDragPayload.decode)
+            .compactMap { NavigationRestoration.request(uid: $0.uuidString, context: modelContext) }
+            .filter { $0.batch != batch }
+        guard !requests.isEmpty else { return false }
+        environment.workflow.addRequests(requests, to: batch, context: modelContext)
+        return true
     }
 }
 

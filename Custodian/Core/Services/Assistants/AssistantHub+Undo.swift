@@ -213,6 +213,7 @@ extension RequestSnapshot {
         switch field {
         case "workspace": workspace == other.workspace
         case "agency": agency == other.agency
+        case "batch": batch == other.batch
         case "tags": tags == other.tags
         default: strings[field] == other.strings[field] && dates[field] == other.dates[field] && bools[field] == other.bools[field]
         }

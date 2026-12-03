@@ -27,6 +27,8 @@ struct RequestSnapshot: Codable, Equatable {
     var bools: [String: Bool]
     var workspace: PersistentIdentifier?
     var agency: PersistentIdentifier?
+    /// The batch the request is in (V10); nil for a request on its own.
+    var batch: PersistentIdentifier?
     var tags: [PersistentIdentifier]
     /// Child rows by kind ("events", "fees", …), sorted.
     var children: [String: [PersistentIdentifier]]
@@ -35,6 +37,7 @@ struct RequestSnapshot: Codable, Equatable {
     // Names, for the diff only; never part of the version.
     var workspaceName: String?
     var agencyName: String?
+    var batchName: String?
     var tagNames: [String]
 
     // MARK: Fields
@@ -75,6 +78,7 @@ struct RequestSnapshot: Codable, Equatable {
         bools = Dictionary(uniqueKeysWithValues: Self.boolFields.map { ($0.name, request[keyPath: $0.keyPath]) })
         workspace = request.workspace?.persistentModelID
         agency = request.agency?.persistentModelID
+        batch = request.batch?.persistentModelID
         let tagList = request.tagList.sorted { $0.name < $1.name }
         tags = Self.sortedIDs(tagList.map(\.persistentModelID))
         children = [
@@ -93,6 +97,7 @@ struct RequestSnapshot: Codable, Equatable {
         updatedAt = request.updatedAt
         workspaceName = request.workspace?.displayName
         agencyName = request.agency?.displayName
+        batchName = request.batch?.displayName
         tagNames = tagList.map(\.displayName)
     }
 
@@ -112,6 +117,7 @@ struct RequestSnapshot: Codable, Equatable {
         stripped.updatedAt = .distantPast
         stripped.workspaceName = nil
         stripped.agencyName = nil
+        stripped.batchName = nil
         stripped.tagNames = []
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
@@ -149,6 +155,9 @@ struct RequestSnapshot: Codable, Equatable {
         }
         if before.agency != after.agency {
             changes.append(AssistantChange(field: "agency", before: before.agencyName ?? "", after: after.agencyName ?? ""))
+        }
+        if before.batch != after.batch {
+            changes.append(AssistantChange(field: "batch", before: before.batchName ?? "", after: after.batchName ?? ""))
         }
         if before.tags != after.tags {
             changes.append(AssistantChange(field: "tags", before: before.tagNames.joined(separator: ", "), after: after.tagNames.joined(separator: ", ")))
@@ -196,6 +205,7 @@ struct RequestSnapshot: Codable, Equatable {
         for field in Self.boolFields where bools[field.name] != other.bools[field.name] { names.insert(field.name) }
         if workspace != other.workspace { names.insert("workspace") }
         if agency != other.agency { names.insert("agency") }
+        if batch != other.batch { names.insert("batch") }
         if tags != other.tags { names.insert("tags") }
         return names
     }

@@ -96,6 +96,7 @@ and the standard SwiftUI command groups it installs).
 | Shortcut | Action | Menu |
 | --- | --- | --- |
 | ⌘N | New Request | File |
+| ⌥⌘N | New Batch | File |
 | ⇧⌘N | New Workspace | File |
 | ⇧⌘I | Import… | File |
 | — | Import History | File |
@@ -332,6 +333,37 @@ and an optional note. Each request then shows the other, worded from its
 own side ("Follow-up of" on one, "Followed up by" on the other); click
 it to open it. Two requests carry one link. Removing a link changes
 neither request, and deleting a request removes only its links.
+
+### One request, many agencies (batches)
+
+When the same request goes to a dozen towns, write it once.
+**File → New Batch…** (⌥⌘N) asks for a name, the records you want, a
+workspace and the agencies, picked from a searchable list. Creating it
+makes one draft request per agency. Each is an ordinary request under
+that agency's own law, with its own reference number, so a batch can mix
+OPRA towns with a federal agency and every deadline is still right.
+
+The batch appears under **Batches** in the sidebar. Select it to see its
+requests in the list and, while none is selected, the batch's page:
+
+- A progress bar and totals: how many are filed, answered and overdue,
+  pages released and withheld, fees charged and still owed.
+- A grid with one line per agency: reference number, law, where it
+  stands, filed, due and answered dates, pages and fees. Click a column
+  to sort; double-click a line to open that request.
+- **Mark Batch Submitted** files every request that hasn't been filed,
+  on the date you choose. Each gets its own due date under its own law,
+  and the sheet shows them before you confirm. Requests already filed
+  are left alone.
+- **Add Agencies** drafts the same request for more agencies.
+- The **⋯** menu saves a letter for every agency as PDFs into a folder
+  (each from the template that fits that request's law), exports the
+  grid as a CSV, and renames or removes the batch.
+
+Requests you already have can be grouped too: right-click one or more
+in the list and choose **Add to Batch**, or drag them onto a batch in
+the sidebar. Removing a batch only ungroups its requests; nothing is
+deleted. Each step is one Undo.
 
 ### The release ledger
 

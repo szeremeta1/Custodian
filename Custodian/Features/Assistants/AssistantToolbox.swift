@@ -29,6 +29,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
     let reporting: ReportingService
     let redactions: RedactionCheckService
     let integrity: IntegrityService
+    let batches: RequestBatchService
     /// The moment "now" is; fixed in tests.
     var now: () -> Date = { .now }
 
@@ -52,6 +53,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         reporting = environment.reporting
         redactions = environment.redactions
         integrity = environment.integrity
+        batches = environment.batches
         uploads = AssistantUploadStore()
     }
 
@@ -85,6 +87,8 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "list_templates": return try listTemplates(arguments)
         case "generate_letter": return try generateLetter(arguments, scope)
         case "list_forms": return listForms()
+        case "list_batches": return listBatches(scope)
+        case "get_batch": return try getBatch(arguments, scope)
         case "list_documents": return try listDocuments(arguments, scope)
         case "check_redactions": return try await checkRedactions(arguments, scope)
         case "verify_integrity": return try await verifyIntegrity(arguments, scope)
@@ -157,6 +161,8 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "update_release": return try prepareUpdateRelease(arguments, scope)
         case "remove_release": return try prepareRemoveRelease(arguments, scope)
         case "log_contact": return try prepareLogContact(arguments, scope)
+        case "add_to_batch": return try prepareAddToBatch(arguments, scope)
+        case "remove_from_batch": return try prepareRemoveFromBatch(arguments, scope)
         case "add_form": return try prepareAddForm(arguments, scope)
         case "update_form": return try prepareUpdateForm(arguments, scope)
         case "remove_form": return try prepareRemoveForm(arguments, scope)

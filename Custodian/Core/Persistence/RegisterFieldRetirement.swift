@@ -150,9 +150,11 @@ nonisolated enum RegisterFieldRetirement {
     /// linked twice.
     static func linkRelatedRequests(_ pending: [PendingLink], in context: ModelContext) throws {
         guard !pending.isEmpty else { return }
-        let requests = try context.fetch(FetchDescriptor<RecordsRequest>())
-        var byUID: [UUID: RecordsRequest] = [:]
-        var byNumber: [String: RecordsRequest] = [:]
+        // The frozen V9 classes: this runs on the V9 store, which a later
+        // stage may still migrate on to the live schema.
+        let requests = try context.fetch(FetchDescriptor<CustodianSchemaV9.RecordsRequest>())
+        var byUID: [UUID: CustodianSchemaV9.RecordsRequest] = [:]
+        var byNumber: [String: CustodianSchemaV9.RecordsRequest] = [:]
         for request in requests {
             byUID[request.uid] = request
             let number = normalized(request.registerID)
@@ -162,8 +164,9 @@ nonisolated enum RegisterFieldRetirement {
             guard let source = byUID[item.requestUID] else { continue }
             for number in item.referenceNumbers {
                 guard let target = byNumber[normalized(number)], target !== source,
-                      source.link(with: target) == nil else { continue }
-                let link = RequestLink(kind: item.kind)
+                      !areLinked(source, target) else { continue }
+                let link = CustodianSchemaV9.RequestLink()
+                link.kindRaw = item.kind.rawValue
                 link.createdAt = source.createdAt
                 context.insert(link)
                 link.source = source
@@ -173,5 +176,10 @@ nonisolated enum RegisterFieldRetirement {
         if context.hasChanges {
             try context.save()
         }
+    }
+
+    /// Whether a link already joins the two, in either direction.
+    private static func areLinked(_ one: CustodianSchemaV9.RecordsRequest, _ other: CustodianSchemaV9.RecordsRequest) -> Bool {
+        (one.linksOut ?? []).contains { $0.target === other } || (one.linksIn ?? []).contains { $0.source === other }
     }
 }

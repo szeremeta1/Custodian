@@ -79,6 +79,11 @@ nonisolated struct RequestExportRecord: Codable, Sendable {
     /// `RequestLinkExport`). Each link is listed once, on the request it
     /// was made from.
     var linkedRequests: String
+    /// The batch the request was filed in (one request sent to many
+    /// agencies): its name, and its id so two batches with one name
+    /// stay apart. Both empty for a request on its own.
+    var batch: String = ""
+    var batchID: String = ""
 }
 
 /// Links in an export cell: "follow-up:<uid>; related:<uid>".
@@ -146,7 +151,9 @@ enum ExportService {
             pagesReleasedInFull: hasReleases ? "\(totals.releasedInFull)" : "",
             pagesReleasedInPart: hasReleases ? "\(totals.releasedInPart)" : "",
             pagesWithheld: hasReleases ? "\(totals.withheld)" : "",
-            linkedRequests: RequestLinkExport.text(for: links)
+            linkedRequests: RequestLinkExport.text(for: links),
+            batch: request.batch?.name ?? "",
+            batchID: request.batch?.uid.uuidString ?? ""
         )
     }
 
@@ -159,7 +166,7 @@ enum ExportService {
         "Expedited", "Commercial Use", "Records Received", "URL", "Created",
         "Appeal Venue", "Appeal Filed", "Appeal Outcome", "Request Text",
         "Archived", "Pages in Full", "Pages in Part", "Pages Withheld",
-        "Linked Requests",
+        "Linked Requests", "Batch", "Batch ID",
     ]
 
     /// The byte-order mark every CSV export starts with. Excel needs it to
@@ -182,7 +189,7 @@ enum ExportService {
                 record.appealFiled, record.appealOutcome, record.requestText,
                 record.archivedAt, record.pagesReleasedInFull,
                 record.pagesReleasedInPart, record.pagesWithheld,
-                record.linkedRequests,
+                record.linkedRequests, record.batch, record.batchID,
             ].map(spreadsheetSafe))
         }
         return Data((byteOrderMark + CSV.encode(rows)).utf8)

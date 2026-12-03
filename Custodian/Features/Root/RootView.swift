@@ -52,6 +52,10 @@ struct RootView: View {
         .sheet(isPresented: $appState.isNewRequestPresented) {
             RequestEditorView(workspace: appState.selectedWorkspace)
         }
+        .sheet(isPresented: $appState.isNewBatchPresented) {
+            BatchComposerSheet(workspace: appState.selectedWorkspace)
+        }
+        .newBatchNamePrompt()
         .sheet(isPresented: $appState.isCreatingWorkspace) {
             WorkspaceEditorView(workspace: nil)
         }
@@ -191,7 +195,7 @@ private struct ContentColumnView: View {
         switch appState.sidebarSelection {
         case .dashboard:
             UpNextColumnView()
-        case .allRequests, .archive, .workspace, .smartList, .none:
+        case .allRequests, .archive, .workspace, .smartList, .batch, .none:
             RequestListView()
         case .documents:
             DocumentFiltersColumnView()
@@ -214,11 +218,14 @@ private struct DetailColumnView: View {
         switch appState.sidebarSelection {
         case .dashboard:
             DashboardView()
-        case .allRequests, .archive, .workspace, .smartList, .none:
+        case .allRequests, .archive, .workspace, .smartList, .batch, .none:
             if let request = appState.selectedRequest {
                 RequestDetailView(request: request)
             } else if appState.selectedRequests.count > 1 {
                 MultipleRequestsSelectedView(requests: Array(appState.selectedRequests).sorted { $0.displayTitle < $1.displayTitle })
+            } else if let batch = appState.selectedBatch {
+                // The batch's own page: its grid, until a request is picked.
+                BatchOverviewView(batch: batch)
             } else {
                 ContentUnavailableView(
                     "No Request Selected",

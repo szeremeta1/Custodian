@@ -7,6 +7,28 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Added
 
+- **Batches: one request sent to many agencies.** File → New Batch…
+  (⌥⌘N) takes a name, the records you want and any number of agencies,
+  and makes one draft request per agency. Each is an ordinary request
+  under that agency's own law, with its own reference number and, once
+  filed, its own deadline from the deadline engine.
+  - A batch has a row under Batches in the sidebar and a page of its
+    own: a progress bar, totals, and a sortable grid with one line per
+    agency showing who was sent it, who answered, pages released and
+    withheld, and fees charged and owed. The figures are the same ones
+    the request list, Dashboard and reports show.
+  - Mark Batch Submitted files every unfiled request in one step and
+    shows each law's due date first. Add Agencies drafts the request
+    for more agencies. Every step is one Undo.
+  - Save Letters writes one PDF per agency, each from the template that
+    fits that request's law. Export Progress saves the grid as a CSV.
+  - Requests already in the library can be grouped: right-click → Add
+    to Batch, or drag them onto a batch. Removing a batch only ungroups
+    its requests.
+  - Request exports carry "Batch" and "Batch ID" columns and imports
+    read them back, so a batch survives a round trip.
+  - Assistants get `list_batches`, `get_batch`, `add_to_batch` and
+    `remove_from_batch`.
 - **Appeal packets.** Request → Export Appeal Packet… (and Export
   Packet… on the appeal card) writes the record an appeal attaches as
   one PDF: a summary, the request, the chronology, the exemptions
@@ -69,8 +91,13 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ### Stored data
 
-- No schema change. On first launch the three new templates are added to
-  an existing library; nothing else is touched, and templates you have
+- **Schema V10.** Batches add one table and one optional link on each
+  request. The library migrates on first launch; nothing existing is
+  changed or removed, and no request starts in a batch. Back up first
+  (Settings → Backup). A library opened by this version can't be opened
+  by an older one.
+- On first launch the three new letter templates are added to an
+  existing library; nothing else is touched, and templates you have
   edited keep your text.
 
 ### Changed

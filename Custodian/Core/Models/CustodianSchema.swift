@@ -4,7 +4,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Versioned schema and migration plan. Each schema version is a frozen
-//  snapshot (see CustodianSchemaV1…V8.swift); the
+//  snapshot (see CustodianSchemaV1…V9.swift); the
 //  newest version lists the live model classes. The rest of the app only
 //  ever sees `CurrentSchema`.
 //
@@ -62,13 +62,18 @@
 //  Every stage up to V8 is lightweight; V8 → V9 is a custom stage for
 //  that reason alone.
 //
+//  V9 → V10 (batch requests release): additive again, and lightweight.
+//  The RequestBatch model (one request sent to many agencies) and the
+//  optional RecordsRequest.batch. Existing requests arrive in no batch,
+//  and nothing else about them changes.
+//
 
 import Foundation
 import os
 import SwiftData
 
-nonisolated enum CustodianSchemaV9: VersionedSchema {
-    static var versionIdentifier: Schema.Version { Schema.Version(9, 0, 0) }
+nonisolated enum CustodianSchemaV10: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(10, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [
@@ -91,6 +96,7 @@ nonisolated enum CustodianSchemaV9: VersionedSchema {
             ClockPause.self,
             RequestLink.self,
             ReleaseEntry.self,
+            RequestBatch.self,
         ]
     }
 }
@@ -101,6 +107,7 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
             CustodianSchemaV1.self, CustodianSchemaV2.self, CustodianSchemaV3.self,
             CustodianSchemaV4.self, CustodianSchemaV5.self, CustodianSchemaV6.self,
             CustodianSchemaV7.self, CustodianSchemaV8.self, CustodianSchemaV9.self,
+            CustodianSchemaV10.self,
         ]
     }
 
@@ -135,6 +142,10 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
                 toVersion: CustodianSchemaV8.self
             ),
             retireRegisterFields,
+            .lightweight(
+                fromVersion: CustodianSchemaV9.self,
+                toVersion: CustodianSchemaV10.self
+            ),
         ]
     }
 
@@ -166,4 +177,4 @@ nonisolated enum CustodianMigrationPlan: SchemaMigrationPlan {
 }
 
 /// Convenience alias for the current schema version.
-typealias CurrentSchema = CustodianSchemaV9
+typealias CurrentSchema = CustodianSchemaV10

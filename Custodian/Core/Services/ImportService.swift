@@ -44,6 +44,8 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
     case pagesInPart
     case pagesWithheld
     case linkedRequests
+    case batchName
+    case batchID
 
     var id: String { rawValue }
 
@@ -80,6 +82,8 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
         case .pagesInPart: "Pages Released in Part"
         case .pagesWithheld: "Pages Withheld"
         case .linkedRequests: "Linked Requests"
+        case .batchName: "Batch"
+        case .batchID: "Batch ID"
         }
     }
 
@@ -142,6 +146,8 @@ nonisolated enum ImportField: String, CaseIterable, Identifiable, Sendable {
         case .pagesInPart: ["pages in part", "pages released in part", "pages redacted", "pages granted in part", "partial pages"]
         case .pagesWithheld: ["pages withheld", "pages denied", "withheld pages", "pages withheld in full"]
         case .linkedRequests: ["linked requests", "links", "related requests"]
+        case .batchName: ["batch", "batch name", "batch request"]
+        case .batchID: ["batch id", "batchid", "batch uid"]
         }
     }
 }
