@@ -43,6 +43,9 @@ struct RequestTrackingSection: View {
                 if let stated = request.agencyStatedDueAt {
                     row("Agency says due", stated.custodianDateText)
                 }
+                if let due = request.effectiveDueDate, let basis = request.dueDateBasis, basis != .statutory {
+                    row("Due", "\(due.custodianDateText), end of day (\(basis.displayName.lowercased()))")
+                }
                 GridRow {
                     label("Status")
                     StatusBadgeView(statusKey: request.statusKey)
@@ -91,7 +94,7 @@ struct RequestTrackingSection: View {
     }
 
     private var statutoryText: String {
-        guard let law else { return "No US statutory clock" }
+        guard let law else { return "No statutory clock" }
         let window = "\(law.terminology.statuteShortName), \(law.responsePeriod.displayText)"
         guard let due = request.statutoryDueAt else { return window }
         return "\(due.custodianDateText) (\(window))"

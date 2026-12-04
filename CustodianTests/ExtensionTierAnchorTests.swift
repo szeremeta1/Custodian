@@ -97,16 +97,17 @@ struct ExtensionTierAnchorTests {
     @Test("A calendar-day tier landing on a holiday moves past it")
     func calendarDaysHoliday() {
         // Submitted Wednesday October 21, 2026: deadline Wednesday October
-        // 28; thirty days later is Friday November 27, a business day in
-        // New Jersey. Submitted Tuesday October 20: deadline Tuesday
-        // October 27, plus thirty is Thanksgiving, Thursday November 26,
-        // so the extension runs to Friday November 27.
+        // 28; thirty days later is Friday November 27, the day after
+        // Thanksgiving, which New Jersey's calendar counts as closed, so
+        // the extension runs to Monday November 30. Submitted Tuesday
+        // October 20: deadline Tuesday October 27, plus thirty is
+        // Thanksgiving, Thursday November 26, and again Monday November 30.
         #expect(engine.extensionDueDate(
             forSubmissionOn: date(2026, 10, 21), tier: tier("after-deadline"), lawID: AnchorTestLaw.lawID
-        ) == date(2026, 11, 27))
+        ) == date(2026, 11, 30))
         #expect(engine.extensionDueDate(
             forSubmissionOn: date(2026, 10, 20), tier: tier("after-deadline"), lawID: AnchorTestLaw.lawID
-        ) == date(2026, 11, 27))
+        ) == date(2026, 11, 30))
     }
 
     @Test("A notice-anchored tier counts from the notice date")

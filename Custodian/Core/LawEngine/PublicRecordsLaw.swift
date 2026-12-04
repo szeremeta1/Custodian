@@ -96,14 +96,22 @@ nonisolated extension PublicRecordsLaw {
         .standard(for: self, venue: venue)
     }
 
-    /// The response due date for a request submitted on `date`. The
-    /// submission day itself is day zero, per common statutory practice.
+    /// The response due date for a request the agency received on
+    /// `date`: the last day it has, to the end of that day. The day of
+    /// receipt is day zero; for a period counted in business days, a
+    /// request that arrives on a weekend, a holiday or a day the office
+    /// is closed is received on the next business day. `closures` are the
+    /// agency's own closed days, on top of the law's holiday calendar.
     /// Nil when the law sets no fixed deadline.
-    func responseDueDate(forSubmissionOn date: Date, calendar: Calendar = .current) -> Date? {
-        let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: holidayProvider)
+    func responseDueDate(
+        forSubmissionOn date: Date,
+        calendar: Calendar = .current,
+        closures: AgencyClosures = .none
+    ) -> Date? {
+        let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: holidayProvider.adding(closures))
         switch responsePeriod {
         case .businessDays(let count):
-            return calculator.addingBusinessDays(count, to: date)
+            return calculator.responseDeadline(businessDays: count, receivedOn: date)
         case .calendarDays(let count):
             // Same last-day rule as appeal windows: a final day on a
             // weekend or legal holiday extends to the next business day.

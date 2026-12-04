@@ -70,8 +70,4 @@ extension DeadlineEngine {
         )
     }
 
-    private func calculator(lawID: String) -> BusinessDayCalculator {
-        let provider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
-        return BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
-    }
 }

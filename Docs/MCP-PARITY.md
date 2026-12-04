@@ -72,7 +72,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Request list | Filter by status, agency, law, tag, place, date filed, fees and records received | `search_requests`, `run_report` |
 | Request list | Save, rename and delete smart lists | Not offered. A smart list is a saved view in the user's own sidebar. Assistants filter with search_requests and keep a reusable list of requests as a saved report (save_report). |
 | Agencies | New agency, federal agencies | `create_agency` |
-| Agencies | Edit an agency | `update_agency`, `get_agency`, `list_agencies` |
+| Agencies | Edit an agency, including the days its offices are closed | `update_agency`, `get_agency`, `list_agencies` |
 | Agencies | Delete an agency | `remove_agency` |
 | Agencies | New, edit, delete contacts | `create_contact`, `update_contact`, `remove_contact`, `list_contacts` |
 | Workspaces | New and edit workspaces | `create_workspace`, `update_workspace`, `list_workspaces` |

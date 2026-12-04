@@ -52,6 +52,18 @@ extension CustodianAssistantToolbox {
         }
     }
 
+    /// The deadline of one request, with the answer to "may I chase this
+    /// yet?": `past_due` is true only once the due date has ended, and
+    /// `earliest_chase_date` is the business day after it. On the due
+    /// date itself the agency still has until the end of the day.
+    func deadlineJSON(_ assessment: DeadlineAssessment, request: RecordsRequest) -> JSONValue {
+        var object = deadlineJSON(assessment).objectValue ?? [:]
+        guard assessment.phase != .inactive else { return .object(object) }
+        object["past_due"] = .bool(assessment.isOverdue)
+        object["earliest_chase_date"] = day(deadlineEngine.earliestChaseDate(for: request))
+        return .object(object)
+    }
+
     func agencyReference(_ agency: Agency?) -> JSONValue {
         guard let agency else { return .null }
         return ["id": .string(agency.assistantID), "name": .string(agency.displayName)]
@@ -77,7 +89,8 @@ extension CustodianAssistantToolbox {
             "workspace": workspaceReference(request.workspace),
             "filed_date": day(request.submittedAt),
             "due_date": day(request.effectiveDueDate),
-            "deadline": deadlineJSON(assessment),
+            "due_basis": request.dueDateBasis.map { .string($0.rawValue) } ?? .null,
+            "deadline": deadlineJSON(assessment, request: request),
             "follow_up_date": day(deadlineEngine.followUpDate(for: request, statusCatalog: statusCatalog)),
             "confirmation_number": .string(request.confirmationNumber),
             "reference_number": .string(request.registerID),
@@ -107,7 +120,7 @@ extension CustodianAssistantToolbox {
         detail["tags"] = .array(request.tagList.map { .string($0.displayName) })
         detail["law"] = [
             "id": .string(request.lawID),
-            "name": .string(law?.displayName ?? request.lawID),
+            "name": .string(law?.displayName ?? (request.lawID == LawRegistry.otherLawID ? LawRegistry.otherLawName : request.lawID)),
             "response_period": .string(law?.responsePeriod.displayText ?? ""),
             "extension_tiers": .array((law?.extensionTiers ?? []).map { ["id": .string($0.id), "name": .string($0.name), "citation": .string($0.citation)] }),
         ]

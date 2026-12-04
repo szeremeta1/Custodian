@@ -105,12 +105,33 @@ struct DeadlineEngine {
         self.calendar = calendar
     }
 
-    /// The statutory response due date for a request submitted on `date`
-    /// under the given law, or nil for unknown law identifiers and for laws
-    /// with no fixed deadline.
-    func statutoryDueDate(forSubmissionOn date: Date, lawID: String) -> Date? {
+    /// The statutory response due date for a request the agency received
+    /// on `date` under the given law, or nil for unknown law identifiers
+    /// and for laws with no fixed deadline. `closures` are the agency's
+    /// own closed days (see `AgencyClosures`).
+    func statutoryDueDate(forSubmissionOn date: Date, lawID: String, closures: AgencyClosures = .none) -> Date? {
         guard let law = lawRegistry.law(id: lawID) else { return nil }
-        return law.responseDueDate(forSubmissionOn: date, calendar: calendar)
+        return law.responseDueDate(forSubmissionOn: date, calendar: calendar, closures: closures)
+    }
+
+    /// The statutory due date for a request from the day its clock
+    /// starts, on its law's calendar and its agency's own closed days.
+    func statutoryDueDate(for request: RecordsRequest) -> Date? {
+        guard let start = request.clockStartDate else { return nil }
+        return statutoryDueDate(forSubmissionOn: start, lawID: request.lawID, closures: request.agencyClosures)
+    }
+
+    /// The holiday calendar business days are counted on for a law and an
+    /// agency's own closed days. A request under no law Custodian knows
+    /// (an enquiry to a foreign archive, a company) counts plain weekdays.
+    func holidayProvider(lawID: String, closures: AgencyClosures = .none) -> any HolidayProvider {
+        let base: any HolidayProvider = lawRegistry.law(id: lawID)?.holidayProvider ?? WeekendsOnlyHolidayProvider()
+        return base.adding(closures)
+    }
+
+    /// Business-day arithmetic for a law and an agency's closed days.
+    func calculator(lawID: String, closures: AgencyClosures = .none) -> BusinessDayCalculator {
+        BusinessDayCalculator(calendar: calendar, holidayProvider: holidayProvider(lawID: lawID, closures: closures))
     }
 
     /// The response due date once a statutory extension tier is invoked:
@@ -122,21 +143,22 @@ struct DeadlineEngine {
         forSubmissionOn date: Date,
         tier: ExtensionTier,
         lawID: String,
-        noticeOn: Date? = nil
+        noticeOn: Date? = nil,
+        closures: AgencyClosures = .none
     ) -> Date? {
-        guard let law = lawRegistry.law(id: lawID) else { return nil }
+        guard lawRegistry.law(id: lawID) != nil else { return nil }
         let start: Date
         switch tier.anchor {
         case .submission:
             start = date
         case .notice:
-            guard let anchor = noticeOn ?? statutoryDueDate(forSubmissionOn: date, lawID: lawID) else { return nil }
+            guard let anchor = noticeOn ?? statutoryDueDate(forSubmissionOn: date, lawID: lawID, closures: closures) else { return nil }
             start = anchor
         case .originalDeadline:
-            guard let anchor = statutoryDueDate(forSubmissionOn: date, lawID: lawID) else { return nil }
+            guard let anchor = statutoryDueDate(forSubmissionOn: date, lawID: lawID, closures: closures) else { return nil }
             start = anchor
         }
-        return self.date(adding: tier.window, to: start, holidayProvider: law.holidayProvider)
+        return self.date(adding: tier.window, to: start, holidayProvider: holidayProvider(lawID: lawID, closures: closures))
     }
 
     /// Pure assessment from raw facts — also the unit-testable core.
@@ -144,6 +166,7 @@ struct DeadlineEngine {
         dueDate: Date?,
         deadlineApplies: Bool,
         lawID: String,
+        closures: AgencyClosures = .none,
         asOf now: Date = .now
     ) -> DeadlineAssessment {
         guard deadlineApplies, let dueDate else { return .inactive }
@@ -155,8 +178,7 @@ struct DeadlineEngine {
             return DeadlineAssessment(phase: .dueToday, dueDate: dueDate)
         }
 
-        let holidayProvider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
-        let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: holidayProvider)
+        let calculator = self.calculator(lawID: lawID, closures: closures)
 
         if today < due {
             let remaining = calculator.businessDays(from: today, to: due)
@@ -187,8 +209,27 @@ struct DeadlineEngine {
             dueDate: request.effectiveDueDate,
             deadlineApplies: deadlineRuns(for: request, statusCatalog: statusCatalog),
             lawID: request.lawID,
+            closures: request.agencyClosures,
             asOf: now
         )
+    }
+
+    // MARK: End of day
+
+    /// The first day a request can fairly be chased or called late: the
+    /// business day after its due date. The agency has until the end of
+    /// the due date itself, so a follow-up on that day is a day early.
+    /// Nil when the request has no due date.
+    func earliestChaseDate(for request: RecordsRequest) -> Date? {
+        guard let due = request.effectiveDueDate else { return nil }
+        return calculator(lawID: request.lawID, closures: request.agencyClosures).addingBusinessDays(1, to: due)
+    }
+
+    /// Whether the response deadline has passed: today is after the due
+    /// date. On the due date itself the agency still has the rest of the
+    /// day, so this is false.
+    func isPastDue(_ request: RecordsRequest, statusCatalog: StatusCatalog, asOf now: Date = .now) -> Bool {
+        assessment(for: request, statusCatalog: statusCatalog, asOf: now).isOverdue
     }
 
     // MARK: Stopped clocks
@@ -196,17 +237,15 @@ struct DeadlineEngine {
     /// The business days a clock stopped on `start` and restarted on `end`
     /// lost: business days after `start` up to and including `end`, on the
     /// law's holiday calendar. Zero when `end` isn't after `start`.
-    func businessDaysPaused(from start: Date, to end: Date, lawID: String) -> Int {
-        let provider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
-        let calculator = BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
+    func businessDaysPaused(from start: Date, to end: Date, lawID: String, closures: AgencyClosures = .none) -> Int {
+        let calculator = self.calculator(lawID: lawID, closures: closures)
         return max(calculator.businessDays(from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)), 0)
     }
 
     /// `date` moved `count` business days later on the law's calendar.
-    func shifting(_ date: Date, byBusinessDays count: Int, lawID: String) -> Date {
+    func shifting(_ date: Date, byBusinessDays count: Int, lawID: String, closures: AgencyClosures = .none) -> Date {
         guard count > 0 else { return date }
-        let provider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
-        return BusinessDayCalculator(calendar: calendar, holidayProvider: provider).addingBusinessDays(count, to: date)
+        return calculator(lawID: lawID, closures: closures).addingBusinessDays(count, to: date)
     }
 
     /// The deadline to file an appeal, measured from the denial date under
@@ -219,17 +258,16 @@ struct DeadlineEngine {
     /// Business-day windows use the law's holiday calendar throughout.
     func appealFilingDeadline(deniedOn: Date, window: ResponsePeriod?, lawID: String) -> Date? {
         guard let window else { return nil }
-        let provider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
-        return date(adding: window, to: deniedOn, holidayProvider: provider)
+        return date(adding: window, to: deniedOn, holidayProvider: holidayProvider(lawID: lawID))
     }
 
     /// `window` counted from `start` on the law's calendar: how far an
     /// extension stated as a number of days ("an additional ten business
     /// days") moves a due date. Nil for an unknown law or a window with no
     /// fixed length.
-    func date(byAdding window: ResponsePeriod, to start: Date, lawID: String) -> Date? {
-        guard let law = lawRegistry.law(id: lawID) else { return nil }
-        return date(adding: window, to: start, holidayProvider: law.holidayProvider)
+    func date(byAdding window: ResponsePeriod, to start: Date, lawID: String, closures: AgencyClosures = .none) -> Date? {
+        guard lawRegistry.law(id: lawID) != nil else { return nil }
+        return date(adding: window, to: start, holidayProvider: holidayProvider(lawID: lawID, closures: closures))
     }
 
     /// `window` counted from `start` (day zero). Calendar-day windows count
@@ -256,9 +294,7 @@ struct DeadlineEngine {
     /// weekend or holiday. Nil when no warning is wanted.
     func dueSoonReminderDate(for dueDate: Date, leadDays: Int, lawID: String) -> Date? {
         guard leadDays > 0 else { return nil }
-        let provider = lawRegistry.law(id: lawID)?.holidayProvider ?? NewJerseyHolidayProvider()
-        return BusinessDayCalculator(calendar: calendar, holidayProvider: provider)
-            .subtractingBusinessDays(leadDays, from: dueDate)
+        return calculator(lawID: lawID).subtractingBusinessDays(leadDays, from: dueDate)
     }
 
     /// An appeal's filing window is counted in calendar days (see

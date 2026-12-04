@@ -6,9 +6,18 @@
 //  New Jersey State holidays (N.J.S.A. 36:1-1), observed under N.J.A.C.
 //  4A:6-2.4(c): a Saturday holiday on the Friday before, a Sunday holiday
 //  the Monday after. These are the days State offices close, which is
-//  what OPRA's business-day arithmetic needs; counties and towns set their
-//  own calendars. Lincoln's Birthday is left out: 36:1-1(d) keeps State
-//  offices open on February 12. Sources: Docs/Jurisdictions/NJ.md.
+//  what OPRA's business-day arithmetic needs. Lincoln's Birthday is left
+//  out: 36:1-1(d) keeps State offices open on February 12.
+//
+//  Counties and towns set their own calendars, and most OPRA requests go
+//  to them. The one closure nearly all of them share and the State
+//  doesn't is the Friday after Thanksgiving, so it is counted as closed
+//  for every New Jersey agency: a State agency's due date comes out one
+//  business day late in that week, never a day early. (Without it, a
+//  request a township received on November 19, 2026 showed as
+//  due December 1; the Township was closed November 26 and 27.) Any
+//  other closure is data on the agency: `Agency.closedDays`.
+//  Sources: Docs/Jurisdictions/NJ.md and PublishedHolidayTables.
 //
 
 import Foundation
@@ -77,8 +86,12 @@ nonisolated struct NewJerseyHolidayProvider: HolidayProvider {
         }
 
         addFixed("Veterans Day", month: 11, day: 11)
-        addFloating("Thanksgiving Day",
-                    date: nthWeekday(4, weekday: 5, month: 11, year: year, calendar: calendar))
+        let thanksgiving = nthWeekday(4, weekday: 5, month: 11, year: year, calendar: calendar)
+        addFloating("Thanksgiving Day", date: thanksgiving)
+        // Not a State holiday: county and municipal offices close (see
+        // the header and PublishedHolidayTables.newJerseyLocalClosures).
+        addFloating("Day after Thanksgiving (county and municipal offices)",
+                    date: thanksgiving.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }.map(calendar.startOfDay(for:)))
         addFixed("Christmas Day", month: 12, day: 25)
 
         return result

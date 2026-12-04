@@ -112,12 +112,12 @@ Reading:
 | --- | --- |
 | `list_workspaces` | Workspaces with request counts. |
 | `search_requests` | Find requests by text, workspace, agency, status, tag, overdue, open, due and filed dates. |
-| `get_request` | One request in full: deadlines, extensions, fees, timeline, notes, documents, emails, appeals. |
+| `get_request` | One request in full: deadlines, extensions, fees, timeline, notes, documents, emails, appeals. `due_date` is the day the response is due by the end of, and `due_basis` says where it comes from (statutory, extension, agency-stated, manual-override). `deadline.past_due` is true only once that day has ended, and `deadline.earliest_chase_date` is the first day a follow-up isn't early. |
 | `get_dashboard` | The Dashboard's own figures: overdue, due this week, fees, response times. |
 | `get_statistics` | The Statistics page's figures and chart series: deadlines kept, response times, release and denial rates, fees, backlog by month, agency scorecard, exemptions. |
 | `list_reports`, `run_report` | The Reports library and your saved reports, and running any of them (or one described on the spot) to get the same rows, totals and notes the app shows, as rows or CSV. |
 | `list_deadlines` | What falls due in the next N days, and what's overdue. |
-| `list_agencies`, `get_agency` | Agencies, and one agency in full with its requests and its scorecard (response time, deadlines kept, denial rate, typical fee, usual exemptions). |
+| `list_agencies`, `get_agency` | Agencies, and one agency in full with its requests, its scorecard (response time, deadlines kept, denial rate, typical fee, usual exemptions) and its `closed_days`. Set them with `update_agency closed_days` (one `YYYY-MM-DD` per line, a name optional): they stop counting as business days for that agency, and its open requests' due dates are counted again. |
 | `list_contacts` | Contacts, optionally at one agency. |
 | `get_attachment` | A document's extracted text, or an email's body, a page at a time. |
 | `find_duplicates` | Whether a request, or one about to be filed, looks like one already there. |
@@ -127,21 +127,21 @@ Changing (Read and Make Changes, or with your approval):
 
 | Tool | What it does |
 | --- | --- |
-| `create_request` | Add a request; with a filed date, the statutory deadline is computed. Takes the library's next reference number, or the one given and the date the agency received it. Refused if it looks like a duplicate unless the assistant says why it isn't. |
-| `update_request` | Change any field you can change in the app: text, agency, law (drafts only), venue, custodian, confirmation and reference numbers, the filed date (the deadline is worked out again), the agency-received date, the last reply date, due dates the agency gave, tags, FOIA fee category. |
+| `create_request` | Add a request; with a filed date, the statutory deadline is computed (day of receipt is day zero, on the law's holidays and the agency's closed days). `law` takes any registered law or `other` for a request no statute governs, which gets no due date. Takes the library's next reference number, or the one given and the date the agency received it. Refused if it looks like a duplicate unless the assistant says why it isn't. |
+| `update_request` | Change any field you can change in the app: text, agency, law (on a filed request this is a correction, and the due date is worked out again), venue, custodian, confirmation and reference numbers, the filed date (the deadline is worked out again), the agency-received date, the last reply date, due dates the agency gave, tags, FOIA fee category. |
 | `set_status` | Move a request to another status. Moving a completed, denied or closed request back to an open status needs a reason, which goes on the timeline. |
 | `record_response` | Records provided, partial, no records, or denied. |
-| `record_reply` | An interim reply: an acknowledgement, fee notice, clarification request or extension notice. Sets the last reply date; an acknowledgement also marks the request acknowledged. |
+| `record_reply` | An interim reply: an acknowledgement, fee notice, clarification request or extension notice. Sets the last reply date; an acknowledgement also marks the request acknowledged. `confirmation_number` records the agency's number from the reply. |
 | `record_tolling` | FOIA tolling: the agency stopped the clock to ask for information or settle fees, and when it restarted. |
 | `pause_clock`, `resume_clock` | Stop the statutory clock (for example while the agency waits on your clarification) and restart it; the days it was stopped move the due date out. |
 | `add_milestone`, `remove_timeline_event` | A dated timeline entry, and taking one off. |
 | `add_fee`, `mark_fee_paid`, `remove_fee` | Record a fee or a payment, or take one off. Recording only. |
 | `grant_extension` | Record an extension and the new response date. |
-| `set_follow_up` | Set or clear the follow-up date. |
+| `set_follow_up` | Set or clear the follow-up date. A day on or before the due date is refused (`before_due_date`, with the earliest day to chase) unless `before_due_reason` says why. |
 | `add_note`, `remove_note` | Add or remove a note. |
 | `add_appeal`, `update_appeal`, `remove_appeal` | Start an appeal, mark it filed, record the decision or a withdrawal. |
 | `add_exemption`, `update_exemption`, `remove_exemption` | The exemptions an agency cited, and how each fared. |
-| `attach_file`, `file_correspondence` | Attach a document or file an email. The same file twice on one request (or an email with a Message-ID already there) changes nothing: the answer says `already_attached` with the existing id. |
+| `attach_file`, `file_correspondence` | Attach a document or file an email. The same file twice on one request (or an email with a Message-ID already there) changes nothing: the answer says `already_attached` with the existing id. An email from the agency moves the last reply date; `reply_kind` records it as an acknowledgement (or other reply) and `confirmation_number` records the agency's number in the same call. `warnings` in the answer (`agency_mismatch`, `other_request_number`) mean the email may belong on another request. |
 | `remove_attachment`, `remove_email`, `rename_attachment`, `move_attachment` | Take a document or email off, rename a document, or file it on another request. |
 | `duplicate_request`, `move_to_workspace`, `archive_request` | Copy, move or archive a request. |
 | `import_requests`, `bulk_attach` | Import a spreadsheet of requests, or documents and email, as File → Import… does. |

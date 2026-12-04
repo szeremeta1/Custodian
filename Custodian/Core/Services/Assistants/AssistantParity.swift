@@ -146,7 +146,7 @@ nonisolated enum AssistantParity {
 
         // Library
         .init("Agencies", "New agency, federal agencies", labels: ["New Agency", "Add Federal Agencies…"], tools: ["create_agency"]),
-        .init("Agencies", "Edit an agency", tools: ["update_agency", "get_agency", "list_agencies"]),
+        .init("Agencies", "Edit an agency, including the days its offices are closed", tools: ["update_agency", "get_agency", "list_agencies"]),
         .init("Agencies", "Delete an agency", labels: ["Delete Agency", "Delete Agency…"], tools: ["remove_agency"]),
         .init("Agencies", "New, edit, delete contacts", labels: ["Delete Contact", "Delete Contact…"], tools: ["create_contact", "update_contact", "remove_contact", "list_contacts"]),
         .init("Workspaces", "New and edit workspaces", labels: ["New Workspace", "Edit Workspace…"], tools: ["create_workspace", "update_workspace", "list_workspaces"]),
@@ -204,6 +204,7 @@ nonisolated enum AssistantParity {
         "setFollowUpOverride": "set_follow_up", "snoozeFollowUp": "set_follow_up", "editDetails": "update_request",
         "setReferenceNumber": "update_request", "nextReferenceNumber": "create_request", "requestUsing": "(internal: reference numbers are unique)", "setAgencyReceivedDate": "update_request", "correctFiledDate": "update_request",
         "setLastReplyDate": "update_request", "changeAgency": "update_request", "changeLaw": "update_request",
+        "correctLaw": "update_request", "recomputeDeadlines": "update_agency",
         "recordReply": "record_reply", "recordTolling": "record_tolling", "pauseClock": "pause_clock", "resumeClock": "resume_clock",
         "renameAttachment": "rename_attachment", "moveFiled": "move_attachment",
         "removeAttachmentKeepingFile": "remove_attachment", "removeEmailKeepingFile": "remove_email",

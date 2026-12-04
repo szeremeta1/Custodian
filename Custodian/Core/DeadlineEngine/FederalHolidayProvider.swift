@@ -7,6 +7,10 @@
 //  pause FOIA's 20-working-day clock. Observation follows OPM's in-lieu-of
 //  rules: Saturday → preceding Friday, Sunday → following Monday.
 //
+//  Also closed: the days an executive order shut executive departments
+//  and agencies (December 24 and 26, 2025), kept as a table in
+//  PublishedHolidayTables because no rule predicts them.
+//
 //  Deliberately absent: Inauguration Day (Jan 20 every fourth year) — it
 //  is a holiday only for federal employees in the Washington, DC area,
 //  the app has no per-locality holiday concept, and omitting it at most
@@ -29,6 +33,11 @@ nonisolated struct FederalHolidayProvider: HolidayProvider {
         for candidateYear in (year - 1)...(year + 1) {
             all.append(contentsOf: rawHolidays(year: candidateYear, calendar: calendar))
         }
+        // Days the whole executive branch was closed by executive order:
+        // not legal public holidays, but no FOIA office was working.
+        all.append(contentsOf: PublishedHolidayTables.holidays(
+            PublishedHolidayTables.federalExecutiveOrderClosures, observedIn: year, calendar: calendar
+        ))
         return all
             .filter { calendar.component(.year, from: $0.date) == year }
             .sorted { $0.date < $1.date }

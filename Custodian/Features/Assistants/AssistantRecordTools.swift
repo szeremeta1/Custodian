@@ -90,6 +90,7 @@ extension AssistantToolCatalog {
                 ("kind", enumeration(InterimReplyKind.allCases.map(\.rawValue), "acknowledgement, fee-notice, clarification, extension-notice or other.")),
                 ("date", date("When the reply came (default today).")),
                 ("summary", string("What the agency said.")),
+                ("confirmation_number", string("The agency's receipt, tracking or reference number given in the reply; replaces the one on the request.")),
             ],
             required: ["request", "kind"]
         ),
@@ -393,12 +394,17 @@ extension CustodianAssistantToolbox {
         let date = try arguments.date("date") ?? now()
         try notInFuture(date, "date")
         let summary = try arguments.string("summary") ?? ""
+        let confirmation = try arguments.string("confirmation_number")?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let confirmation, confirmation.isEmpty { throw AssistantToolError.invalid("confirmation_number can't be blank; leave it out to keep the one on the request.") }
         var preview = [Change(field: "last_reply_date", before: day(request.lastReplyAt).stringValue ?? "", after: AssistantDates.dayString(max(date, request.lastReplyAt ?? date)))]
         if kind == .acknowledgement, request.statusKey == BuiltInStatus.submitted.rawValue {
             preview.append(Change(field: "status", before: statusCatalog.name(for: request.statusKey), after: statusCatalog.name(for: BuiltInStatus.acknowledged.rawValue)))
         }
+        if let confirmation, confirmation != request.confirmationNumber {
+            preview.append(Change(field: "confirmation_number", before: request.confirmationNumber, after: confirmation))
+        }
         return AssistantPreparedChange(request: request, summary: "Record a \(kind.displayName.lowercased()) on “\(request.displayTitle)”", preview: preview) { [self] in
-            workflow.recordReply(request, kind: kind, on: date, summary: summary, context: context)
+            workflow.recordReply(request, kind: kind, on: date, summary: summary, confirmationNumber: confirmation ?? "", context: context)
             return (outcome(request), request)
         }
     }

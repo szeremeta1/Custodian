@@ -209,10 +209,33 @@ extension RecordsRequest {
         set { submissionMethodRaw = newValue.rawValue }
     }
 
-    /// The date the response is actually due, honoring manual overrides
-    /// first, then granted extensions, then the statutory calculation.
+    /// The date the response is due: the agency has until the end of this
+    /// day. A manual override wins. Otherwise it is the extended date (or,
+    /// with no extension, the statutory one), or a later date the agency
+    /// itself gave: an agency that says "you'll have it by the 3rd" isn't
+    /// late, and isn't chased, before the 3rd has passed. A stated date
+    /// earlier than the law's never shortens the deadline.
     var effectiveDueDate: Date? {
-        overrideDueAt ?? extendedDueAt ?? statutoryDueAt
+        if let overrideDueAt { return overrideDueAt }
+        let computed = extendedDueAt ?? statutoryDueAt
+        guard let agencyStatedDueAt else { return computed }
+        guard let computed else { return agencyStatedDueAt }
+        return max(computed, agencyStatedDueAt)
+    }
+
+    /// Where `effectiveDueDate` comes from.
+    var dueDateBasis: DueDateBasis? {
+        guard let due = effectiveDueDate else { return nil }
+        if overrideDueAt != nil { return .manualOverride }
+        if let agencyStatedDueAt, agencyStatedDueAt == due, (extendedDueAt ?? statutoryDueAt) != due { return .agencyStated }
+        return extendedDueAt != nil ? .extension : .statutory
+    }
+
+    /// The agency's own closed days (see `AgencyClosures`); none for a
+    /// request with no agency.
+    var agencyClosures: AgencyClosures {
+        guard let text = agency?.closedDays, !text.isEmpty else { return .none }
+        return AgencyClosures(text: text)
     }
 
     var hasManualDeadlineOverride: Bool {
@@ -367,6 +390,27 @@ extension Sequence<RecordsRequest> {
 
     /// The archived requests, for the Archived list.
     var archived: [RecordsRequest] { filter(\.isArchived) }
+}
+
+/// Which date a request's due date is.
+nonisolated enum DueDateBasis: String, Sendable {
+    /// Counted by the deadline engine from the law's response period.
+    case statutory
+    /// An extension the agency took or was granted.
+    case `extension`
+    /// A later date the agency itself gave.
+    case agencyStated = "agency-stated"
+    /// Set by hand.
+    case manualOverride = "manual-override"
+
+    var displayName: String {
+        switch self {
+        case .statutory: "Statutory"
+        case .extension: "Extended"
+        case .agencyStated: "Agency's date"
+        case .manualOverride: "Set by hand"
+        }
+    }
 }
 
 /// Where an imported request's due date came from (V6).

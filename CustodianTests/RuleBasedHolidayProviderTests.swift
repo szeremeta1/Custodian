@@ -35,6 +35,9 @@ private let federalRules: [HolidayRule] = [
     HolidayRule("Veterans Day", .fixed(month: 11, day: 11)),
     HolidayRule("Thanksgiving Day", .thanksgiving),
     HolidayRule("Christmas Day", .fixed(month: 12, day: 25)),
+    // Executive Order 14371 closed executive departments and agencies.
+    HolidayRule("Executive-order closure", .explicit([HolidayExplicitDate(year: 2025, month: 12, day: 24)]), observance: .none),
+    HolidayRule("Executive-order closure", .explicit([HolidayExplicitDate(year: 2025, month: 12, day: 26)]), observance: .none),
 ]
 
 private let newJerseyRules: [HolidayRule] = [
@@ -50,6 +53,8 @@ private let newJerseyRules: [HolidayRule] = [
     HolidayRule("Election Day", .generalElectionDay),
     HolidayRule("Veterans Day", .fixed(month: 11, day: 11)),
     HolidayRule("Thanksgiving Day", .thanksgiving),
+    // County and municipal offices close; counted for every agency.
+    HolidayRule("Day after Thanksgiving", .dayAfterThanksgiving, observance: .none),
     HolidayRule("Christmas Day", .fixed(month: 12, day: 25)),
 ]
 

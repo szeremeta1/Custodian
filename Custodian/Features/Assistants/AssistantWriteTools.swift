@@ -228,9 +228,17 @@ extension CustodianAssistantToolbox {
         if let reference = try arguments.string("law") {
             let law = try lawID(for: reference)
             if law != request.lawID {
-                guard request.submittedAt == nil else { throw AssistantToolError.invalid("A filed request keeps the law its deadline was computed under.") }
                 preview.append(Change(field: "law", before: request.lawID, after: law))
-                steps.append { [self] in try workflow.changeLaw(of: request, to: law, context: context) }
+                if request.submittedAt == nil {
+                    steps.append { [self] in try workflow.changeLaw(of: request, to: law, context: context) }
+                } else {
+                    // A filed request under the wrong law: a correction,
+                    // which works the statutory due date out again.
+                    let closures = arguments.has("agency") ? AgencyClosures.none : request.agencyClosures
+                    let newDue = request.clockStartDate.flatMap { deadlineEngine.statutoryDueDate(forSubmissionOn: $0, lawID: law, closures: closures) }
+                    preview.append(Change(field: "statutory_due_date", before: day(request.statutoryDueAt).stringValue ?? "", after: newDue.map(AssistantDates.dayString) ?? ""))
+                    steps.append { [self] in workflow.correctLaw(of: request, to: law, context: context) }
+                }
             }
         }
         var plain: [(ReferenceWritableKeyPath<RecordsRequest, String>, String, String)] = []
@@ -403,6 +411,22 @@ extension CustodianAssistantToolbox {
         let request = try requiredRequest(arguments, scope)
         guard arguments.has("date") else { throw AssistantToolError.invalid("date is required: YYYY-MM-DD, or null to clear.") }
         let date = try arguments.date("date")
+        let beforeDueReason = try arguments.string("before_due_reason")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        // The agency has until the end of the due date: a follow-up on or
+        // before it would chase a response that isn't late.
+        var isBeforeDue = false
+        if let date, let due = request.effectiveDueDate, agendaService.assessment(for: request, asOf: now()).phase != .inactive,
+           deadlineEngine.calendar.startOfDay(for: date) <= deadlineEngine.calendar.startOfDay(for: due) {
+            isBeforeDue = true
+            guard !beforeDueReason.isEmpty else {
+                let earliest = deadlineEngine.earliestChaseDate(for: request).map(AssistantDates.dayString) ?? ""
+                throw AssistantToolError(
+                    code: "before_due_date",
+                    message: "The response isn't due until the end of \(AssistantDates.dayString(due)), so a follow-up on \(AssistantDates.dayString(date)) would chase the agency early. The earliest day to chase is \(earliest). For a follow-up that isn't a chase, pass before_due_reason.",
+                    details: ["due_date": .string(AssistantDates.dayString(due)), "earliest_chase_date": .string(earliest)]
+                )
+            }
+        }
         let preview = [Change(
             field: "follow_up_date",
             before: day(deadlineEngine.followUpDate(for: request, statusCatalog: statusCatalog)).stringValue ?? "",
@@ -410,6 +434,9 @@ extension CustodianAssistantToolbox {
         )]
         return AssistantPreparedChange(request: request, summary: date == nil ? "Clear the follow-up date on “\(request.displayTitle)”" : "Set a follow-up on “\(request.displayTitle)”", preview: preview) { [self] in
             workflow.setFollowUpOverride(request, to: date, context: context)
+            if isBeforeDue {
+                workflow.addMilestone(title: "Follow-Up Before the Due Date", detail: beforeDueReason, date: now(), to: request, context: context)
+            }
             return (result(request), request)
         }
     }
@@ -555,16 +582,134 @@ extension CustodianAssistantToolbox {
             let safe = String(base.map { "/:\\".contains($0) ? "-" : $0 }.prefix(80))
             return safe + ".eml"
         }()
-        let preview = [Change(field: "emails", before: "", after: "\(parsed.subject.isEmpty ? "(No Subject)" : parsed.subject) from \(parsed.from)")]
+
+        // Recording it as a reply, and the agency's number from it.
+        let replyKind = try arguments.choice("reply_kind", from: Dictionary(uniqueKeysWithValues: InterimReplyKind.allCases.map { ($0.rawValue, $0) }))
+        let confirmation = try arguments.string("confirmation_number")?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let confirmation, confirmation.isEmpty { throw AssistantToolError.invalid("confirmation_number can't be blank; leave it out to keep the one on the request.") }
+        let replySummary = try arguments.string("summary") ?? ""
+        if replyKind == nil, !replySummary.isEmpty { throw AssistantToolError.invalid("summary goes with reply_kind.") }
+        let allowMismatch = try arguments.bool("allow_mismatch") ?? false
+        let isOutgoing = !settings.requesterEmail.isEmpty && parsed.from.localizedCaseInsensitiveContains(settings.requesterEmail)
+        if isOutgoing, replyKind != nil {
+            throw AssistantToolError.invalid("This is a message you sent, not a reply from the agency; file it without reply_kind.")
+        }
+        if replyKind != nil, request.submittedAt == nil {
+            throw AssistantToolError.invalid("The request isn't filed yet, so it has no replies; use set_status submitted with date first.")
+        }
+
+        // Does it belong here?
+        let text = EMLParser.searchableText(data: file.data)
+        let warnings = correspondenceWarnings(parsed: parsed, text: text, isOutgoing: isOutgoing, on: request, scope: scope)
+        if !warnings.isEmpty, !allowMismatch, replyKind != nil || confirmation != nil {
+            throw AssistantToolError(
+                code: "possible_misfile",
+                message: "This email may not belong on “\(request.displayTitle)” (see warnings), so its reply and confirmation number weren't recorded and nothing was filed. Check which request it answers. To file and record it here anyway, call again with allow_mismatch: true.",
+                details: ["warnings": .array(warnings)]
+            )
+        }
+        let belongs = warnings.isEmpty || allowMismatch
+
+        var preview = [Change(field: "emails", before: "", after: "\(parsed.subject.isEmpty ? "(No Subject)" : parsed.subject) from \(parsed.from)")]
+        if let replyKind {
+            preview.append(Change(field: "reply", before: "", after: replyKind.displayName))
+            if replyKind == .acknowledgement, request.statusKey == BuiltInStatus.submitted.rawValue {
+                preview.append(Change(field: "status", before: statusCatalog.name(for: request.statusKey), after: statusCatalog.name(for: BuiltInStatus.acknowledged.rawValue)))
+            }
+        }
+        if let confirmation, confirmation != request.confirmationNumber {
+            preview.append(Change(field: "confirmation_number", before: request.confirmationNumber, after: confirmation))
+        }
         return AssistantPreparedChange(request: request, summary: "File the email “\(parsed.subject)” on “\(request.displayTitle)”", preview: preview) { [self] in
-            guard let message = await workflow.linkEmail(data: file.data, fileName: fileName, to: request, context: context) else {
+            guard let message = await workflow.linkEmail(data: file.data, fileName: fileName, to: request, countsAsReply: belongs, context: context) else {
                 throw AssistantToolError(code: "failed", message: "Custodian couldn't store the message; the request's timeline says why.")
             }
             if let id = upload?.id { uploads.cancel(id) }
+            if let replyKind {
+                let sent = parsed.date.map { min($0, now()) } ?? now()
+                workflow.recordReply(request, kind: replyKind, on: sent, summary: replySummary, confirmationNumber: confirmation ?? "", context: context)
+            } else if let confirmation, confirmation != request.confirmationNumber {
+                let previous = request.confirmationNumber
+                workflow.editDetails(of: request, context: context) { $0.confirmationNumber = confirmation }
+                workflow.addMilestone(
+                    title: "Confirmation Number Recorded",
+                    detail: "\(confirmation)" + (previous.isEmpty ? "" : " (was \(previous))") + ", from “\(parsed.subject.isEmpty ? fileName : parsed.subject)”.",
+                    date: now(), to: request, context: context
+                )
+            }
             // The message's file was stored: like any file step, the undo history ends.
             context.clearUndoHistory()
-            return (result(request, ["email_id": .string(message.assistantID), "direction": .string(message.directionRaw)]), request)
+            var extra: [String: JSONValue] = [
+                "email_id": .string(message.assistantID),
+                "direction": .string(message.directionRaw),
+                "last_reply_date": day(request.lastReplyAt),
+                "counted_as_reply": .bool(belongs && message.direction == .incoming),
+            ]
+            if !warnings.isEmpty { extra["warnings"] = .array(warnings) }
+            return (result(request, extra), request)
         }
+    }
+
+    /// Reasons an email may not belong on `request`: its sender (or, for
+    /// mail the requester sent, its recipient) matches nothing the request
+    /// knows, or it names the confirmation number of another request and
+    /// not this one's. Empty when it looks right or there is nothing to
+    /// compare with.
+    func correspondenceWarnings(parsed: ParsedEmail, text: String, isOutgoing: Bool, on request: RecordsRequest, scope: AssistantScope) -> [JSONValue] {
+        var warnings: [JSONValue] = []
+        let agency = request.agency
+        var agencyText = [request.recipient, request.referenceURLString]
+        if let agency {
+            agencyText += [agency.email, agency.website, agency.portalURL, agency.appealOfficeContact]
+            agencyText += (agency.contacts ?? []).map(\.email)
+        }
+        let facts = CorrespondenceMatch.RequestFacts(
+            agencyText: agencyText,
+            threadParticipants: request.emailList.flatMap { [$0.sender, $0.recipients] },
+            threadMessageIDs: request.emailList.map(\.messageID),
+            confirmationNumber: request.confirmationNumber,
+            referenceNumber: request.registerID,
+            requesterEmail: settings.requesterEmail
+        )
+        let message = CorrespondenceMatch.Message(
+            from: parsed.from, to: parsed.to, isOutgoing: isOutgoing,
+            inReplyTo: parsed.inReplyTo, references: parsed.references, text: text
+        )
+        if case .mismatch(let counterparty, let known) = CorrespondenceMatch.verdict(for: message, on: facts) {
+            // Requests whose agency or thread the counterparty does match.
+            let candidates = scope.requests(allRequests()).filter { other in
+                guard other.uid != request.uid, let otherAgency = other.agency else { return false }
+                let otherFacts = CorrespondenceMatch.RequestFacts(
+                    agencyText: [other.recipient, otherAgency.email, otherAgency.website, otherAgency.portalURL],
+                    requesterEmail: settings.requesterEmail
+                )
+                if case .matches = CorrespondenceMatch.verdict(for: message, on: otherFacts) { return true }
+                return false
+            }
+            warnings.append([
+                "code": "agency_mismatch",
+                "message": .string("\(isOutgoing ? "It was sent to" : "It is from") \(counterparty), which matches neither \(agency?.displayName ?? "the request's agency") nor anyone on the mail already filed on this request. Check that it belongs here."),
+                "counterparty": .string(counterparty),
+                "known": .array(known.map(JSONValue.string)),
+                "requests_that_match": .array(candidates.prefix(10).map(requestSummary)),
+            ])
+        }
+        // Another request's number, and not this one's.
+        let ownNumbers = [request.confirmationNumber, request.registerID]
+        if !ownNumbers.contains(where: { CorrespondenceMatch.mentions($0, in: text) }) {
+            let named = scope.requests(allRequests()).filter { other in
+                other.uid != request.uid && other.confirmationNumber != request.confirmationNumber
+                    && CorrespondenceMatch.mentions(other.confirmationNumber, in: text)
+            }
+            if !named.isEmpty {
+                warnings.append([
+                    "code": "other_request_number",
+                    "message": .string("It names \(named.map(\.confirmationNumber).joined(separator: ", ")), the confirmation number of \(named.count == 1 ? "another request" : "other requests"), and not this request's. Check that it belongs here."),
+                    "requests_named": .array(named.prefix(10).map(requestSummary)),
+                ])
+            }
+        }
+        return warnings
     }
 
     // MARK: Workspace and archive

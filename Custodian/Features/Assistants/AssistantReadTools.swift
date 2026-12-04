@@ -214,6 +214,9 @@ extension CustodianAssistantToolbox {
         result["parent_organization"] = .string(agency.parentOrganization)
         result["preferred_submission_method"] = .string(agency.preferredSubmissionMethodRaw)
         result["notes"] = untrusted(agency.notes)
+        result["closed_days"] = .array(AgencyClosures(text: agency.closedDays).days.map {
+            ["date": .string($0.isoDay), "name": .string($0.name)]
+        })
         result["contacts"] = .array((agency.contacts ?? []).map(contactJSON))
         let requests = scope.requests(agency.requestList)
         result["scorecard"] = scorecardJSON(reporting.scorecard(for: agency, among: requests, asOf: now()))

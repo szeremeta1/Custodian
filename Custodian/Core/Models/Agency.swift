@@ -46,6 +46,13 @@ final class Agency {
     var preferredSubmissionMethodRaw: String = SubmissionMethod.email.rawValue
     var notes: String = ""
 
+    /// Days this agency's offices are closed beyond its law's holiday
+    /// calendar (V11): one `YYYY-MM-DD` per line, each with an optional
+    /// name ("2026-11-27 Day after Thanksgiving"). Deadlines for its
+    /// requests leave them out of the business days. Read it through
+    /// `AgencyClosures`.
+    var closedDays: String = ""
+
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
     /// The import that created this agency (V6); nil otherwise. Reverting

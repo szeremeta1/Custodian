@@ -3,7 +3,7 @@
 This document explains how Custodian is put together and, more importantly,
 why: so that new jurisdictions, smarter providers behind the existing
 seams, and new export formats land as additions, not rewrites. It
-describes `main` (schema V10). For using the app, see
+describes `main` (schema V11). For using the app, see
 [Docs/USER-GUIDE.md](Docs/USER-GUIDE.md); for adding a law, see
 [Docs/JURISDICTIONS.md](Docs/JURISDICTIONS.md).
 
@@ -135,11 +135,47 @@ encodes the days State offices close under N.J.S.A. 36:1-1 and N.J.A.C.
 year-boundary shifts like New Year's 2022 → observed Dec 31, 2021),
 floating holidays, Good Friday via the Gregorian Easter algorithm,
 Election Day and the third-Friday-in-June Juneteenth, but not Lincoln's
-Birthday, when State offices stay open. `FederalHolidayProvider` is the
-OPM calendar. The state calendars are `RuleBasedHolidayProvider` rule
+Birthday, when State offices stay open. It also counts the Friday after
+Thanksgiving as closed: the State works that day, but New Jersey's
+counties and towns don't, and most OPRA requests go to them, so a State
+agency's date comes out a business day late in that week and never a day
+early. `FederalHolidayProvider` is the OPM calendar plus the days an
+executive order closed the executive branch (December 24 and 26, 2025).
+`UnitedKingdomHolidayProvider` is every bank holiday in any part of the
+United Kingdom (Freedom of Information Act 2000, s. 10(6)).
+`PublishedHolidayTables` holds what the governments published for 2025
+through 2028, with sources; the New Jersey, federal and UK calendars are
+tested against it year by year. The state calendars are `RuleBasedHolidayProvider` rule
 tables (in `DeadlineEngine/Northeast/`, `Midwest/` and `West/`, and as
 `holidays` on each Southern provider); each `regionName` must be unique,
 because the business-day cache is keyed by it.
+
+Four rules hold for every law, and `DeadlineCorrectnessTests` pins each:
+
+1. **Day zero is the day of receipt.** A request that arrives on a
+   weekend, a holiday or a day the office is closed is received on the
+   next business day (`BusinessDayCalculator.dayZero(forReceiptOn:)`),
+   and a period in business days is counted from there.
+2. **An agency's own closed days are data.** `Agency.closedDays` lists
+   days its offices are shut beyond the law's calendar, one
+   `YYYY-MM-DD` per line. `AgencyClosures` parses it and
+   `AgencyHolidayProvider` adds it to the law's calendar, so the days
+   are skipped for that agency's requests only. Changing the list
+   recounts the agency's open requests
+   (`RequestWorkflowService.recomputeDeadlines(for:)`).
+3. **Due by the end of the day.** On the due date the assessment is
+   `dueToday`, never overdue; `DeadlineEngine.earliestChaseDate(for:)`
+   is the business day after it, which is also the computed follow-up
+   date.
+4. **One due date.** `RecordsRequest.effectiveDueDate` is the manual
+   override when there is one; otherwise the extended (or statutory)
+   date, or a later date the agency itself gave (`agencyStatedDueAt`).
+   An agency's earlier date never shortens the deadline.
+   `dueDateBasis` says which of them it is.
+
+A request under no law Custodian knows has the law id `other`
+(`LawRegistry.otherLawID`): no due date is computed, business days are
+plain weekdays, and the follow-up date counts from the last contact.
 
 `DeadlineTolling` re-runs the business days left when a clock stopped
 from the day it restarts (FOIA tolling and the state tolling rules).
@@ -153,8 +189,9 @@ can say which fees a late agency may no longer charge
 
 `DeadlineEngine` turns dates into `DeadlineAssessment` values (pending /
 due-today / overdue with business-day counts and urgency) that the UI
-renders directly. Deadline precedence is `override > extension > statutory`,
-implemented once on the model (`effectiveDueDate`). Holiday lists are
+renders directly. Deadline precedence is override, then the later of
+the extension (or statutory date) and the agency's own date, implemented
+once on the model (`effectiveDueDate`). Holiday lists are
 computed once per year and cached, not per day counted.
 
 `DeadlineAgendaService` is the single source of truth for "what is due and
@@ -186,8 +223,8 @@ the same bookkeeping entries the reports do
 ## Data model
 
 Twenty `@Model` types under a versioned schema. `CustodianSchemaV1`
-through `CustodianSchemaV9` are frozen snapshots (nested model classes
-that exist only for the migration plan); `CustodianSchemaV10` lists the
+through `CustodianSchemaV10` are frozen snapshots (nested model classes
+that exist only for the migration plan); `CustodianSchemaV11` lists the
 live classes, and `CustodianMigrationPlan` carries lightweight V1 → V2
 (six additive FOIA fields), V2 → V3 (the `ExemptionClaim` model plus
 `RecordsRequest.extensionTierID` / `.extensionNoticeOn`), V3 → V4
@@ -198,8 +235,9 @@ defaulted provenance, dedupe and threading attributes such as
 V6 → V7 (the `ClockPause` model and
 `RecordsRequest.agencyReceivedAt`) and V7 → V8 stages (the timeline
 seal: five attributes on `TimelineEvent`, two on `RecordsRequest`), and
-one custom stage, V8 → V9, described below, then a lightweight V9 → V10
-(the `RequestBatch` model and `RecordsRequest.batch`). Real
+one custom stage, V8 → V9, described below, then lightweight V9 → V10
+(the `RequestBatch` model and `RecordsRequest.batch`) and V10 → V11
+(one defaulted attribute, `Agency.closedDays`) stages. Real
 on-disk migration tests (`MigrationTests`) write data under the frozen
 snapshots and reopen them under the plan, and one test holds the newest
 frozen snapshot to the live models minus the newest stage's fields.
@@ -328,7 +366,8 @@ assistant ──stdio JSON-RPC──▶ custodian-mcp ──Mach port (App Group
 ## Follow-up dates and tracking fields
 
 `FollowUpPolicy` (`Core/DeadlineEngine`) is the follow-up rule: the
-business day after the effective (or agency-stated) due date; for rows
+business day after the due date (the agency has until the end of the due
+date itself, so that day is never a follow-up day); for rows
 with no statutory clock, twenty weekdays after the last contact; a manual
 `followUpOverrideAt` wins; resolved requests owe nothing.
 

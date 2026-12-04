@@ -274,10 +274,15 @@ final class CustodianAssistantToolbox: AssistantToolbox {
 
     func lawID(for reference: String) throws -> String {
         if lawRegistry.law(id: reference) != nil { return reference }
+        // No statute: an enquiry to an archive, a company, a foreign body.
+        let lowered = reference.trimmingCharacters(in: .whitespaces).lowercased()
+        if [LawRegistry.otherLawID, "none", "no statute", LawRegistry.otherLawName.lowercased()].contains(lowered) {
+            return LawRegistry.otherLawID
+        }
         if let law = lawRegistry.all.first(where: { $0.displayName.caseInsensitiveCompare(reference) == .orderedSame }) {
             return law.id
         }
-        throw AssistantToolError.invalid("Unknown law “\(reference)”. Laws: \(lawRegistry.all.map(\.id).joined(separator: ", ")).")
+        throw AssistantToolError.invalid("Unknown law “\(reference)”. Laws: \(lawRegistry.all.map(\.id).joined(separator: ", ")), or other for a request no statute governs.")
     }
 }
 

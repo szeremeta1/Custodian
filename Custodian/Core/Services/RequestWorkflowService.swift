@@ -269,7 +269,9 @@ final class RequestWorkflowService {
         if !confirmationNumber.isEmpty {
             request.confirmationNumber = confirmationNumber
         }
-        request.statutoryDueAt = deadlineEngine.statutoryDueDate(forSubmissionOn: date, lawID: request.lawID)
+        request.statutoryDueAt = deadlineEngine.statutoryDueDate(
+            forSubmissionOn: date, lawID: request.lawID, closures: request.agencyClosures
+        )
         request.updatedAt = .now
 
         if request.statusKey != BuiltInStatus.submitted.rawValue {
@@ -517,7 +519,8 @@ final class RequestWorkflowService {
                 if statusCatalog.deadlineApplies(to: newRequestStatusKey) {
                     request.overrideDueAt = deadlineEngine.statutoryDueDate(
                         forSubmissionOn: date,
-                        lawID: request.lawID
+                        lawID: request.lawID,
+                        closures: request.agencyClosures
                     )
                 }
             }
@@ -832,9 +835,18 @@ final class RequestWorkflowService {
     /// parses the headers into an EmailMessage, preserves the original in
     /// the store, links both to the request and runs the tripwire. Returns
     /// the message, or nil when the original couldn't be stored (the
-    /// failure is logged on the timeline).
+    /// failure is logged on the timeline). A message from the agency
+    /// moves the request's last reply date; pass `countsAsReply: false`
+    /// for one that may not belong on the request.
     @discardableResult
-    func linkEmail(data: Data, fileName: String, to request: RecordsRequest, context: ModelContext) async -> EmailMessage? {
+    func linkEmail(
+        data: Data,
+        fileName: String,
+        to request: RecordsRequest,
+        countsAsReply: Bool = true,
+        context: ModelContext
+    ) async -> EmailMessage? {
+        var rescheduleAfterSave = false
         do {
             let parsed = EMLParser.parse(data: data)
             let stored = try await attachmentStore.store(
@@ -858,6 +870,18 @@ final class RequestWorkflowService {
 
             appendEvent(.emailLinked, to: request, detail: parsed.subject.isEmpty ? fileName : parsed.subject)
 
+            // A message from the agency is its latest reply: the follow-up
+            // date counts from it. Only ever moves the date forward, and
+            // never past today (a wrong clock in a header can't hide a
+            // request from the follow-ups).
+            if countsAsReply, message.direction == .incoming, request.submittedAt != nil,
+               let sent = parsed.date, sent <= Date.now,
+               request.lastReplyAt.map({ $0 < sent }) ?? true {
+                request.lastReplyAt = sent
+                request.updatedAt = .now
+                rescheduleAfterSave = true
+            }
+
             // Incoming mail runs through the tripwire: a "still interested"
             // or closure letter deserves more than a quiet row.
             if message.direction == .incoming,
@@ -869,6 +893,7 @@ final class RequestWorkflowService {
                 )
             }
             save(context)
+            if rescheduleAfterSave { rescheduleNotifications(context: context) }
             return message
         } catch {
             appendEvent(.custom, to: request, title: "Email Import Failed",
