@@ -127,6 +127,26 @@ nonisolated struct AssistantPortClient: Sendable {
         }
     }
 
+    /// Core Foundation hands every caller the same remote port for a name,
+    /// and `CFMessagePortSendRequest` is not safe to run from several
+    /// threads on one port: the bridge answers every request on its own
+    /// thread, and overlapping sends corrupted Core Foundation's bookkeeping
+    /// (traps in CFRetain/CFRelease/CFDictionaryRemoveValue, heap aborts,
+    /// bad-access crashes, occasionally a hang) as soon as a client sent
+    /// more than one request at a time. Only the send itself is serialized:
+    /// the polling pause between collections and the wait for the user's
+    /// approval happen outside it, so exchanges still overlap.
+    static let sendGate = SendGate()
+
+    final class SendGate: @unchecked Sendable {
+        private let lock = NSLock()
+        func run<T>(_ body: () throws -> T) rethrows -> T {
+            lock.lock()
+            defer { lock.unlock() }
+            return try body()
+        }
+    }
+
     private func send(_ id: AssistantWire.MessageID, _ body: Data) throws -> Data {
         // Not invalidated afterwards: Core Foundation hands every caller the
         // same remote port for a name, so invalidating it would cut off any
@@ -135,10 +155,12 @@ nonisolated struct AssistantPortClient: Sendable {
             throw Failure.unreachable
         }
         var reply: Unmanaged<CFData>?
-        let status = CFMessagePortSendRequest(
-            port, id.rawValue, body as CFData, timeout, timeout,
-            CFRunLoopMode.defaultMode.rawValue, &reply
-        )
+        let status = Self.sendGate.run {
+            CFMessagePortSendRequest(
+                port, id.rawValue, body as CFData, timeout, timeout,
+                CFRunLoopMode.defaultMode.rawValue, &reply
+            )
+        }
         guard status == kCFMessagePortSuccess else {
             throw status == kCFMessagePortIsInvalid ? Failure.unreachable : Failure.noReply(status)
         }
