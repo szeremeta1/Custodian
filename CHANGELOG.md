@@ -5,6 +5,14 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ## Unreleased
 
+### Fixed
+
+- The assistant helper (`custodian-mcp`) no longer crashes when an assistant
+  sends several requests at once. It answered each request on its own thread
+  and let them overlap inside Core Foundation's message-port send, which isn't
+  safe on the shared port; sends to the app are now taken one at a time
+  (waiting for the app and for approval still overlap).
+
 ## 1.4.1 (build 12) — 2026-12-03
 
 Version 1.4 (build 11) was never published; 1.4.1 is the first release

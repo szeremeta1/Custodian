@@ -258,6 +258,37 @@ struct AssistantPortTests {
         #expect(fixture.hub.log.entries.first?.clientName == "Port Test")
     }
 
+    @Test("Many exchanges at once all come back (the bridge sends from many threads)")
+    func concurrentExchanges() async throws {
+        let name = testPortName()
+        let listener = AssistantPortListener(portName: name) { message, _ in
+            Data("echo:".utf8) + message
+        }
+        #expect(listener.start())
+        defer { listener.stop() }
+
+        let client = AssistantPortClient(portName: name)
+        let session = UUID()
+        let replies = try await withThrowingTaskGroup(of: Data?.self) { group in
+            for n in 0..<32 {
+                group.addTask {
+                    try await Task.detached {
+                        var last: Data?
+                        for i in 0..<20 {
+                            last = try client.exchange(AssistantWire.Submission(session: session, message: Data("m\(n)-\(i)".utf8)))
+                        }
+                        return last
+                    }.value
+                }
+            }
+            var all: [Data?] = []
+            for try await r in group { all.append(r) }
+            return all
+        }
+        #expect(replies.count == 32)
+        #expect(replies.allSatisfy { ($0.flatMap { String(data: $0, encoding: .utf8) } ?? "").hasPrefix("echo:m") })
+    }
+
     @Test("A stopped port is unreachable, and the client says so")
     func unreachable() async {
         let client = AssistantPortClient(portName: testPortName())
@@ -273,6 +304,41 @@ struct AssistantPortTests {
             }
         }.value
         #expect(failure == .unreachable)
+    }
+}
+
+@Suite("Assistants: port sends are serialized")
+struct AssistantPortSendGateTests {
+    /// custodian-mcp answers every request on its own thread; Core
+    /// Foundation's message-port send isn't safe to overlap on the shared
+    /// remote port (21 helper crashes on 12-07/12-08). Nothing wrapped by
+    /// the gate may ever run alongside another.
+    @Test("Two sends never overlap, however many threads try")
+    func neverOverlaps() async {
+        let running = NSLock()
+        nonisolated(unsafe) var inside = 0
+        nonisolated(unsafe) var peak = 0
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<64 {
+                group.addTask {
+                    for _ in 0..<200 {
+                        AssistantPortClient.sendGate.run {
+                            running.lock(); inside += 1; peak = max(peak, inside); running.unlock()
+                            Thread.sleep(forTimeInterval: 0.00005)
+                            running.lock(); inside -= 1; running.unlock()
+                        }
+                    }
+                }
+            }
+        }
+        #expect(peak == 1)
+    }
+
+    @Test("The gate passes errors through and releases the lock")
+    func throwsAndReleases() {
+        struct Boom: Error {}
+        #expect(throws: Boom.self) { try AssistantPortClient.sendGate.run { throw Boom() } }
+        #expect(AssistantPortClient.sendGate.run { 7 } == 7)
     }
 }
 
