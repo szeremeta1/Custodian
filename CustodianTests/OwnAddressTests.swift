@@ -228,6 +228,11 @@ struct RecomputeDirectionTests {
         environment.workflow.createRequest(title: title, in: nil, agency: nil, context: context)
     }
 
+    /// Closes the open undo group, as the end of a click does in the app.
+    private nonisolated func turnRunLoop() {
+        RunLoop.main.run(until: .now + 0.05)
+    }
+
     @Test("Mail from the user's addresses becomes outgoing; mail from others stays incoming")
     func recomputes() throws {
         let request = makeRequest("Minutes")
@@ -307,7 +312,7 @@ struct RecomputeDirectionTests {
         let events = request.eventList.count
 
         _ = environment.workflow.recomputeEmailDirections(in: [request], context: context)
-        RunLoop.main.run(until: .now + 0.05)
+        turnRunLoop()
         #expect(email.direction == .outgoing)
         #expect(undoManager.canUndo)
         undoManager.undo()
