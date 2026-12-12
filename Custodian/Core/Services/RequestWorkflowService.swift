@@ -863,8 +863,7 @@ final class RequestWorkflowService {
             message.inReplyTo = parsed.inReplyTo
             message.references = parsed.references.joined(separator: " ")
             message.sha256 = FileHasher.sha256(of: data)
-            message.direction = parsed.from.localizedCaseInsensitiveContains(settings.requesterEmail) && !settings.requesterEmail.isEmpty
-                ? .outgoing : .incoming
+            message.direction = settings.direction(ofSender: parsed.from)
             message.request = request
             context.insert(message)
 

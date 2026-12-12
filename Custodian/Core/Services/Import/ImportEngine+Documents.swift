@@ -412,8 +412,7 @@ extension ImportEngine {
         message.inReplyTo = parsed.inReplyTo
         message.references = parsed.references.joined(separator: " ")
         message.sha256 = FileHasher.sha256(of: data)
-        let me = settings.requesterEmail
-        message.direction = !me.isEmpty && parsed.from.localizedCaseInsensitiveContains(me) ? .outgoing : .incoming
+        message.direction = settings.direction(ofSender: parsed.from)
         return message
     }
 

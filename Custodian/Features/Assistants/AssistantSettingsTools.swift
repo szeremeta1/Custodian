@@ -101,6 +101,13 @@ struct AssistantSettingField {
         text("requester_email", "Your email address, for letters and forms.", \.requesterEmail),
         text("requester_phone", "Your phone number, for letters and forms.", \.requesterPhone),
         AssistantSettingField(
+            name: "other_addresses",
+            description: "Other email addresses that are yours (a work or school account, an assistant's mailbox), separated by commas, besides requester_email. Mail from them is filed as sent by you, matching whole addresses. Replaces the list; run recompute_email_direction afterwards to fix mail already saved.",
+            kind: .text,
+            read: { $0.otherOwnAddresses.joined(separator: ", ") },
+            assign: { $0.otherOwnAddresses = AppSettings.ownAddressList(from: $1) }
+        ),
+        AssistantSettingField(
             name: "appearance", description: "Light, dark, or following the system.",
             kind: .choice(AppearanceOption.allCases.map(\.rawValue)),
             read: { $0.appearanceRaw }, assign: { $0.appearanceRaw = $1 }

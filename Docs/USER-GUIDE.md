@@ -905,7 +905,7 @@ have it.
 | Pane | What it holds |
 | --- | --- |
 | General | Appearance, which mail app composes messages, whether Custodian shows in the menu bar, Software Update (check automatically or only when you choose Custodian → Check for Updates…, install automatically, Check Now) |
-| Requester | Your name, address, email and phone for letters and forms, and the fee threshold letters quote ("contact me if fees exceed") |
+| Requester | Your name, address, email and phone for letters and forms; **Other addresses that are mine** (mail sent from any of them is filed as sent by you, matched as whole addresses) with **Recheck Saved Mail…** to correct mail already saved; and the fee threshold letters quote ("contact me if fees exceed") |
 | Requests | The law new requests usually use, with a worked example of its deadline, and **Edit Statuses…**: rename and recolor statuses, add your own, mark which count as open |
 | Notifications | Deadline notifications (due soon, due today, overdue) and follow-up reminders, what the Dock icon's badge counts, a warning with a button when macOS isn't letting Custodian show notifications, and Reschedule All Notifications |
 | Agencies | Refresh the federal directory from FOIA.gov, go back to the bundled one, and an optional api.data.gov key |

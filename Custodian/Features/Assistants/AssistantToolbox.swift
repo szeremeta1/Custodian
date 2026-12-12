@@ -121,6 +121,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "import_requests": return try prepareImportRequests(arguments, scope)
         case "bulk_attach": return try prepareBulkAttach(arguments, scope)
         case "update_settings": return try prepareUpdateSettings(arguments, scope)
+        case "recompute_email_direction": return try prepareRecomputeEmailDirection(arguments, scope)
         case "save_report": return try prepareSaveReport(arguments, scope)
         case "remove_report": return try prepareRemoveReport(arguments, scope)
         case "remove_attachment": return try prepareRemoveAttachment(arguments, scope)

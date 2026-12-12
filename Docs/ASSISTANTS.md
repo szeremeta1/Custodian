@@ -146,7 +146,8 @@ Changing (Read and Make Changes, or with your approval):
 | `duplicate_request`, `move_to_workspace`, `archive_request` | Copy, move or archive a request. |
 | `import_requests`, `bulk_attach` | Import a spreadsheet of requests, or documents and email, as File → Import… does. |
 | Agencies, contacts, workspaces, statuses, templates, forms | `create_`, `update_` and `remove_` tools for each, `generate_letter` for letters, `file_document`, `unpack_portfolio`, `check_redactions` (hidden text under redactions) and `verify_integrity` (files against the fingerprints taken at intake) for Documents. |
-| `get_settings`, `update_settings` | Your name and address for letters, appearance, reminders, the default law and similar everyday settings. |
+| `get_settings`, `update_settings` | Your name and address for letters, other email addresses that are yours (`other_addresses`), appearance, reminders, the default law and similar everyday settings. |
+| `recompute_email_direction` | Settle again whether saved email was sent by you or received, from your requester email and `other_addresses`, on every request or one. Logs a timeline entry on each request that changes; one Undo takes it all back. Says so, and changes nothing, when every email is already right. |
 | `save_report`, `remove_report` | Save a report under My Reports (new, changed, or a copy of a library report), or remove a saved one. Needs access to every workspace. |
 | `undo_change` | Take back one of the assistant's own changes. |
 
