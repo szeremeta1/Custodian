@@ -81,6 +81,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Agencies | Blank forms on an agency's page: add, rename, move to another agency, delete | `add_form`, `update_form`, `remove_form`, `list_forms` |
 | Agencies | Preview or open a blank form | Not offered. Opening a file on screen is the user's. Assistants see which forms an agency has with list_forms. |
 | Settings → General, Requester, Requests, Notifications, Storage | Everyday settings | `get_settings`, `update_settings` |
+| Settings → Requester | Other addresses that are mine, and rechecking saved mail as sent or received | `update_settings`, `recompute_email_direction` |
 | Settings → Requests | Add, edit, delete statuses | `list_statuses`, `create_status`, `update_status`, `remove_status` |
 | Settings → Notifications | Reschedule notifications | `update_settings` (Maintenance with no data in it; every assistant change already reschedules reminders.) |
 | Settings → Notifications | Let macOS show notifications | Not offered. macOS asks the user, and only the user can answer. |
@@ -106,6 +107,7 @@ Read tools work in any access mode. Write tools need write access, are logged in
 | `get_batch` | read | Read a batch |
 | `add_to_batch` | write | Add a request to a batch |
 | `remove_from_batch` | write | Take a request out of its batch |
+| `recompute_email_direction` | write | Recheck sent and received mail |
 | `create_agency` | write | Add an agency |
 | `update_agency` | write | Edit an agency |
 | `remove_agency` | write | Remove an agency |

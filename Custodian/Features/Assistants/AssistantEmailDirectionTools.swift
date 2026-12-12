@@ -10,6 +10,7 @@
 //
 
 import Foundation
+import SwiftData
 
 extension AssistantToolCatalog {
     static let emailDirectionTools: [AssistantTool] = [

@@ -5,7 +5,28 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
 
 ## Unreleased
 
+### Added
+
+- **Other addresses that are mine** (Settings → Requester). Mail sent from
+  your requester email or from any address on this list is filed as sent
+  by you; before, only the requester email counted, so mail from a work,
+  school or assistant account was filed as received. The list is empty
+  until you add to it. Backups carry it, and assistants read and change it
+  as `other_addresses` in `get_settings` and `update_settings`.
+- **Recheck Saved Mail…** (Settings → Requester) and the assistant tool
+  `recompute_email_direction` settle again whether mail already saved was
+  sent or received. Each request that changes gets a timeline entry, and
+  the whole recheck is one Undo (Edit → Undo in the app, `undo_change` or
+  Assistant Activity for the tool).
+
 ### Fixed
+
+- **Sent and received are decided by whole addresses.** Mail was marked
+  as sent when its From line merely contained the requester email, so
+  `notjordan@example.org` counted as `jordan@example.org`. The sender's
+  address now has to match exactly, and a name shown beside the address
+  never counts. This applies to mail dragged onto a request, to imports
+  and to `file_correspondence`.
 
 - The assistant helper (`custodian-mcp`) no longer crashes when an assistant
   sends several requests at once. It answered each request on its own thread
