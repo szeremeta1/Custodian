@@ -54,6 +54,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var requesterAddress: String?
     var requesterEmail: String?
     var requesterPhone: String?
+    /// Nil in backups made before other own addresses existed.
+    var otherOwnAddresses: [String]?
     var appearance: String?
     var attachmentStorageMode: String?
     var notificationsEnabled: Bool?
@@ -97,6 +99,7 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             requesterAddress: settings.requesterAddress,
             requesterEmail: settings.requesterEmail,
             requesterPhone: settings.requesterPhone,
+            otherOwnAddresses: settings.otherOwnAddresses,
             appearance: settings.appearanceRaw,
             attachmentStorageMode: settings.attachmentStorageModeRaw,
             notificationsEnabled: settings.notificationsEnabled,
@@ -135,6 +138,7 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let requesterAddress { settings.requesterAddress = requesterAddress }
         if let requesterEmail { settings.requesterEmail = requesterEmail }
         if let requesterPhone { settings.requesterPhone = requesterPhone }
+        if let otherOwnAddresses { settings.otherOwnAddresses = AppSettings.ownAddressList(from: otherOwnAddresses.joined(separator: "\n")) }
         if let appearance { settings.appearanceRaw = appearance }
         if let attachmentStorageMode { settings.attachmentStorageModeRaw = attachmentStorageMode }
         if let notificationsEnabled { settings.notificationsEnabled = notificationsEnabled }

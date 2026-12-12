@@ -60,6 +60,10 @@ final class AppSettings {
     var requesterAddress: String { didSet { store.set(requesterAddress, forKey: "requesterAddress") } }
     var requesterEmail: String { didSet { store.set(requesterEmail, forKey: "requesterEmail") } }
     var requesterPhone: String { didSet { store.set(requesterPhone, forKey: "requesterPhone") } }
+    /// Other addresses the user sends from (a work or school account, an
+    /// assistant's mailbox). Mail from them counts as sent, like mail from
+    /// `requesterEmail`. Always whole, lower-case addresses.
+    var otherOwnAddresses: [String] { didSet { store.set(otherOwnAddresses, forKey: "otherOwnAddresses") } }
 
     // MARK: Appearance
     var appearanceRaw: String { didSet { store.set(appearanceRaw, forKey: "appearance") } }
@@ -146,6 +150,45 @@ final class AppSettings {
     /// assistants all use.
     static let dueSoonLeadDayRange = 1...14
 
+    // MARK: Own addresses
+
+    /// Every address mail can be sent from and still be the user's own:
+    /// the requester email, then the other addresses.
+    var ownAddresses: [String] {
+        var all: [String] = []
+        for address in [requesterEmail] + otherOwnAddresses {
+            if let clean = MailDirection.normalized(address), !all.contains(clean) { all.append(clean) }
+        }
+        return all
+    }
+
+    /// Whether mail from `sender` (a From header) is the user's own.
+    func direction(ofSender sender: String) -> EmailDirection {
+        MailDirection.of(sender: sender, own: ownAddresses)
+    }
+
+    /// Adds one address to the list; false when it isn't an address, is
+    /// the requester email, or is there already.
+    @discardableResult
+    func addOtherOwnAddress(_ text: String) -> Bool {
+        guard let address = MailDirection.normalized(text),
+              address != MailDirection.normalized(requesterEmail),
+              !otherOwnAddresses.contains(address) else { return false }
+        otherOwnAddresses.append(address)
+        return true
+    }
+
+    /// Addresses in `text`, separated by commas, semicolons or new
+    /// lines: lower case, in order, without repeats or anything that
+    /// isn't an address.
+    nonisolated static func ownAddressList(from text: String) -> [String] {
+        var list: [String] = []
+        for piece in text.split(whereSeparator: { ",;\n".contains($0) }) {
+            if let address = MailDirection.normalized(String(piece)), !list.contains(address) { list.append(address) }
+        }
+        return list
+    }
+
     /// Pass a scratch `UserDefaults` suite in tests to avoid touching the
     /// user's real preferences.
     init(store: UserDefaults = .standard) {
@@ -154,6 +197,7 @@ final class AppSettings {
         requesterAddress = store.string(forKey: "requesterAddress") ?? ""
         requesterEmail = store.string(forKey: "requesterEmail") ?? ""
         requesterPhone = store.string(forKey: "requesterPhone") ?? ""
+        otherOwnAddresses = Self.ownAddressList(from: (store.stringArray(forKey: "otherOwnAddresses") ?? []).joined(separator: "\n"))
         appearanceRaw = store.string(forKey: "appearance") ?? AppearanceOption.system.rawValue
         attachmentStorageModeRaw = store.string(forKey: "attachmentStorageMode") ?? AttachmentStorageMode.copied.rawValue
         lastBackupDate = store.object(forKey: "lastBackupDate") as? Date

@@ -116,7 +116,7 @@ enum AssistantToolCatalog {
 
     // MARK: Tools
 
-    static let tools: [AssistantTool] = readTools + writeTools + recordTools + linkTools + batchTools + libraryTools + transferTools + settingsTools + reportTools
+    static let tools: [AssistantTool] = readTools + writeTools + recordTools + linkTools + batchTools + libraryTools + transferTools + settingsTools + emailDirectionTools + reportTools
 
     static let readTools: [AssistantTool] = [
         AssistantTool(

@@ -590,7 +590,7 @@ extension CustodianAssistantToolbox {
         let replySummary = try arguments.string("summary") ?? ""
         if replyKind == nil, !replySummary.isEmpty { throw AssistantToolError.invalid("summary goes with reply_kind.") }
         let allowMismatch = try arguments.bool("allow_mismatch") ?? false
-        let isOutgoing = !settings.requesterEmail.isEmpty && parsed.from.localizedCaseInsensitiveContains(settings.requesterEmail)
+        let isOutgoing = settings.direction(ofSender: parsed.from) == .outgoing
         if isOutgoing, replyKind != nil {
             throw AssistantToolError.invalid("This is a message you sent, not a reply from the agency; file it without reply_kind.")
         }
@@ -669,7 +669,7 @@ extension CustodianAssistantToolbox {
             threadMessageIDs: request.emailList.map(\.messageID),
             confirmationNumber: request.confirmationNumber,
             referenceNumber: request.registerID,
-            requesterEmail: settings.requesterEmail
+            requesterEmail: settings.ownAddresses.joined(separator: " ")
         )
         let message = CorrespondenceMatch.Message(
             from: parsed.from, to: parsed.to, isOutgoing: isOutgoing,
@@ -681,7 +681,7 @@ extension CustodianAssistantToolbox {
                 guard other.uid != request.uid, let otherAgency = other.agency else { return false }
                 let otherFacts = CorrespondenceMatch.RequestFacts(
                     agencyText: [other.recipient, otherAgency.email, otherAgency.website, otherAgency.portalURL],
-                    requesterEmail: settings.requesterEmail
+                    requesterEmail: settings.ownAddresses.joined(separator: " ")
                 )
                 if case .matches = CorrespondenceMatch.verdict(for: message, on: otherFacts) { return true }
                 return false

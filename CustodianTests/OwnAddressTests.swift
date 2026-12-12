@@ -377,8 +377,10 @@ struct RecomputeDirectionToolTests {
         _ = file("clerk@sampleton.example", .incoming, on: fixture.overdue, in: fixture)
         try fixture.context.save()
         let result = await fixture.call("recompute_email_direction")
-        #expect(result.isError)
-        #expect(result.errorCode == "invalid_arguments")
+        #expect(!result.isError)
+        #expect(result["changed"]?.numberValue == 0)
+        #expect(result["checked"]?.numberValue == 1)
+        #expect(fixture.overdue.eventList.filter { $0.title == "Email Direction Corrected" }.isEmpty)
     }
 
     @Test("Read-only access can't run it")
