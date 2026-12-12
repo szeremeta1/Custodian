@@ -34,7 +34,7 @@ extension CustodianAssistantToolbox {
             return .unchanged(
                 request: requests.count == 1 ? requests.first : nil,
                 summary: "Checked \(checked) saved email\(checked == 1 ? "" : "s"): none needed a new direction",
-                result: ["checked": .int(checked), "changed": .int(0), "emails": .array([]),
+                result: ["emails_checked": .int(checked), "emails_changed": .int(0), "emails": .array([]),
                          "own_addresses": .array(settings.ownAddresses.map(JSONValue.string))]
             )
         }
@@ -69,7 +69,7 @@ extension CustodianAssistantToolbox {
                     "now": .string(item.now.rawValue),
                 ]
             }
-            return (["checked": .int(checked), "changed": .int(done.count), "emails": .array(changed)], requests.count == 1 ? requests.first : nil)
+            return (["emails_checked": .int(checked), "emails_changed": .int(done.count), "emails": .array(changed)], requests.count == 1 ? requests.first : nil)
         }
         change.recorder = recorder
         return change

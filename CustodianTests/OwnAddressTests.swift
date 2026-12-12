@@ -350,8 +350,8 @@ struct RecomputeDirectionToolTests {
 
         let result = await fixture.call("recompute_email_direction")
         #expect(!result.isError)
-        #expect(result["changed"]?.numberValue == 2)
-        #expect(result["checked"]?.numberValue == 3)
+        #expect(result["emails_changed"]?.numberValue == 2)
+        #expect(result["emails_checked"]?.numberValue == 3)
         #expect(one.direction == .outgoing)
         #expect(two.direction == .outgoing)
         #expect(agency.direction == .incoming)
@@ -383,8 +383,9 @@ struct RecomputeDirectionToolTests {
         try fixture.context.save()
         let result = await fixture.call("recompute_email_direction")
         #expect(!result.isError)
-        #expect(result["changed"]?.numberValue == 0)
-        #expect(result["checked"]?.numberValue == 1)
+        #expect(result["changed"]?.boolValue == false)
+        #expect(result["emails_changed"]?.numberValue == 0)
+        #expect(result["emails_checked"]?.numberValue == 1)
         #expect(fixture.overdue.eventList.filter { $0.title == "Email Direction Corrected" }.isEmpty)
     }
 
