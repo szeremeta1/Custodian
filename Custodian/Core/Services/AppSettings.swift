@@ -110,6 +110,10 @@ final class AppSettings {
     /// `RequestFilterService`).
     var smartListsJSON: String { didSet { store.set(smartListsJSON, forKey: "smartLists") } }
 
+    // MARK: Printing
+    /// Settings → Printing, as JSON (see `PrintProfile`).
+    var printProfileJSON: String { didSet { store.set(printProfileJSON, forKey: "printProfile") } }
+
     // MARK: Reports
     /// The user's saved reports, as JSON (see `ReportingService`).
     var savedReportsJSON: String { didSet { store.set(savedReportsJSON, forKey: "savedReports") } }
@@ -223,6 +227,7 @@ final class AppSettings {
         sampleDataBatchID = store.string(forKey: "sampleDataBatchID") ?? ""
         importMappingPresetsData = store.data(forKey: "importMappingPresets")
         savedReportsJSON = store.string(forKey: "savedReports") ?? ""
+        printProfileJSON = store.string(forKey: "printProfile") ?? ""
         smartListsJSON = store.string(forKey: "smartLists") ?? ""
         assistantAccessEnabled = store.bool(forKey: "assistantAccessEnabled")
         assistantAccessModeRaw = store.string(forKey: "assistantAccessMode") ?? AssistantAccessMode.readOnly.rawValue
@@ -275,6 +280,17 @@ final class AppSettings {
             allowedWorkspaceIDs: assistantLimitsWorkspaces ? Set(assistantWorkspaceIDs) : nil,
             allowsRequestsWithoutWorkspace: assistantAllowsNoWorkspace
         )
+    }
+
+    /// What Settings → Printing holds; the defaults until the user changes something.
+    var printProfile: PrintProfile {
+        get { PrintProfile.decoded(from: printProfileJSON) }
+        set { printProfileJSON = newValue.clamped.encoded() }
+    }
+
+    /// The Requester settings as the sender block a printout can use.
+    var printRequesterIdentity: PrintIdentity {
+        PrintIdentity(name: requesterName, address: requesterAddress, phone: requesterPhone, email: requesterEmail)
     }
 
     var preferredEmailClient: PreferredEmailClient {
