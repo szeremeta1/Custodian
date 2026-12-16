@@ -101,6 +101,8 @@ struct PrintSamplesTests {
         let request = fixture.overdue
         for index in 1...14 {
             let email = EmailMessage(subject: "Follow-up \(index) on council minutes", sender: index.isMultiple(of: 2) ? "clerk@example.gov" : "jordan@example.org", recipients: index.isMultiple(of: 2) ? "jordan@example.org" : "clerk@example.gov")
+            // Direction is filed with the message: mail from the requester's own address is sent.
+            email.direction = fixture.environment.settings.direction(ofSender: email.sender)
             email.sentAt = Calendar.current.date(byAdding: .day, value: index, to: now.addingTimeInterval(-40 * 86_400))
             email.bodyPreview = "Message \(index): a short exchange about the status of the request, the expected date of the response and the format of the records."
             email.request = request
@@ -140,6 +142,19 @@ struct PrintSamplesTests {
         let report = try Self.write(printing.render(printing.reportJob(result: result, subtitle: "Sample investigation", name: definition.name), profile: reportProfile), as: "04-report-a4.pdf")
         #expect(report.pageCount >= 1)
         #expect(report.string?.contains("CONFIDENTIAL") == true)
+
+        // 4b. The Outcomes report Alex flagged: counts, percent and median days beside every outcome.
+        let outcomesDefinition = try #require(ReportLibrary.all.first { $0.name == "Outcomes" })
+        let outcomes = fixture.environment.reporting.run(outcomesDefinition, requests: fixture.requests, asOf: now)
+        let outcomesPDF = try Self.write(printing.render(printing.reportJob(result: outcomes, subtitle: "\(outcomes.matchedRequestCount) requests · All Workspaces", name: outcomesDefinition.name), profile: try Self.profile()), as: "08-report-outcomes.pdf")
+        #expect(outcomesPDF.string?.contains("Median Days to Resolve") == true)
+        #expect(outcomes.columns.count >= 3)
+
+        // 4c. The widest report (16 columns): every header and value still on the page.
+        let registerDefinition = try #require(ReportLibrary.all.first { $0.id.hasSuffix("register") })
+        let register = fixture.environment.reporting.run(registerDefinition, requests: fixture.requests, asOf: now)
+        let registerPDF = try Self.write(printing.render(printing.reportJob(result: register, subtitle: "Sample investigation", name: registerDefinition.name), profile: try Self.profile()), as: "09-report-register-wide.pdf")
+        #expect(registerPDF.string?.contains("Acknowledged") == true)
 
         // 5. A received record, stamped with page IDs.
         let responseText = (1...5).map { "Section \($0). The agency states that responsive records are enclosed, subject to the redactions noted. " + String(repeating: "Details of the response follow. ", count: 14) }.joined(separator: "\n\n")

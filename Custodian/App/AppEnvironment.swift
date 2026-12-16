@@ -110,7 +110,7 @@ final class AppEnvironment {
         let intelligence = RequestIntelligenceFactory.make()
 
         self.email = EmailService()
-        self.printing = PrintService(settings: settings, statusCatalog: statusCatalog, lawRegistry: lawRegistry)
+        self.printing = PrintService(settings: settings, statusCatalog: statusCatalog, lawRegistry: lawRegistry, agenda: agenda)
         let appLock = AppLockService(settings: settings)
         self.appLock = appLock
         let generator = RequestGeneratorService(lawRegistry: lawRegistry)

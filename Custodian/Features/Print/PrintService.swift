@@ -38,7 +38,11 @@ final class PrintService {
     /// The last failure, for tests and for the alert.
     private(set) var lastError: String?
 
-    init(settings: AppSettings, statusCatalog: StatusCatalog, lawRegistry: LawRegistry) {
+    /// Where a request stands beside its legal clock (overdue, chased and waiting, no legal deadline).
+    let agenda: DeadlineAgendaService?
+
+    init(settings: AppSettings, statusCatalog: StatusCatalog, lawRegistry: LawRegistry, agenda: DeadlineAgendaService? = nil) {
+        self.agenda = agenda
         self.settings = settings
         self.statusCatalog = statusCatalog
         self.lawRegistry = lawRegistry

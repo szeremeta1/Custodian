@@ -151,6 +151,7 @@ enum CaseFilePrintBuilder {
         profile: PrintProfile,
         statusName: String,
         lawName: String,
+        deadline: DeadlineAssessment? = nil,
         now: Date = .now,
         calendar: Calendar = .current
     ) -> PrintDocument {
@@ -190,12 +191,18 @@ enum CaseFilePrintBuilder {
 
         if sections.deadlines {
             var pairs: [PrintKeyValue] = []
-            if let due = request.effectiveDueDate {
+            if deadline?.hasNoLegalDeadline == true {
+                // No statute gives the agency a deadline: any date it named is an estimate.
+                pairs.append(.init(label: "Response due", value: "No legal deadline"))
+            } else if let due = request.effectiveDueDate {
                 pairs.append(.init(label: "Response due", value: day(due) + (request.dueDateBasis.map { " (\($0.displayName.lowercased()))" } ?? "")))
             } else {
                 pairs.append(.init(label: "Response due", value: request.submittedAt == nil ? "Starts when filed" : "No fixed deadline"))
             }
-            if let statutory = request.statutoryDueAt, statutory != request.effectiveDueDate { pairs.append(.init(label: "Statutory date", value: day(statutory))) }
+            if let standing = deadline?.summaryText, deadline?.phase != .inactive || deadline?.hasNoLegalDeadline == true {
+                pairs.append(.init(label: "Standing", value: standing))
+            }
+            if let statutory = request.statutoryDueAt, deadline?.hasNoLegalDeadline != true, statutory != request.effectiveDueDate { pairs.append(.init(label: "Statutory date", value: day(statutory))) }
             if let extended = request.extendedDueAt { pairs.append(.init(label: "Extended to", value: day(extended))) }
             if let notice = request.extensionNoticeOn { pairs.append(.init(label: "Extension notice", value: day(notice) + (request.extensionNoticeWasLate ? " (after the original deadline)" : ""))) }
             if let stated = request.agencyStatedDueAt { pairs.append(.init(label: "Agency's stated date", value: day(stated))) }
@@ -230,7 +237,7 @@ enum CaseFilePrintBuilder {
                 blocks.append(.note("No correspondence filed."))
             } else {
                 blocks.append(.table(PrintTable(
-                    columns: [.init(title: "Date", weight: 1.1), .init(title: "", weight: 0.9), .init(title: "From → To", weight: 2.6), .init(title: "Subject", weight: 2.6)],
+                    columns: [.init(title: "Date", weight: 1.1), .init(title: "Direction", weight: 1), .init(title: "From → To", weight: 2.6), .init(title: "Subject", weight: 2.6)],
                     rows: emails.map { [day($0.sentAt ?? $0.addedAt), $0.direction.displayName, "\($0.sender) → \($0.recipients)", $0.subject] }
                 )))
                 if sections.correspondenceBodies {

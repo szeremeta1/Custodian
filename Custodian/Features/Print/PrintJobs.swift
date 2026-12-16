@@ -33,8 +33,10 @@ extension PrintService {
     func caseFileJob(for request: RecordsRequest) -> PrintJob {
         let status = statusCatalog.name(for: request.statusKey)
         let law = lawRegistry.law(id: request.lawID)?.displayName ?? request.lawID
+        let agenda = self.agenda
         return PrintJob(title: "Case file: \(request.displayTitle)", kind: .caseFile, suggestedFileName: Self.fileName("Case file \(request.displayTitle)"), hasSections: true) { profile, identity in
-            let document = CaseFilePrintBuilder.document(for: request, profile: profile, statusName: status, lawName: law)
+            let deadline = agenda?.assessment(for: request)
+            let document = CaseFilePrintBuilder.document(for: request, profile: profile, statusName: status, lawName: law, deadline: deadline)
             return PrintEngine.render(document, profile: profile, identity: identity)
         }
     }
