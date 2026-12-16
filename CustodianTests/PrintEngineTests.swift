@@ -133,6 +133,9 @@ struct PrintSettingsTests {
         let text = PrintTokens.expand("{{title}} · {{Reference}} · {{AGENCY}} · {{NAME}} · {{PAGE}}/{{PAGES}}", info: info, page: 2, pageCount: 5)
         #expect(text == "Council minutes · R-7 · Township of Example · Casey · 2/5")
         #expect(PrintTokens.expand("no tokens", info: info, page: 1, pageCount: 1) == "no tokens")
+        let blank = PrintJobInfo(title: "T", reference: "", agency: "", name: "Casey", date: .now)
+        #expect(PrintTokens.expand("{{REFERENCE}} · {{NAME}}", info: blank, page: 1, pageCount: 1) == "Casey")
+        #expect(PrintTokens.expand("{{REFERENCE}} · {{AGENCY}}", info: blank, page: 1, pageCount: 1) == "")
     }
 
     @Test("Date stamps in each style")
@@ -617,5 +620,47 @@ struct PrintBuilderTests {
         let agency = try #require(request.agency)
         let doc = AgencySummaryPrintBuilder.document(for: agency, scorecard: environment.reporting.scorecard(for: agency), requests: agency.requestList, statusName: { _ in "Open" })
         #expect(doc.allText.contains("Council minutes") && doc.allText.contains("Township of Example") && doc.allText.contains("555-0111"))
+    }
+}
+
+// MARK: - The print system
+
+@Suite("Printing: through the print system")
+@MainActor
+struct PrintOperationTests {
+    @Test("An NSPrintOperation over the engine's pages saves a PDF with the same pages")
+    func printToFile() throws {
+        let output = try #require(PrintEngine.render(PrintRenderingTests.longLetter(), profile: .standard, identity: PrintRenderingTests.identity))
+        #expect(output.pageCount > 2)
+        let paper = CGSize(width: 612, height: 792)
+        let view = PrintPagesView(provider: { output }, paper: { paper })
+
+        let url = FileManager.default.temporaryDirectory.appending(path: "print-op-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let info = NSPrintInfo(dictionary: [:])
+        info.jobDisposition = .save
+        info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = url
+        info.paperSize = paper
+        info.topMargin = 0; info.bottomMargin = 0; info.leftMargin = 0; info.rightMargin = 0
+        info.horizontalPagination = .fit
+        let operation = NSPrintOperation(view: view, printInfo: info)
+        operation.showsPrintPanel = false
+        operation.showsProgressPanel = false
+        #expect(operation.run())
+
+        let saved = try #require(PDFDocument(url: url))
+        #expect(saved.pageCount == output.pageCount)
+        #expect(saved.string?.contains("Paragraph 40.") == true)
+        #expect(saved.string?.contains("Page 1 of \(output.pageCount)") == true)
+    }
+
+    @Test("The view reports one print page per PDF page")
+    func pageRange() throws {
+        let output = try #require(PrintEngine.render(PrintRenderingTests.longLetter(), profile: .standard, identity: PrintIdentity()))
+        let view = PrintPagesView(provider: { output }, paper: { CGSize(width: 612, height: 792) })
+        var range = NSRange()
+        #expect(view.knowsPageRange(&range))
+        #expect(range == NSRange(location: 1, length: output.pageCount))
+        #expect(view.rectForPage(2) == NSRect(x: 0, y: 792, width: 612, height: 792))
     }
 }

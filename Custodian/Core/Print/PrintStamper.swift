@@ -39,7 +39,17 @@ nonisolated enum PrintTokens {
         for (token, value) in values {
             result = result.replacingOccurrences(of: token, with: value, options: [.caseInsensitive])
         }
-        return result
+        return tidy(result)
+    }
+
+    /// A token that came out empty leaves no stray separator behind: "{{REFERENCE}} · {{NAME}}" with no
+    /// reference is just the name, and with neither it is nothing.
+    static func tidy(_ text: String) -> String {
+        let separators = CharacterSet(charactersIn: "·•|-–—,;:/").union(.whitespaces)
+        var parts = text.components(separatedBy: " · ")
+        parts = parts.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let joined = parts.joined(separator: " · ")
+        return joined.trimmingCharacters(in: separators).isEmpty ? "" : joined
     }
 }
 
