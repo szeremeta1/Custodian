@@ -30,6 +30,8 @@ final class AppEnvironment {
     let requestFilters: RequestFilterService
     let reporting: ReportingService
     let attachmentStore: AttachmentStore
+    /// The one way anything reaches paper or a PDF file (see `PrintService`).
+    let printing: PrintService
     let ocr: OCRCoordinator
     /// Flags PDFs whose redactions left the text in the file.
     let redactions: RedactionCheckService
@@ -108,6 +110,7 @@ final class AppEnvironment {
         let intelligence = RequestIntelligenceFactory.make()
 
         self.email = EmailService()
+        self.printing = PrintService(settings: settings, statusCatalog: statusCatalog, lawRegistry: lawRegistry)
         let appLock = AppLockService(settings: settings)
         self.appLock = appLock
         let generator = RequestGeneratorService(lawRegistry: lawRegistry)

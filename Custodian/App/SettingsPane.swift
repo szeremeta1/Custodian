@@ -13,6 +13,7 @@ import SwiftUI
 nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case general
     case requester
+    case printing
     case requests
     case notifications
     case agencies
@@ -26,7 +27,7 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     /// The sidebar, top to bottom: the app and you, how requests behave,
     /// where the library lives, and who else may get in.
     static let groups: [[SettingsPane]] = [
-        [.general, .requester],
+        [.general, .requester, .printing],
         [.requests, .notifications, .agencies],
         [.storage, .backup],
         [.assistants, .security],
@@ -36,6 +37,7 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .general: "General"
         case .requester: "Requester"
+        case .printing: "Printing"
         case .notifications: "Notifications"
         case .requests: "Requests"
         case .agencies: "Agencies"
@@ -50,6 +52,7 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .general: "gearshape"
         case .requester: "person.crop.circle"
+        case .printing: "printer"
         case .notifications: "bell.badge"
         case .requests: "tray.full"
         case .agencies: "building.columns"
@@ -65,6 +68,7 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .general, .storage: .gray
         case .requester, .security: .blue
+        case .printing: .teal
         case .notifications: .red
         case .requests: .orange
         case .agencies: .indigo
@@ -81,6 +85,10 @@ nonisolated enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
              "software update", "updates", "version", "check for updates"]
         case .requester:
             ["name", "address", "email", "phone", "identity", "about you", "letters", "fees", "fee limit", "signature", "contact"]
+        case .printing:
+            ["print", "printing", "pdf", "letterhead", "logo", "watermark", "draft", "confidential", "privileged", "banner",
+             "header", "footer", "page numbers", "bates", "page id", "paper", "a4", "letter", "margins", "font", "date stamp",
+             "notes", "redact", "case file", "cover sheet", "fax"]
         case .notifications:
             ["deadlines", "reminders", "alerts", "due soon", "due today", "overdue", "business days", "reschedule",
              "follow-up", "snooze", "dock", "badge"]

@@ -31,13 +31,17 @@ struct PrintJob {
 @MainActor
 final class PrintService {
     private let settings: AppSettings
+    let statusCatalog: StatusCatalog
+    let lawRegistry: LawRegistry
     /// Print runners that are showing a panel; each removes itself when done.
     private var runners: [PrintRunner] = []
     /// The last failure, for tests and for the alert.
     private(set) var lastError: String?
 
-    init(settings: AppSettings) {
+    init(settings: AppSettings, statusCatalog: StatusCatalog, lawRegistry: LawRegistry) {
         self.settings = settings
+        self.statusCatalog = statusCatalog
+        self.lawRegistry = lawRegistry
     }
 
     /// The profile Settings holds right now.

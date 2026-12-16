@@ -5,29 +5,39 @@
 //
 //  A report typeset on US Letter pages: title block, the chart on the
 //  first page, the rows paginated with the header repeated, totals and
-//  notes at the end. Wide reports turn the page sideways. Printing uses
-//  the same PDF, so paper matches the file.
+//  notes at the end. Wide reports turn the page sideways. The paper, the
+//  margins and the page furniture (headers, "Page X of Y", watermark,
+//  page IDs) come from the printing profile; the print engine stamps them
+//  on these pages, so paper matches the file.
 //
 
 import AppKit
-import PDFKit
 import SwiftUI
 
 enum ReportPDF {
     /// Columns past which a portrait page gets too cramped.
     static let portraitColumnLimit = 6
 
-    static func pageSize(for result: ReportResult) -> CGSize {
+    static func isLandscape(_ result: ReportResult) -> Bool {
         result.columns.count > portraitColumnLimit
-            ? CGSize(width: PDFRenderer.letterSize.height, height: PDFRenderer.letterSize.width)
-            : PDFRenderer.letterSize
+    }
+
+    static func pageSize(for result: ReportResult, profile: PrintProfile = .standard) -> CGSize {
+        profile.pageSize(landscape: isLandscape(result))
+    }
+
+    /// How much of a Letter page's usable height this profile leaves, against the
+    /// half-inch margins the row counts below were set for.
+    static func heightScale(for size: CGSize, margin: CGFloat) -> Double {
+        Double((size.height - 2 * margin) / (PDFRenderer.letterSize.height - 72))
     }
 
     /// Row ranges for each page: fewer on the first page when the chart
     /// sits above the rows. Always at least one page.
-    static func pageChunks(rowCount: Int, landscape: Bool, hasChart: Bool) -> [Range<Int>] {
-        let perPage = landscape ? 24 : 34
-        let firstPage = hasChart ? perPage - (landscape ? 14 : 13) : perPage - 2
+    static func pageChunks(rowCount: Int, landscape: Bool, hasChart: Bool, heightScale: Double = 1) -> [Range<Int>] {
+        let base = landscape ? 24 : 34
+        let perPage = max(Int((Double(base) * min(heightScale, 1.25)).rounded(.down)), 8)
+        let firstPage = max(hasChart ? perPage - (landscape ? 14 : 13) : perPage - 2, 3)
         guard rowCount > 0 else { return [0..<0] }
         var chunks: [Range<Int>] = [0..<min(firstPage, rowCount)]
         var start = chunks[0].upperBound
@@ -38,17 +48,18 @@ enum ReportPDF {
         return chunks
     }
 
-    static func render(_ result: ReportResult, subtitle: String) -> Data? {
-        let size = pageSize(for: result)
+    /// The report's pages, unstamped.
+    static func render(_ result: ReportResult, subtitle: String, profile: PrintProfile = .standard) -> Data? {
+        let size = pageSize(for: result, profile: profile)
         let landscape = size.width > size.height
+        let margin = max(profile.clamped.margin, 43)
         let hasChart = ReportChartLayout.hasMarks(result, isPrinted: true)
-        let chunks = pageChunks(rowCount: result.rows.count, landscape: landscape, hasChart: hasChart)
+        let chunks = pageChunks(rowCount: result.rows.count, landscape: landscape, hasChart: hasChart, heightScale: heightScale(for: size, margin: margin))
         let generated = result.generatedAt.formatted(date: .long, time: .shortened)
         let rows = result.displayRows
         let totals = result.totals.map { $0.values.map(\.displayText) }
         // Long notes get a page of their own rather than crowding rows.
         let notesOnOwnPage = result.footnotes.count > 6
-        let pageCount = chunks.count + (notesOnOwnPage ? 1 : 0)
 
         var pages: [AnyView] = chunks.enumerated().map { index, range in
             let isLast = index == chunks.count - 1
@@ -56,8 +67,7 @@ enum ReportPDF {
                 ReportPDFPage(
                     title: result.title,
                     subtitle: "\(subtitle) · Generated \(generated)",
-                    pageNumber: index + 1,
-                    pageCount: pageCount
+                    margin: margin
                 ) {
                     VStack(alignment: .leading, spacing: 12) {
                         if index == 0, hasChart {
@@ -80,30 +90,13 @@ enum ReportPDF {
         }
         if notesOnOwnPage {
             pages.append(AnyView(
-                ReportPDFPage(title: "\(result.title): Notes", subtitle: subtitle, pageNumber: pageCount, pageCount: pageCount) {
+                ReportPDFPage(title: "\(result.title): Notes", subtitle: subtitle, margin: margin) {
                     ReportPDFNotes(notes: result.footnotes)
                 }
                 .environment(\.colorScheme, .light)
             ))
         }
         return PDFRenderer.renderPages(pages, pageSize: size)
-    }
-
-    /// Shows the standard print panel for a rendered report.
-    static func print(_ data: Data, jobTitle: String) {
-        guard let document = PDFDocument(data: data) else { return }
-        let info = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo.shared
-        if let page = document.page(at: 0) {
-            let bounds = page.bounds(for: .mediaBox)
-            info.orientation = bounds.width > bounds.height ? .landscape : .portrait
-        }
-        guard let operation = document.printOperation(for: info, scalingMode: .pageScaleToFit, autoRotate: true) else { return }
-        operation.jobTitle = jobTitle
-        if let window = NSApp.keyWindow {
-            operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
-        } else {
-            operation.run()
-        }
     }
 }
 
@@ -112,8 +105,7 @@ enum ReportPDF {
 private struct ReportPDFPage<Content: View>: View {
     let title: String
     let subtitle: String
-    let pageNumber: Int
-    let pageCount: Int
+    let margin: CGFloat
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -127,15 +119,8 @@ private struct ReportPDFPage<Content: View>: View {
             }
             content
             Spacer(minLength: 0)
-            HStack {
-                Text("Custodian")
-                Spacer()
-                Text("Page \(pageNumber) of \(pageCount)")
-            }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
         }
-        .padding(36)
+        .padding(margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(.white)
     }

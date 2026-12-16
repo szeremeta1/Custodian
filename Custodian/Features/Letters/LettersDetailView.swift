@@ -8,6 +8,7 @@
 //  writes and its wording.
 //
 
+import SwiftData
 import SwiftUI
 
 struct LettersDetailView: View {

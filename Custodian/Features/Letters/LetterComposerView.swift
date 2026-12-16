@@ -157,6 +157,11 @@ struct LetterComposerView: View {
         }
         .navigationTitle("Letters")
         .navigationSubtitle(template.displayName)
+        .focusedSceneValue(\.printCommand, document.body.isEmpty ? nil : PrintCommand(
+            subject: "Letter",
+            print: { printLetter() },
+            saveAsPDF: { exportPDF() }
+        ))
         .onChange(of: template) { resetComposerInputs() }
         .onChange(of: appState.selectedRequestForGeneration) { resetComposerInputs() }
         .toolbar {
@@ -179,11 +184,19 @@ struct LetterComposerView: View {
                 .help("Copy the document text")
 
                 Button {
+                    printLetter()
+                } label: {
+                    Label("Print", systemImage: "printer")
+                }
+                .help("Print the letter with your letterhead, page numbers and the rest of Settings → Printing")
+                .disabled(document.body.isEmpty)
+
+                Button {
                     exportPDF()
                 } label: {
                     Label("Export PDF", systemImage: "arrow.down.doc")
                 }
-                .help("Save as PDF")
+                .help("Save as PDF, with the same letterhead and page furniture as a printout")
 
                 Button {
                     emailDocument()
@@ -249,14 +262,23 @@ struct LetterComposerView: View {
         }
     }
 
-    private func exportPDF() {
+    private var printJob: PrintJob {
         let document = document
-        guard let data = PDFRenderer.renderLetter(title: document.title, body: effectiveBody) else { return }
-        ExportService.save(
-            data: data,
-            suggestedName: document.suggestedFileName + ".pdf",
-            contentType: .pdf
+        return environment.printing.letterJob(
+            title: document.title,
+            body: effectiveBody,
+            fileName: document.suggestedFileName,
+            agency: environment.generator.recipientAgency(selected: selectedAgency, request: request, template: template)?.displayName ?? "",
+            reference: request.map { [$0.registerID, $0.confirmationNumber].first { !$0.isEmpty } ?? "" } ?? ""
         )
+    }
+
+    private func printLetter() {
+        environment.printing.present(printJob)
+    }
+
+    private func exportPDF() {
+        environment.printing.saveAsPDF(printJob)
     }
 
     private func emailDocument() {

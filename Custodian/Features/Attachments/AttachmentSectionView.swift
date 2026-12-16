@@ -162,6 +162,7 @@ struct AttachmentRowView: View {
                     NSWorkspace.shared.activateFileViewerSelecting([original])
                 }
             }
+            Button("Print with Page Stamps…") { printStamped() }
             Divider()
             AttachmentAuthenticityMenu(attachment: attachment)
             if attachment.ocrState == .failed || attachment.ocrState == .completed {
@@ -226,5 +227,17 @@ struct AttachmentRowView: View {
 
     private func preview() {
         quickLookURL = environment.ocr.fileURL(for: attachment)
+    }
+
+    /// A copy of the document with the Printing page furniture and Bates-style page IDs on every page.
+    private func printStamped() {
+        guard let url = environment.ocr.fileURL(for: attachment) else {
+            NSAlert(error: PrintSourceError.unreadable.alertError).runModal()
+            return
+        }
+        switch environment.printing.stampedDocumentJob(title: attachment.fileName, url: url, request: attachment.request) {
+        case .success(let job): environment.printing.present(job)
+        case .failure(let error): NSAlert(error: error.alertError).runModal()
+        }
     }
 }

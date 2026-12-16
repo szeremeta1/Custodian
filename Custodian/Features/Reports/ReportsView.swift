@@ -102,6 +102,11 @@ struct ReportDetailView: View {
             .inspectorColumnWidth(min: 300, ideal: 340, max: 460)
         }
         .toolbar { toolbar(result) }
+        .focusedSceneValue(\.printCommand, result.isEmpty ? nil : PrintCommand(
+            subject: "Report",
+            print: { printReport(result) },
+            saveAsPDF: { exportPDF(result) }
+        ))
         .sheet(isPresented: $isSavingAs) {
             SaveReportSheet(initialName: original.isBuiltIn ? draft.name : "\(draft.name) Copy") { name in
                 let saved = environment.reporting.save(draft.savedCopy(named: name))
@@ -136,7 +141,7 @@ struct ReportDetailView: View {
                 Button("CSV…") { exportCSV(result) }
                 Button("PDF…") { exportPDF(result) }
                 Divider()
-                Button("Print…") { print(result) }
+                Button("Print…") { printReport(result) }
             }
             .disabled(result.isEmpty)
             .help(result.isEmpty ? "Nothing to export" : "Export or print this report")
@@ -210,20 +215,16 @@ struct ReportDetailView: View {
         ExportService.save(data: Data(text.utf8), suggestedName: "\(fileName).\(format.fileExtension)", contentType: format.contentType)
     }
 
-    private func exportPDF(_ result: ReportResult) {
-        guard let data = ReportPDF.render(result, subtitle: subtitle(result)) else {
-            errorMessage = "The report could not be rendered as a PDF."
-            return
-        }
-        ExportService.save(data: data, suggestedName: "\(fileName).pdf", contentType: .pdf)
+    private func printJob(_ result: ReportResult) -> PrintJob {
+        environment.printing.reportJob(result: result, subtitle: subtitle(result), name: draft.name)
     }
 
-    private func print(_ result: ReportResult) {
-        guard let data = ReportPDF.render(result, subtitle: subtitle(result)) else {
-            errorMessage = "The report could not be prepared for printing."
-            return
-        }
-        ReportPDF.print(data, jobTitle: draft.name)
+    private func exportPDF(_ result: ReportResult) {
+        environment.printing.saveAsPDF(printJob(result))
+    }
+
+    private func printReport(_ result: ReportResult) {
+        environment.printing.present(printJob(result))
     }
 }
 

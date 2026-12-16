@@ -88,6 +88,7 @@ private struct SettingsPaneContent: View {
         switch pane {
         case .general: GeneralSettingsPane()
         case .requester: RequesterSettingsPane()
+        case .printing: PrintSettingsPane()
         case .requests: RequestsSettingsPane()
         case .notifications: NotificationSettingsPane()
         case .agencies: AgencyDirectorySettingsPane()
