@@ -40,6 +40,17 @@ extension CustodianAssistantToolbox {
     }
 
     func deadlineJSON(_ assessment: DeadlineAssessment) -> JSONValue {
+        switch assessment.standing {
+        case .none:
+            break
+        case .chased(let lastChase, let until, let replied):
+            var object: [String: JSONValue] = ["state": "chased_waiting", "last_follow_up": day(lastChase), "waiting_until": day(until)]
+            if case .overdue(let days) = assessment.phase { object["business_days_overdue"] = .int(days) }
+            if let replied { object["agency_replied"] = day(replied) }
+            return .object(object)
+        case .noLegalDeadline(let followUp):
+            return ["state": "no_legal_deadline", "follow_up_date": day(followUp)]
+        }
         switch assessment.phase {
         case .inactive:
             return ["state": "none"]
@@ -59,7 +70,10 @@ extension CustodianAssistantToolbox {
     func deadlineJSON(_ assessment: DeadlineAssessment, request: RecordsRequest) -> JSONValue {
         var object = deadlineJSON(assessment).objectValue ?? [:]
         guard assessment.phase != .inactive else { return .object(object) }
-        object["past_due"] = .bool(assessment.isOverdue)
+        // past_due is the legal fact; overdue is whether it is ours to act
+        // on (false while a chase sent after the due date waits).
+        object["past_due"] = .bool(assessment.isPastDue)
+        object["overdue"] = .bool(assessment.isOverdue)
         object["earliest_chase_date"] = day(deadlineEngine.earliestChaseDate(for: request))
         return .object(object)
     }

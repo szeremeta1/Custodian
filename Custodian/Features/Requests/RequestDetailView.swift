@@ -26,6 +26,7 @@ struct RequestDetailView: View {
     @State private var isFeeSheetPresented = false
     @State private var isMilestoneSheetPresented = false
     @State private var isContactSheetPresented = false
+    @State private var isFollowUpLogPresented = false
     @State private var isLinkSheetPresented = false
     @State private var isReleaseSheetPresented = false
     @State private var isFollowUpPresented = false
@@ -94,7 +95,9 @@ struct RequestDetailView: View {
                 RequestTimelineView(
                     request: request,
                     isMilestoneSheetPresented: $isMilestoneSheetPresented,
-                    isContactSheetPresented: $isContactSheetPresented
+                    isContactSheetPresented: $isContactSheetPresented,
+                    isFollowUpLogPresented: $isFollowUpLogPresented,
+                    canLogFollowUp: request.submittedAt != nil
                 )
             }
             .padding(24)
@@ -171,6 +174,7 @@ struct RequestDetailView: View {
         .sheet(isPresented: $isFeeSheetPresented) { FeeSheet(request: request) }
         .sheet(isPresented: $isMilestoneSheetPresented) { MilestoneSheet(request: request) }
         .sheet(isPresented: $isContactSheetPresented) { LogContactSheet(request: request) }
+        .sheet(isPresented: $isFollowUpLogPresented) { LogFollowUpSheet(request: request) }
         .sheet(isPresented: $isLinkSheetPresented) { LinkRequestSheet(request: request) }
         .sheet(isPresented: $isReleaseSheetPresented) { ReleaseSheet(request: request, entry: nil) }
         .sheet(isPresented: $isFollowUpPresented) { FollowUpSheet(request: request) }
@@ -294,6 +298,7 @@ struct RequestDetailView: View {
             addFee: { isFeeSheetPresented = true },
             recordRelease: { isReleaseSheetPresented = true },
             logContact: { isContactSheetPresented = true },
+            logFollowUp: submitted ? { isFollowUpLogPresented = true } : nil,
             linkRequest: { isLinkSheetPresented = true },
             startAppeal: canStartAppeal ? { isStartAppealPresented = true } : nil,
             draftFollowUp: hasIntelligence && submitted ? { isFollowUpPresented = true } : nil,

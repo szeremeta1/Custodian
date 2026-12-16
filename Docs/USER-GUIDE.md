@@ -156,7 +156,13 @@ The dashboard is today's work: what needs you now, and nothing else.
   calendar-day countdowns ("36 days to file").
 - **Stat cards:** overdue (and how late the oldest is), due this week,
   follow-ups due, and open requests. Hover a card for what it counts.
-- **Needs Attention:** overdue requests, most overdue first.
+- **Needs Attention:** overdue requests, most overdue first: past their
+  due date with nothing sent by you since, or chased and still unanswered
+  on the follow-up date.
+- **Chased, Waiting:** requests past their due date that you chased
+  after it, soonest follow-up first. They aren't counted as overdue;
+  each shows "Chased, waiting to Dec 22" and returns to Needs Attention
+  on that day if the agency hasn't answered.
 - **Follow-Ups Due:** requests whose follow-up date has arrived, longest
   waiting first.
 - **To Review:** imported documents still waiting in the review tray;
@@ -418,13 +424,31 @@ withheld, and each release is noted on the timeline.
 timeline) records a phone call, a portal message or a conversation in
 person: who it was with, what was said and what the agency promised.
 It becomes a timeline entry, sealed like the rest, so "the clerk said
-Friday" has a dated record.
+Friday" has a dated record. A contact logged after the due date counts
+as a chase (see below).
+
+### Logging a follow-up
+
+**Request → Log Follow-Up…** (also **Log Follow-Up** above the
+timeline) records a follow-up you sent the agency: how it went (email,
+portal, phone, letter, a request for mediation), what it asked and when
+to follow up again, five business days later unless you change it (a
+final notice that gives the agency ten working days, say). An email you
+sent and filed on the request counts as a follow-up on its own, and so
+do a logged contact and an appeal.
+
+A request past its due date that you chased after that date is **Chased,
+Waiting**: not overdue, and not in the Overdue count, until its next
+follow-up date. If the agency hasn't answered by then it is overdue
+again and its follow-up is due. A chase on the due date itself doesn't
+count: the agency still had the rest of that day.
 
 ### Follow-ups and snooze
 
 Every open request has a follow-up date: the business day after its
 due date, or twenty weekdays after the last contact when no statute sets
-a clock. The agency has until the end of the due date, so a request is
+a clock, or five business days after a follow-up you sent after the due
+date. The agency has until the end of the due date, so a request is
 never overdue, and never due a follow-up, on the due date itself. When
 the agency gives a later date than the law's (a receipt that says "due
 December 3"), that date is the due date. When it arrives the
@@ -446,8 +470,12 @@ from:
 A snooze that would end on a weekend or a holiday ends the next business
 day. Each snooze is logged on the timeline and can be undone. Snoozing
 only moves the follow-up date: the response deadline is untouched, and an
-overdue request stays overdue. For a date further out, use **Set
-Follow-Up Date…** on the Tracking card.
+overdue request stays overdue until you log the follow-up you sent. For a
+date further out, use **Set Follow-Up Date…** on the Tracking card.
+
+A request under no statute (Other or No Statute), or under a law with no
+fixed response period, has **No legal deadline**: it is never overdue,
+and a date the agency gave it is followed up, not counted against it.
 
 ### The Dock badge and the menu bar
 

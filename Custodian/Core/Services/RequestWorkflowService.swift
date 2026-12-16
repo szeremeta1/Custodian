@@ -675,6 +675,43 @@ final class RequestWorkflowService {
         rescheduleNotifications(context: context)
     }
 
+    /// Records a follow-up we sent the agency (a chase, a status inquiry,
+    /// a request for mediation) and when to follow up next. After the due
+    /// date it takes the request off the Overdue list: it waits, shown as
+    /// chased, until `nextFollowUp` (by default a working week after the
+    /// chase, `FollowUpPolicy.chaseWindowBusinessDays`) and is overdue
+    /// again if that day comes with no answer. Returns the next date.
+    @discardableResult
+    func logFollowUp(
+        _ request: RecordsRequest,
+        channel: FollowUpChannel? = nil,
+        summary: String = "",
+        on date: Date = .now,
+        nextFollowUp: Date? = nil,
+        context: ModelContext
+    ) -> Date? {
+        let next = nextFollowUp.map { deadlineEngine.calendar.startOfDay(for: $0) }
+        var lines: [String] = []
+        let summary = summary.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !summary.isEmpty { lines.append(summary) }
+        if let channel { lines.append("Via \(channel.displayName.lowercased()).") }
+        if let next { lines.append("Follow up again on \(Formatters.date.string(from: next)).") }
+        appendEvent(.followUpSent, to: request, detail: lines.joined(separator: "\n"), occurredAt: date)
+        // A date chosen here replaces the old one. Without one, a manual
+        // date on or before this chase gives way to the computed date
+        // (FollowUpPolicy), so nothing stale holds the request.
+        if let next {
+            request.followUpOverrideAt = next
+        } else if let override = request.followUpOverrideAt,
+                  deadlineEngine.calendar.startOfDay(for: override) <= deadlineEngine.calendar.startOfDay(for: date) {
+            request.followUpOverrideAt = nil
+        }
+        request.updatedAt = .now
+        save(context, undoName: "Log Follow-Up")
+        rescheduleNotifications(context: context)
+        return deadlineEngine.followUpDate(for: request, statusCatalog: statusCatalog)
+    }
+
     /// Puts off a follow-up that has come due: the request leaves every
     /// Follow up badge, filter and count until the snoozed day, when it
     /// is due (and reminds) again. Stored as the manual follow-up date,
@@ -877,6 +914,13 @@ final class RequestWorkflowService {
                let sent = parsed.date, sent <= Date.now,
                request.lastReplyAt.map({ $0 < sent }) ?? true {
                 request.lastReplyAt = sent
+                request.updatedAt = .now
+                rescheduleAfterSave = true
+            }
+            // A message we sent is a chase: after the due date it moves the
+            // follow-up date a working week on (FollowUpPolicy) and takes the
+            // request off the Overdue list until then.
+            if countsAsReply, message.direction == .outgoing, parsed.date != nil {
                 request.updatedAt = .now
                 rescheduleAfterSave = true
             }
@@ -1115,7 +1159,10 @@ final class RequestWorkflowService {
         let requests = ((try? context.fetch(FetchDescriptor<RecordsRequest>())) ?? []).unarchived
         let leadDays = settings.notifyDueSoon ? settings.dueSoonLeadDays : 0
         var reminders: [DeadlineReminder] = requests.compactMap { request in
+            // A date the agency gave a request no law gives a deadline is
+            // an estimate: it is followed up, never announced as overdue.
             guard deadlineEngine.deadlineRuns(for: request, statusCatalog: statusCatalog),
+                  deadlineEngine.hasLegalDeadline(request),
                   let due = request.effectiveDueDate else { return nil }
             return DeadlineReminder(
                 uid: request.uid,

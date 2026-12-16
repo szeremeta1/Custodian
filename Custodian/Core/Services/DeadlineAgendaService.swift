@@ -38,8 +38,20 @@ struct AgendaEntry: Identifiable {
         "\(request.uid.uuidString)-\(kind == .response ? "response" : "appeal")"
     }
 
+    /// Overdue and ours to act on (see `DeadlineAssessment.isOverdue`).
     var isOverdue: Bool {
         kind == .response && assessment.isOverdue
+    }
+
+    /// Past due, chased after the due date, and waiting for the answer.
+    var isChasedWaiting: Bool {
+        kind == .response && assessment.isChasedWaiting
+    }
+
+    /// The next follow-up date of a chased request: what it waits until.
+    var waitingUntil: Date? {
+        if case .chased(_, let until, _) = assessment.standing { return until }
+        return nil
     }
 
     /// Late, whoever owes it: an agency's overdue response or a missed
@@ -83,6 +95,10 @@ struct DeadlineAgenda {
     /// Requests whose follow-up date is today or earlier, longest
     /// waiting first.
     let followUpsDue: [FollowUpEntry]
+    /// Responses past due that we chased after the due date and are
+    /// waiting on, soonest follow-up first. Not overdue: they return to
+    /// `overdue` when their follow-up date comes with no answer.
+    var chasedWaiting: [AgendaEntry] = []
 
     var overdueRequests: [RecordsRequest] { overdue.map(\.request) }
     var dueThisWeekRequests: [RecordsRequest] { dueThisWeek.map(\.request) }
@@ -123,11 +139,10 @@ final class DeadlineAgendaService {
     /// calendar days and isn't already late — the Due This Week tile and
     /// the list filter of the same name.
     func isDueThisWeek(_ request: RecordsRequest, asOf now: Date = .now) -> Bool {
-        guard !request.isArchived,
-              deadlineEngine.deadlineRuns(for: request, statusCatalog: statusCatalog), let due = request.effectiveDueDate else {
-            return false
-        }
-        return isDueThisWeek(dueDate: due, assessment: assessment(for: request, asOf: now), asOf: now)
+        guard !request.isArchived else { return false }
+        let assessment = assessment(for: request, asOf: now)
+        guard let due = assessment.dueDate else { return false }
+        return isDueThisWeek(dueDate: due, assessment: assessment, asOf: now)
     }
 
     /// Whether it is time to chase a request: its follow-up date is today
@@ -141,7 +156,10 @@ final class DeadlineAgendaService {
         let calendar = deadlineEngine.calendar
         let today = calendar.startOfDay(for: now)
         let weekAhead = calendar.date(byAdding: .day, value: 7, to: today) ?? today
-        return !assessment.isOverdue && calendar.startOfDay(for: dueDate) <= weekAhead
+        // Only a deadline still to come: a past-due request we chased
+        // isn't overdue, but it isn't due this week either.
+        guard assessment.phase != .inactive, !assessment.isPastDue else { return false }
+        return calendar.startOfDay(for: dueDate) <= weekAhead
     }
 
     /// Every running deadline among `requests`. Archived requests have none.
@@ -161,12 +179,15 @@ final class DeadlineAgendaService {
                     businessDaysLate: -deadlineEngine.businessDaysUntilFollowUp(date, lawID: request.lawID, asOf: now)
                 ))
             }
-            if deadlineEngine.deadlineRuns(for: request, statusCatalog: statusCatalog), let due = request.effectiveDueDate {
+            // A request no law gives a deadline has no response entry: a
+            // date its agency gave is an estimate, followed up, not due.
+            let assessment = assessment(for: request, asOf: now)
+            if let due = assessment.dueDate {
                 responses.append(AgendaEntry(
                     request: request,
                     kind: .response,
                     dueDate: due,
-                    assessment: assessment(for: request, asOf: now),
+                    assessment: assessment,
                     appeal: nil
                 ))
             }
@@ -197,7 +218,16 @@ final class DeadlineAgendaService {
         let upNext = (responses + appeals).sorted { $0.dueDate < $1.dueDate }
 
         let followUpsDue = followUps.sorted { $0.date < $1.date }
+        let chasedWaiting = responses
+            .filter(\.isChasedWaiting)
+            .sorted { ($0.waitingUntil ?? .distantFuture, $0.dueDate) < ($1.waitingUntil ?? .distantFuture, $1.dueDate) }
 
-        return DeadlineAgenda(overdue: overdue, dueThisWeek: dueThisWeek, upNext: upNext, followUpsDue: followUpsDue)
+        return DeadlineAgenda(
+            overdue: overdue,
+            dueThisWeek: dueThisWeek,
+            upNext: upNext,
+            followUpsDue: followUpsDue,
+            chasedWaiting: chasedWaiting
+        )
     }
 }

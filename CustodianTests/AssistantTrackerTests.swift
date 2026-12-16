@@ -54,7 +54,8 @@ struct AssistantOtherLawTests {
         #expect(request.statutoryDueAt == nil)
         #expect(request.effectiveDueDate == nil)
         #expect(result["request"]?["due_date"] == .null)
-        #expect(result["request"]?["deadline"]?["state"]?.stringValue == "none")
+        // No statute, no deadline: said, not left blank.
+        #expect(result["request"]?["deadline"]?["state"]?.stringValue == "no_legal_deadline")
         // Twenty weekdays after it was sent.
         #expect(result["request"]?["follow_up_date"]?.stringValue == "2026-12-08")
         let detail = await fixture.call("get_request", ["request": .string(request.uid.uuidString)])
@@ -104,7 +105,7 @@ struct AssistantOtherLawTests {
         #expect(fixture.fresh.lawID == LawRegistry.otherLawID)
         #expect(fixture.fresh.statutoryDueAt == nil)
         #expect(toOther["request"]?["due_date"] == .null)
-        #expect(toOther["request"]?["deadline"]?["state"]?.stringValue == "none")
+        #expect(toOther["request"]?["deadline"]?["state"]?.stringValue == "no_legal_deadline")
         let entry = try #require(fixture.fresh.eventList.first { $0.title == "Law Corrected" })
         #expect(entry.detail.contains("New Jersey OPRA → Other or No Statute"))
         #expect(entry.detail.contains("was Nov 25, 2026"))

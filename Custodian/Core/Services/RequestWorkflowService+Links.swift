@@ -214,5 +214,7 @@ extension RequestWorkflowService {
         )
         request.updatedAt = .now
         save(context, undoName: "Log Contact")
+        // A contact after the due date is a chase: the follow-up date moves.
+        rescheduleNotifications(context: context)
     }
 }

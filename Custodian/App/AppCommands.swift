@@ -110,6 +110,7 @@ struct AppCommands: Commands {
             requestButton("Record Release…", requestActions?.recordRelease)
             requestButton("Log Contact…", requestActions?.logContact)
                 .keyboardShortcut("l", modifiers: [.command, .shift])
+            requestButton("Log Follow-Up…", requestActions?.logFollowUp)
             requestButton("Start Appeal…", requestActions?.startAppeal)
             requestButton("Link to Request…", requestActions?.linkRequest)
 

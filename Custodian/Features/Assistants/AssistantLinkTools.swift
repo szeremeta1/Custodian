@@ -89,6 +89,20 @@ extension AssistantToolCatalog {
             ],
             required: ["request", "summary"]
         ),
+        AssistantTool(
+            name: "log_follow_up",
+            title: "Log a follow-up sent",
+            description: "Records a follow-up you sent the agency (a chase, a status inquiry, a final notice, a request for mediation) and when to follow up next. A follow-up after the due date takes the request off Overdue: it shows as chased, waiting until next_follow_up (default: a working week after the follow-up), and is overdue again if that day comes with no answer. A sent email filed with file_correspondence counts as a follow-up too; use this for portal messages, letters, calls and mediation, or to set the next date. This only records it; Custodian never contacts anyone.",
+            kind: .write,
+            properties: [
+                requestArgument,
+                ("date", date("When it was sent (default today).")),
+                ("channel", enumeration(FollowUpChannel.allCases.map(\.rawValue), "email, portal, phone, letter, mediation or other.")),
+                ("summary", string("What it asked or said.")),
+                ("next_follow_up", date("When to follow up again if there is no answer, e.g. the end of the window a final notice gave. Default: five business days after date.")),
+            ],
+            required: ["request"]
+        ),
     ]
 
     private static func pageCount(_ description: String) -> JSONValue {
@@ -280,6 +294,29 @@ extension CustodianAssistantToolbox {
         return AssistantPreparedChange(request: request, summary: "Log “\(title)” on “\(request.displayTitle)”", preview: preview) { [self] in
             workflow.logContact(request, method: method, person: person, summary: summary, promised: promised, on: date, context: context)
             return (outcome(request), request)
+        }
+    }
+
+    func prepareLogFollowUp(_ arguments: AssistantArguments, _ scope: AssistantScope) throws -> AssistantPreparedChange {
+        let request = try requiredRequest(arguments, scope)
+        let channel = try arguments.choice("channel", from: Dictionary(uniqueKeysWithValues: FollowUpChannel.allCases.map { ($0.rawValue, $0) }))
+        let summary = try arguments.string("summary") ?? ""
+        let date = try arguments.date("date") ?? now()
+        let next = try arguments.date("next_follow_up")
+        if let next, deadlineEngine.calendar.startOfDay(for: next) <= deadlineEngine.calendar.startOfDay(for: date) {
+            throw AssistantToolError.invalid("next_follow_up must be after the day the follow-up was sent.")
+        }
+        let preview = [
+            Change(field: "timeline", before: "", after: "\(AssistantDates.dayString(date)): Follow-Up Sent"),
+            Change(
+                field: "follow_up_date",
+                before: day(deadlineEngine.followUpDate(for: request, statusCatalog: statusCatalog)).stringValue ?? "",
+                after: next.map(AssistantDates.dayString) ?? "computed"
+            ),
+        ]
+        return AssistantPreparedChange(request: request, summary: "Log a follow-up sent on “\(request.displayTitle)”", preview: preview) { [self] in
+            let followUp = workflow.logFollowUp(request, channel: channel, summary: summary, on: date, nextFollowUp: next, context: context)
+            return (outcome(request, ["next_follow_up": day(followUp)]), request)
         }
     }
 }

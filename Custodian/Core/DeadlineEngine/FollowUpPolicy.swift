@@ -6,7 +6,9 @@
 //  When to chase an agency. Statutory requests are chased the business day
 //  after they fall due (or after a later date the agency itself gave);
 //  enquiries with no statutory clock are chased twenty weekdays after the
-//  last contact. A manual follow-up date always wins, and resolved
+//  last contact. A chase we sent after the due date is given a working
+//  week to be answered. A manual follow-up date wins until a later chase
+//  acts on it, and resolved
 //  requests owe nothing. Snoozing a follow-up sets that manual date a
 //  few days out. Pure date arithmetic — the deadline engine wraps it for
 //  models.
@@ -54,6 +56,15 @@ nonisolated enum FollowUpPolicy {
     /// Weekdays to wait on an enquiry that has no statutory clock.
     static let enquiryWindowBusinessDays = 20
 
+    /// Business days to wait for an answer to a chase we sent after the
+    /// due date, before chasing again: one working week.
+    static let chaseWindowBusinessDays = 5
+
+    /// `lastChaseAt` is the latest follow-up we sent (an email, a logged
+    /// contact or follow-up, an appeal or mediation). A chase after the
+    /// due date gives the agency `chaseWindowBusinessDays` to answer it.
+    /// A manual date on or before that chase has been acted on, so it
+    /// gives way to the chase's own date.
     static func followUpDate(
         isOpen: Bool,
         submittedAt: Date?,
@@ -61,24 +72,33 @@ nonisolated enum FollowUpPolicy {
         agencyStatedDueAt: Date?,
         lastReplyAt: Date?,
         override: Date?,
+        lastChaseAt: Date? = nil,
         calculator: BusinessDayCalculator
     ) -> Date? {
         guard isOpen else { return nil }
-        if let override { return calculator.calendar.startOfDay(for: override) }
+        let calendar = calculator.calendar
+        if let override {
+            let day = calendar.startOfDay(for: override)
+            guard let lastChaseAt, day <= calendar.startOfDay(for: lastChaseAt) else { return day }
+        }
 
         let deadlines = [effectiveDueDate, agencyStatedDueAt].compactMap { $0 }
         if let latest = deadlines.max() {
-            let dayAfter = calculator.addingBusinessDays(1, to: latest)
+            var date = calculator.addingBusinessDays(1, to: latest)
             // The agency answered after the clock ran out (a status update,
             // an estimate): give that answer the enquiry window before
             // chasing again.
-            if let lastReplyAt, calculator.calendar.startOfDay(for: lastReplyAt) >= calculator.calendar.startOfDay(for: latest) {
-                return max(dayAfter, calculator.addingBusinessDays(enquiryWindowBusinessDays, to: lastReplyAt))
+            if let lastReplyAt, calendar.startOfDay(for: lastReplyAt) >= calendar.startOfDay(for: latest) {
+                date = max(date, calculator.addingBusinessDays(enquiryWindowBusinessDays, to: lastReplyAt))
             }
-            return dayAfter
+            // We chased after the due date: wait a working week for the answer.
+            if let lastChaseAt, calendar.startOfDay(for: lastChaseAt) > calendar.startOfDay(for: latest) {
+                date = max(date, calculator.addingBusinessDays(chaseWindowBusinessDays, to: lastChaseAt))
+            }
+            return date
         }
 
-        let contacts = [submittedAt, lastReplyAt].compactMap { $0 }
+        let contacts = [submittedAt, lastReplyAt, lastChaseAt].compactMap { $0 }
         guard let lastContact = contacts.max() else { return nil }
         return calculator.addingBusinessDays(enquiryWindowBusinessDays, to: lastContact)
     }
@@ -126,6 +146,7 @@ extension DeadlineEngine {
             agencyStatedDueAt: request.agencyStatedDueAt,
             lastReplyAt: request.lastReplyAt,
             override: request.followUpOverrideAt,
+            lastChaseAt: request.lastChaseAt,
             calculator: calculator(lawID: request.lawID, closures: request.agencyClosures)
         )
     }

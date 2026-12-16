@@ -3,6 +3,47 @@
 All notable changes to Custodian. Release notes for each published version
 are in [Docs/releases](Docs/releases). Dates are commit dates.
 
+## Unreleased
+
+### Changed
+
+- **Overdue means it's your move.** A request counts as overdue (the
+  Overdue tile, Needs Attention, the Overdue filter, the Dock badge, the
+  menu bar and `get_dashboard`) only while the agency is past its due
+  date and nothing has gone out from you since, or once the follow-up
+  date you were waiting for has come with no answer. A request you chased
+  after its due date (an email you sent, a logged follow-up or contact,
+  an appeal or a request for mediation) moves to **Chased, Waiting**: its
+  badge reads "Chased, waiting to Dec 22" and the Dashboard lists it in
+  its own section, not in the Overdue count. It comes back to Overdue on
+  its follow-up date if the agency hasn't answered. Reports and agency
+  scorecards still count it as late, because legally it is.
+- **A chase sets the next follow-up date.** After the due date, a
+  follow-up you send gives the agency a working week (five business days)
+  to answer before the follow-up date comes round again, unless you set
+  another date. A follow-up date set by hand that a later chase has acted
+  on gives way to the chase's own date, so a stale date can't hold a
+  request in Overdue.
+- **No legal deadline.** A request under no statute (Other or No Statute)
+  or under a law with no fixed response period never computes an
+  overdue: a date the agency gave it is an estimate to follow up on. Its
+  badge says "No legal deadline" (with the follow-up date when you set
+  one), it stays out of Up Next and Due This Week, and it never sends an
+  overdue alert. Assistants see the state as `no_legal_deadline`.
+
+### Added
+
+- **Log Follow-Up…** (Request menu, and **Log Follow-Up** above the
+  timeline) records a follow-up you sent (email, portal, phone, letter,
+  mediation request), what it asked, and when to follow up again
+  (default: five business days later). The assistant tool
+  `log_follow_up` does the same; `file_correspondence` of an email you
+  sent counts as a follow-up by itself.
+- Assistants: `get_request` and every request summary give the deadline
+  state `chased_waiting` with `last_follow_up` and `waiting_until`, and
+  a separate `overdue` flag beside `past_due` (the legal fact);
+  `get_dashboard` adds `chased_waiting_count` and `chased_waiting`.
+
 ## 1.4.2 (build 13) — 2026-12-12
 
 ### Added

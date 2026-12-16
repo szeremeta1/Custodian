@@ -38,6 +38,10 @@ nonisolated enum TimelineEventKind: String, CaseIterable, Codable, Sendable, Ide
     case contactLogged = "contact"
     /// A line added to the release ledger.
     case releaseRecorded = "release-recorded"
+    /// A follow-up we sent the agency: a chase, a status inquiry, a
+    /// request for mediation. After the due date it starts the wait for
+    /// an answer (see `FollowUpPolicy`).
+    case followUpSent = "follow-up-sent"
 
     var id: String { rawValue }
 
@@ -66,6 +70,7 @@ nonisolated enum TimelineEventKind: String, CaseIterable, Codable, Sendable, Ide
         case .custom: "Milestone"
         case .contactLogged: "Contact"
         case .releaseRecorded: "Release Recorded"
+        case .followUpSent: "Follow-Up Sent"
         }
     }
 
@@ -94,6 +99,7 @@ nonisolated enum TimelineEventKind: String, CaseIterable, Codable, Sendable, Ide
         case .custom: "flag"
         case .contactLogged: "phone"
         case .releaseRecorded: "doc.on.doc"
+        case .followUpSent: "arrowshape.turn.up.right.fill"
         }
     }
 
@@ -114,6 +120,7 @@ nonisolated enum TimelineEventKind: String, CaseIterable, Codable, Sendable, Ide
         case .closed: "#98989D"
         case .litigation: "#BF5AF2"
         case .contactLogged: "#64D2FF"
+        case .followUpSent: "#BF5AF2"
         case .statusChanged, .noteAdded, .attachmentAdded, .emailLinked, .feeRecorded, .custom, .releaseRecorded: "#8E8E93"
         }
     }

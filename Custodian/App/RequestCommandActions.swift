@@ -20,6 +20,8 @@ struct RequestCommandActions {
     var addFee: (() -> Void)?
     var recordRelease: (() -> Void)?
     var logContact: (() -> Void)?
+    /// Records a follow-up sent to the agency; nil before it is filed.
+    var logFollowUp: (() -> Void)?
     var linkRequest: (() -> Void)?
     var startAppeal: (() -> Void)?
     var draftFollowUp: (() -> Void)?

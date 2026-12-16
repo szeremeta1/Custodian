@@ -33,28 +33,82 @@ nonisolated struct DeadlineAssessment: Sendable, Equatable {
         }
     }
 
+    /// Where we stand beside the legal clock: whether a past-due request
+    /// is ours to chase, or waiting on an answer to a chase we sent.
+    enum Standing: Equatable, Sendable {
+        /// Nothing beside the clock: an overdue phase is ours to act on.
+        case none
+        /// Past due, but we chased after the due date (`lastChase`) and
+        /// are waiting until `until`, the next follow-up date.
+        /// `agencyRepliedAt` is the agency's answer since the chase, if any.
+        case chased(lastChase: Date, until: Date?, agencyRepliedAt: Date?)
+        /// No statute gives the agency a deadline (a request under no
+        /// law Custodian knows, or a law with no fixed period); a date it
+        /// gave is an estimate, not a due date. `followUp` is the
+        /// follow-up date set by hand, if any.
+        case noLegalDeadline(followUp: Date?)
+    }
+
     var phase: Phase
     var dueDate: Date?
+    var standing: Standing = .none
 
     static let inactive = DeadlineAssessment(phase: .inactive, dueDate: nil)
 
     var urgency: Urgency {
+        if case .chased = standing { return .onTrack }
         switch phase {
-        case .inactive: .none
-        case .pending(let days): days <= 2 ? .approaching : .onTrack
-        case .dueToday: .dueToday
-        case .overdue: .overdue
+        case .inactive: return .none
+        case .pending(let days): return days <= 2 ? .approaching : .onTrack
+        case .dueToday: return .dueToday
+        case .overdue: return .overdue
         }
     }
 
-    var isOverdue: Bool {
+    /// The response deadline has passed, whether or not we have chased
+    /// since: the legal fact reports and scorecards count.
+    var isPastDue: Bool {
         if case .overdue = phase { return true }
         return false
     }
 
-    /// Short label for badges: "5 days left", "Due today", "3 days over".
+    /// Overdue and ours to act on: past due with nothing sent since the
+    /// due date, or chased with the next follow-up date come and no
+    /// answer. The Overdue tile, Needs Attention, the Overdue filter, the
+    /// Dock badge and the menu bar count this.
+    var isOverdue: Bool {
+        guard isPastDue else { return false }
+        if case .chased = standing { return false }
+        return true
+    }
+
+    /// Past due, chased after the due date, and waiting for the answer:
+    /// shown, but not counted as overdue.
+    var isChasedWaiting: Bool {
+        if case .chased = standing { return true }
+        return false
+    }
+
+    var hasNoLegalDeadline: Bool {
+        if case .noLegalDeadline = standing { return true }
+        return false
+    }
+
+    /// Short label for badges: "5 days left", "Due today", "3 days over",
+    /// "Chased, waiting to Dec 22", "No legal deadline".
     var countdownText: String? {
-        switch phase {
+        switch standing {
+        case .none:
+            break
+        case .chased(_, let until, let replied):
+            if replied != nil, let until {
+                return "Chased, answered; follow up \(Self.shortDay(until))"
+            }
+            return until.map { "Chased, waiting to \(Self.shortDay($0))" } ?? "Chased, waiting"
+        case .noLegalDeadline(let followUp):
+            return followUp.map { "No legal deadline · follow up \(Self.shortDay($0))" } ?? "No legal deadline"
+        }
+        return switch phase {
         case .inactive:
             nil
         case .pending(let days):
@@ -72,7 +126,25 @@ nonisolated struct DeadlineAssessment: Sendable, Equatable {
 
     /// Longer sentence for detail views.
     var summaryText: String? {
-        switch phase {
+        switch standing {
+        case .none:
+            break
+        case .chased(let lastChase, let until, let replied):
+            var text = "Past due"
+            if let dueDate { text += " since \(Self.shortDay(dueDate))" }
+            if case .overdue(let days) = phase, days > 0 {
+                text += " (\(days) business day\(days == 1 ? "" : "s"))"
+            }
+            text += ", chased \(Self.shortDay(lastChase))"
+            if let replied { text += "; the agency answered \(Self.shortDay(replied))" }
+            if let until { text += replied == nil ? " — waiting until \(Self.shortDay(until))." : " — follow up \(Self.shortDay(until))." }
+            else { text += " — waiting for an answer." }
+            return text
+        case .noLegalDeadline(let followUp):
+            let base = "No law gives this request a response deadline, so it is never overdue."
+            return followUp.map { base + " Follow up \(Self.shortDay($0))." } ?? base
+        }
+        return switch phase {
         case .inactive:
             nil
         case .pending(let days):
@@ -88,6 +160,11 @@ nonisolated struct DeadlineAssessment: Sendable, Equatable {
             default: "The response is \(days) business days overdue."
             }
         }
+    }
+
+    /// "Dec 22": the day a chase waits until, short enough for a badge.
+    private static func shortDay(_ date: Date) -> String {
+        date.formatted(.dateTime.month(.abbreviated).day())
     }
 }
 
@@ -198,20 +275,52 @@ struct DeadlineEngine {
         statusCatalog.deadlineApplies(to: request.statusKey) && request.openClockPause == nil
     }
 
+    /// Whether a law gives a request a response deadline: a statutory,
+    /// extended or hand-set due date, or a law with a fixed response
+    /// period. A request under no law Custodian knows ("other"), or under
+    /// a law with no fixed period, has none: a date its agency gave is an
+    /// estimate to follow up on, never a deadline to be overdue against.
+    func hasLegalDeadline(_ request: RecordsRequest) -> Bool {
+        if request.overrideDueAt != nil || request.extendedDueAt != nil || request.statutoryDueAt != nil { return true }
+        guard let law = lawRegistry.law(id: request.lawID) else { return false }
+        if case .noFixedDeadline = law.responsePeriod { return false }
+        return true
+    }
+
     /// Assessment for a request, using its effective due date and whether
-    /// its deadline is running (`deadlineRuns`).
+    /// its deadline is running (`deadlineRuns`). Beside the legal phase it
+    /// says where we stand (`DeadlineAssessment.Standing`): a past-due
+    /// request we chased after its due date waits, not overdue, until its
+    /// next follow-up date comes with no answer from the agency; a request
+    /// no law gives a deadline has none.
     func assessment(
         for request: RecordsRequest,
         statusCatalog: StatusCatalog,
         asOf now: Date = .now
     ) -> DeadlineAssessment {
-        assess(
+        let runs = deadlineRuns(for: request, statusCatalog: statusCatalog)
+        guard runs else { return .inactive }
+        guard hasLegalDeadline(request) else {
+            return DeadlineAssessment(phase: .inactive, dueDate: nil, standing: .noLegalDeadline(followUp: request.followUpOverrideAt))
+        }
+        var assessment = assess(
             dueDate: request.effectiveDueDate,
-            deadlineApplies: deadlineRuns(for: request, statusCatalog: statusCatalog),
+            deadlineApplies: true,
             lawID: request.lawID,
             closures: request.agencyClosures,
             asOf: now
         )
+        guard assessment.isPastDue, let due = assessment.dueDate,
+              let chase = request.lastChase(afterDay: due, calendar: calendar) else { return assessment }
+
+        let until = followUpDate(for: request, statusCatalog: statusCatalog)
+        let replied = request.lastReplyAt.flatMap { calendar.startOfDay(for: $0) >= calendar.startOfDay(for: chase) ? $0 : nil }
+        let followUpHasCome = until.map { calendar.startOfDay(for: $0) <= calendar.startOfDay(for: now) } ?? false
+        // The next follow-up date has come and the agency never answered
+        // the chase: it is overdue again, and ours to chase.
+        if followUpHasCome, replied == nil { return assessment }
+        assessment.standing = .chased(lastChase: chase, until: until, agencyRepliedAt: replied)
+        return assessment
     }
 
     // MARK: End of day

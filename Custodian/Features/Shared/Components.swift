@@ -41,12 +41,14 @@ struct DeadlineBadgeView: View {
     /// "The response is 601 business days overdue. Due Jul 2, 2024."
     private var helpText: String {
         let summary = assessment.summaryText ?? ""
-        guard let due = assessment.dueDate else { return summary }
+        guard let due = assessment.dueDate, !assessment.isChasedWaiting else { return summary }
         return "\(summary) Due \(due.custodianDateText)."
     }
 
     private var iconName: String {
-        switch assessment.urgency {
+        if assessment.isChasedWaiting { return "hourglass" }
+        if assessment.hasNoLegalDeadline { return "calendar.badge.minus" }
+        return switch assessment.urgency {
         case .overdue: "exclamationmark.circle.fill"
         case .dueToday: "clock.badge.exclamationmark"
         case .approaching: "clock"

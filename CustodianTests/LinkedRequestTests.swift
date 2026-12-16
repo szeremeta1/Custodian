@@ -332,6 +332,32 @@ struct AssistantLinkToolTests {
         #expect(entry.detail == "Said the minutes are being redacted.\nPromised: Release by Friday")
     }
 
+    @Test("log_follow_up records the chase and the next date; the overdue request shows as chased, waiting")
+    func logFollowUp() async throws {
+        let fixture = AssistantFixture()
+        let before = await fixture.call("get_request", ["request": fixture.overdueID])
+        #expect(before["deadline"]?["state"]?.stringValue == "overdue")
+
+        let result = await fixture.call("log_follow_up", [
+            "request": fixture.overdueID, "channel": "email", "date": "2026-11-16",
+            "summary": "Asked for the minutes or a date.", "next_follow_up": "2026-11-23",
+        ])
+        #expect(!result.isError)
+        #expect(result["next_follow_up"]?.stringValue == "2026-11-23")
+        #expect(fixture.overdue.eventList.contains { $0.kind == .followUpSent })
+        let deadline = result["request"]?["deadline"]
+        #expect(deadline?["state"]?.stringValue == "chased_waiting")
+        #expect(deadline?["waiting_until"]?.stringValue == "2026-11-23")
+        #expect(deadline?["past_due"]?.boolValue == true)
+        #expect(deadline?["overdue"]?.boolValue == false)
+
+        let dashboard = await fixture.call("get_dashboard", [:])
+        #expect(dashboard["overdue_count"]?.numberValue == 0)
+
+        let early = await fixture.call("log_follow_up", ["request": fixture.overdueID, "date": "2026-11-16", "next_follow_up": "2026-11-16"])
+        #expect(early.isError)
+    }
+
     @Test("update_form renames a form and moves it between agencies, and Undo moves it back")
     func updateForm() async throws {
         let fixture = AssistantFixture()

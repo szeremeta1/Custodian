@@ -133,6 +133,9 @@ extension CustodianAssistantToolbox {
             "overdue_count": .int(agenda.overdue.count),
             "oldest_overdue_business_days": .optional(metrics.oldestOverdueDays),
             "overdue": .array(agenda.overdue.map { requestSummary($0.request) }),
+            // Past due but chased after the due date: waiting, not overdue.
+            "chased_waiting_count": .int(agenda.chasedWaiting.count),
+            "chased_waiting": .array(agenda.chasedWaiting.map { requestSummary($0.request) }),
             "due_this_week_count": .int(agenda.dueThisWeek.count),
             "next_due_date": day(metrics.nextDueDate),
             "due_this_week": .array(agenda.dueThisWeek.map { requestSummary($0.request) }),

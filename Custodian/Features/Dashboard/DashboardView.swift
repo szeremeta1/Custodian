@@ -65,6 +65,18 @@ struct DashboardView: View {
                     }
                 }
 
+                if !metrics.chasedWaiting.isEmpty {
+                    DashboardSection(
+                        title: "Chased, Waiting",
+                        systemImage: "hourglass",
+                        items: metrics.chasedWaiting,
+                        limit: Self.rowLimit,
+                        noun: "chased request"
+                    ) { request in
+                        DashboardRequestRow(request: request, now: now)
+                    }
+                }
+
                 if !metrics.followUpsDue.isEmpty {
                     DashboardSection(
                         title: "Follow-Ups Due",
@@ -132,7 +144,7 @@ struct DashboardView: View {
                 tint: .red,
                 caption: overdueCaption(metrics)
             )
-            .help("Requests whose response deadline has passed without a resolution. Days late are business days, the unit the statutes count in.")
+            .help("Requests past their response deadline with nothing sent since, or chased with the next follow-up date come and no answer. Requests you chased after the due date wait under Chased, Waiting until their follow-up date. Days late are business days, the unit the statutes count in.")
             StatCard(
                 title: "Due This Week",
                 value: "\(metrics.dueThisWeek.count)",
@@ -225,6 +237,9 @@ struct DashboardView: View {
         guard let days = metrics.oldestOverdueDays, days > 0 else {
             // Past the deadline but no business day elapsed yet (the
             // weekend after a Friday deadline): the badge says the same.
+            if metrics.overdue.isEmpty, !metrics.chasedWaiting.isEmpty {
+                return "\(metrics.chasedWaiting.count) chased, waiting"
+            }
             return metrics.overdue.isEmpty ? "Nothing past due" : "Past due"
         }
         return "Oldest is \(days) business day\(days == 1 ? "" : "s") late"

@@ -368,8 +368,23 @@ assistant ──stdio JSON-RPC──▶ custodian-mcp ──Mach port (App Group
 `FollowUpPolicy` (`Core/DeadlineEngine`) is the follow-up rule: the
 business day after the due date (the agency has until the end of the due
 date itself, so that day is never a follow-up day); for rows
-with no statutory clock, twenty weekdays after the last contact; a manual
-`followUpOverrideAt` wins; resolved requests owe nothing.
+with no statutory clock, twenty weekdays after the last contact; after a
+chase sent after the due date, five business days after it
+(`chaseWindowBusinessDays`); a manual `followUpOverrideAt` wins unless a
+later chase has acted on it; resolved requests owe nothing.
+
+A chase is anything that went out from us (`RecordsRequest.chaseDates`):
+an outgoing `EmailMessage`, a timeline entry of a chase kind
+(`followUpSent`, `contactLogged`, `appealed`, `litigation`) or an appeal's
+`filedOn`. `DeadlineEngine.assessment(for:)` keeps the legal phase
+(`.overdue(n)`, which reports and scorecards read through `isPastDue`)
+and adds a `Standing`: `.chased(lastChase:until:agencyRepliedAt:)` when
+we chased after the due date and the next follow-up date hasn't come (or
+the agency has answered since), and `.noLegalDeadline` when the law sets
+no deadline (`hasLegalDeadline`). `DeadlineAssessment.isOverdue` is the
+actionable rule every count reads: past due and not chased-waiting.
+`RequestWorkflowService.logFollowUp` records a `followUpSent` entry and
+the next date.
 
 A snooze is not a new field. `RequestWorkflowService.snoozeFollowUp`
 writes `followUpOverrideAt` a few days out (`FollowUpPolicy.snoozedDate`
