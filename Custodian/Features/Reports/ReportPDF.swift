@@ -48,6 +48,75 @@ enum ReportPDF {
         return chunks
     }
 
+    /// Average width of one 8.5-point character in the body, and one 8-point
+    /// semibold character in the header, for sizing columns before they are drawn.
+    private static let bodyCharacterWidth: CGFloat = 5.1
+    private static let headerCharacterWidth: CGFloat = 5.4
+    /// Space between columns, and padding at each edge of a row.
+    static func columnSpacing(count: Int) -> CGFloat { count > 10 ? 3 : 6 }
+    static let rowPadding: CGFloat = 8
+    /// The smallest a wide table's type may shrink to, as a share of normal.
+    static let smallestTypeScale: CGFloat = 0.8
+
+    /// How a table is laid out: a width for every column and the type scale.
+    struct ColumnLayout: Equatable {
+        var widths: [CGFloat]
+        var typeScale: CGFloat
+    }
+
+    /// A width for every column that fits `available` points, so none of them
+    /// is squeezed to nothing: each column wants room for its longest value
+    /// (never less than its header's longest word). A table too wide for the
+    /// page first sets its type a little smaller, then lets text columns lose
+    /// their tails, and only then shares the shortfall out evenly.
+    static func columnLayout(columns: [ReportResultColumn], rows: [[String]], totals: [String]?, available: CGFloat) -> ColumnLayout {
+        guard !columns.isEmpty else { return ColumnLayout(widths: [], typeScale: 1) }
+        let gaps = columnSpacing(count: columns.count) * CGFloat(columns.count - 1)
+        let room = max(available - gaps, 1)
+        var minimum: [CGFloat] = []
+        var natural: [CGFloat] = []
+        var shrinkable: [Bool] = []
+        for (index, column) in columns.enumerated() {
+            var values = rows.map { index < $0.count ? $0[index] : "" }
+            if let totals, index < totals.count { values.append(totals[index]) }
+            let longestValue = values.map(\.count).max() ?? 0
+            let longestWord = column.title.split(separator: " ").map(\.count).max() ?? 0
+            // A cell may set its text up to 25% smaller to fit rather than lose letters.
+            let word = CGFloat(longestWord) * headerCharacterWidth * 0.78 + 3
+            let value = CGFloat(longestValue) * bodyCharacterWidth + 3
+            let tightValue = CGFloat(longestValue) * bodyCharacterWidth * 0.8 + 3
+            // A short figure or date never shrinks; a long text can lose its tail.
+            let canLoseTail = !column.isNumeric && longestValue > 12
+            minimum.append(canLoseTail ? max(word, min(value, 64)) : max(word, tightValue))
+            natural.append(max(minimum[index], value))
+            shrinkable.append(canLoseTail)
+        }
+        let sumMin = minimum.reduce(0, +)
+        // Type shrinks only as far as needed, never past the floor.
+        let typeScale = sumMin <= room ? 1 : max(min(room / sumMin, 1), smallestTypeScale)
+        minimum = minimum.map { $0 * typeScale }
+        natural = natural.map { $0 * typeScale }
+        let scaledMin = minimum.reduce(0, +)
+        let sumNatural = natural.reduce(0, +)
+        if scaledMin >= room {
+            return ColumnLayout(widths: minimum.map { $0 * room / scaledMin }, typeScale: typeScale)
+        }
+        if sumNatural >= room {
+            let t = (room - scaledMin) / (sumNatural - scaledMin)
+            return ColumnLayout(widths: zip(minimum, natural).map { $0 + ($1 - $0) * t }, typeScale: typeScale)
+        }
+        // Spare room goes to the text columns, in proportion to their text.
+        let spare = room - sumNatural
+        let flexible = columns.indices.filter { !columns[$0].isNumeric }
+        let weight = flexible.reduce(CGFloat(0)) { $0 + natural[$1] }
+        guard weight > 0 else {
+            return ColumnLayout(widths: natural.map { $0 + spare / CGFloat(columns.count) }, typeScale: typeScale)
+        }
+        return ColumnLayout(widths: columns.indices.map { index in
+            columns[index].isNumeric ? natural[index] : natural[index] + spare * natural[index] / weight
+        }, typeScale: typeScale)
+    }
+
     /// The report's pages, unstamped.
     static func render(_ result: ReportResult, subtitle: String, profile: PrintProfile = .standard) -> Data? {
         let size = pageSize(for: result, profile: profile)
@@ -60,6 +129,8 @@ enum ReportPDF {
         let totals = result.totals.map { $0.values.map(\.displayText) }
         // Long notes get a page of their own rather than crowding rows.
         let notesOnOwnPage = result.footnotes.count > 6
+        // One set of widths for every page, so the columns line up from page to page.
+        let layout = columnLayout(columns: result.columns, rows: rows, totals: totals, available: size.width - 2 * margin - 2 * rowPadding)
 
         var pages: [AnyView] = chunks.enumerated().map { index, range in
             let isLast = index == chunks.count - 1
@@ -77,7 +148,8 @@ enum ReportPDF {
                         ReportPDFTable(
                             columns: result.columns,
                             rows: Array(rows[range]),
-                            totals: isLast ? totals : nil
+                            totals: isLast ? totals : nil,
+                            layout: layout
                         )
                         if isLast, !notesOnOwnPage {
                             ReportPDFNotes(notes: result.footnotes)
@@ -130,6 +202,7 @@ private struct ReportPDFTable: View {
     let columns: [ReportResultColumn]
     let rows: [[String]]
     let totals: [String]?
+    let layout: ReportPDF.ColumnLayout
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -149,22 +222,23 @@ private struct ReportPDFTable: View {
     private enum Style { case header, body, total }
 
     private func row(_ values: [String], style: Style) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: ReportPDF.columnSpacing(count: columns.count)) {
             ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
                 let value = index < values.count ? values[index] : ""
                 Text(value)
-                    .font(style == .header ? .system(size: 8, weight: .semibold) : .system(size: 8.5, weight: style == .total ? .semibold : .regular))
+                    .font(style == .header ? .system(size: 8 * layout.typeScale, weight: .semibold) : .system(size: 8.5 * layout.typeScale, weight: style == .total ? .semibold : .regular))
                     .foregroundStyle(style == .header ? .secondary : .primary)
                     .monospacedDigit()
                     .lineLimit(style == .header ? 2 : 1)
+                    .minimumScaleFactor(0.75)
                     .truncationMode(.tail)
                     .multilineTextAlignment(column.isNumeric ? .trailing : .leading)
-                    .frame(maxWidth: column.isNumeric ? 70 : .infinity, alignment: column.isNumeric ? .trailing : .leading)
-                    .layoutPriority(column.isNumeric ? 0 : 1)
+                    .frame(width: index < layout.widths.count ? layout.widths[index] : nil, alignment: column.isNumeric ? .trailing : .leading)
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, ReportPDF.rowPadding)
         .padding(.vertical, style == .header ? 6 : 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(style == .header ? Color.gray.opacity(0.12) : Color.clear)
     }
 }
