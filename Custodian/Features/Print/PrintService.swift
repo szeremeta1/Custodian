@@ -210,7 +210,7 @@ final class PrintOptionsAccessory: NSViewController, NSPrintPanelAccessorizing {
         view = host
     }
 
-    nonisolated func keyPathsForValuesAffectingPreview() -> [String] { ["revision"] }
+    func keyPathsForValuesAffectingPreview() -> Set<String> { ["revision"] }
 
     func localizedSummaryItems() -> [[NSPrintPanel.AccessorySummaryKey: String]] {
         let profile = model.profile
