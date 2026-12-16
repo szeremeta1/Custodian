@@ -30,6 +30,7 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Batch page and sidebar | Remove a batch | Not offered. Removing a batch ungroups every request in it at once. Assistants take requests out one at a time with remove_from_batch, each with its own Undo. |
 | Request menu | Release ledger: pages released in full, in part and withheld | `record_release`, `update_release`, `remove_release` |
 | Request menu | Log a call, portal message or conversation | `log_contact` |
+| Request menu | Log a follow-up sent and when to follow up next | `log_follow_up`, `file_correspondence` |
 | Request menu | Start an appeal | `add_appeal` |
 | Request menu | Generate a letter | `generate_letter`, `list_templates` |
 | Request menu | Draft a follow-up | `generate_letter` |
@@ -142,6 +143,7 @@ Read tools work in any access mode. Write tools need write access, are logged in
 | `update_release` | write | Correct a release ledger line |
 | `remove_release` | write | Remove a release ledger line |
 | `log_contact` | write | Log a call or conversation |
+| `log_follow_up` | write | Log a follow-up sent |
 | `remove_attachment` | write | Remove a document |
 | `remove_email` | write | Remove an email |
 | `remove_note` | write | Remove a note |

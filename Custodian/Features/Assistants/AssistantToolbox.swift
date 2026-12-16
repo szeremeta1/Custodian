@@ -162,6 +162,7 @@ final class CustodianAssistantToolbox: AssistantToolbox {
         case "update_release": return try prepareUpdateRelease(arguments, scope)
         case "remove_release": return try prepareRemoveRelease(arguments, scope)
         case "log_contact": return try prepareLogContact(arguments, scope)
+        case "log_follow_up": return try prepareLogFollowUp(arguments, scope)
         case "add_to_batch": return try prepareAddToBatch(arguments, scope)
         case "remove_from_batch": return try prepareRemoveFromBatch(arguments, scope)
         case "add_form": return try prepareAddForm(arguments, scope)

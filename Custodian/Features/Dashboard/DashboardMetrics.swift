@@ -27,6 +27,9 @@ struct DashboardMetrics {
     let openCount: Int
     let dueThisWeek: [RecordsRequest]
     let overdue: [RecordsRequest]
+    /// Past due, chased after the due date and waiting for the answer,
+    /// soonest follow-up first: shown, not counted as overdue.
+    let chasedWaiting: [RecordsRequest]
     /// Requests whose follow-up date has arrived, longest waiting first:
     /// the agenda's own list.
     let followUpsDue: [FollowUpEntry]
@@ -96,6 +99,7 @@ struct DashboardMetrics {
 
         dueThisWeek = agenda.dueThisWeekRequests
         overdue = agenda.overdueRequests
+        chasedWaiting = agenda.chasedWaiting.map(\.request)
         nextDueDate = agenda.nextDueDate
         oldestOverdueDays = agenda.oldestOverdueBusinessDays
         followUpsDue = agenda.followUpsDue

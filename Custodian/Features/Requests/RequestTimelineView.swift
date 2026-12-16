@@ -16,6 +16,9 @@ struct RequestTimelineView: View {
     let request: RecordsRequest
     @Binding var isMilestoneSheetPresented: Bool
     @Binding var isContactSheetPresented: Bool
+    @Binding var isFollowUpLogPresented: Bool
+    /// A follow-up needs a filed request to follow up on.
+    var canLogFollowUp = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -36,6 +39,16 @@ struct RequestTimelineView: View {
                 }
                 .controlSize(.small)
                 .help("Log a phone call, portal message or conversation with the agency")
+                if canLogFollowUp {
+                    Button {
+                        isFollowUpLogPresented = true
+                    } label: {
+                        Label("Log Follow-Up", systemImage: "arrowshape.turn.up.right")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .controlSize(.small)
+                    .help("Record a chase, status inquiry or mediation request you sent, and when to follow up next")
+                }
             }
 
             let events = request.eventsByDate
