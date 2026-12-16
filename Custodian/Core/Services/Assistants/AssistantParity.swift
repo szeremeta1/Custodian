@@ -159,6 +159,23 @@ nonisolated enum AssistantParity {
         .init("Agencies", "Preview or open a blank form", labels: ["Quick Look", "Open Form"],
               userOnly: "Opening a file on screen is the user's. Assistants see which forms an agency has with list_forms."),
 
+        // Printing
+        .init("File menu, Request menu, request toolbar", "Print a request's case file, document index or fax or certified-mail cover sheet, or save it as a PDF",
+              labels: ["Print Case File…", "Print Document Index…", "Print Fax or Mail Cover Sheet…", "Case File…", "Document Index…",
+                       "Fax or Mail Cover Sheet…", "Save Case File as PDF…", "Save as PDF…", "Mark urgent"],
+              tools: ["get_request"],
+              userOnly: "Printing sends pages to the user's printer or saves a PDF where the user chooses. An assistant reads the same record with get_request."),
+        .init("Documents", "Print a filed document with page stamps and page IDs", labels: ["Print with Page Stamps…"],
+              userOnly: "Stamping prints a copy on the user's printer or saves it where the user chooses; the filed original is never changed."),
+        .init("Settings → Printing", "Letterhead, logo, sender block, header and footer, page numbers, date stamp, confidentiality banner, watermark, page IDs, paper, margins, font, case-file contents and private-note redaction",
+              labels: ["Print a letterhead on letters and reports", "Small logo in every page header", "Use my Requester details", "Leave the number off one-page printouts",
+                       "Watermark", "Presets", "Stamp page IDs", "Next printout continues the numbering", "Summary", "Deadlines", "Timeline", "Correspondence list",
+                       "Text of each email", "Documents on file", "Fees", "Exemptions and appeals", "My notes", "Withhold the text of private notes",
+                       "Tags, workspace and assignee", "Reset Printing to Defaults"],
+              userOnly: "How the user's printouts look, and what of their notes and tags may leave the Mac on paper, is the user's own choice."),
+        .init("Print dialog", "Change confidentiality, watermark, page IDs, sections and paper for one print", labels: ["Page IDs (Bates)", "Letterhead", "Include correspondence text", "Include my notes", "Include tags and assignee"],
+              userOnly: "The print dialog is the user's own, on their Mac."),
+
         // Settings
         .init("Settings → General, Requester, Requests, Notifications, Storage", "Everyday settings",
               labels: ["Enable deadline notifications", "A response is due soon", "A response is due today", "A response is overdue",

@@ -43,6 +43,37 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   state `chased_waiting` with `last_follow_up` and `waiting_until`, and
   a separate `overdue` flag beside `past_due` (the legal fact);
   `get_dashboard` adds `chased_waiting_count` and `chased_waiting`.
+- **Printing that works, everywhere it matters.** One print engine now
+  makes every printout and PDF: the system print panel with a live preview
+  and a Custodian options pane (confidentiality, watermark, page IDs,
+  paper, sections, letterhead) that changes this print only, and Save as
+  PDF from the same pages. It prints a **letter** from Letters (Print and
+  Export PDF), a request's **case file** (summary, deadlines, timeline,
+  correspondence, documents, fees, exemptions, appeals), a **document
+  index** with SHA-256 fingerprints, a **fax or certified-mail cover
+  sheet**, an **agency summary**, every **report**, and any filed document
+  **with page stamps** and Bates-style page IDs (a copy; the original never
+  changes). File → Print… (⌘P) and Save as PDF… (⇧⌘P) act on what is in
+  front; Request has Print Case File…, Print Document Index… and Print Fax
+  or Mail Cover Sheet….
+- **Settings → Printing**, with a live preview page: letterhead with your
+  logo (from Requester details or its own), header and footer text with
+  {{tokens}}, "Page X of Y", a date stamp, a confidentiality banner
+  (Confidential, Privileged & Confidential, Attorney Work Product or your
+  own words), a diagonal watermark with its text, opacity and angle, page
+  IDs with a prefix and start number, US Letter or A4, margins, font, and
+  which sections of a case file print. Your notes and tags stay off a
+  printed case file unless you turn them on, and private notes can be
+  withheld ("[Private note withheld]").
+
+### Fixed
+
+- **The Print button did nothing in the shipped app.** Reports → Export →
+  Print… built a print panel, but the sandboxed app had no printing
+  entitlement, so macOS gave it no printers to print to. The entitlement
+  is now on, and File → Print… (⌘P), which no screen answered, is wired.
+- Report PDFs follow the paper and margins in Settings → Printing, and
+  carry its page numbers instead of a fixed "Custodian / Page X of Y".
 
 ## 1.4.2 (build 13) — 2026-12-12
 

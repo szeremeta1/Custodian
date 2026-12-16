@@ -92,6 +92,7 @@ check_release_signatures() {
   done
   local entitlements=$(codesign -d --entitlements - --xml "$app" 2>/dev/null)
   [[ $entitlements =~ 'com\.apple\.security\.app-sandbox</key><true/>' ]] || { print -u2 "The app is not sandboxed."; exit 1; }
+  [[ $entitlements =~ 'com\.apple\.security\.print</key><true/>' ]] || { print -u2 "The app lacks the print entitlement; every Print command would find no printers."; exit 1; }
   [[ ! $entitlements =~ 'get-task-allow' ]] || { print -u2 "The app carries get-task-allow (a development signature)."; exit 1; }
   [[ $entitlements =~ "aszeremeta\.CustodianApp-spks" ]] || { print -u2 "The app lacks Sparkle's installer mach-lookup exception."; exit 1; }
   [[ $entitlements =~ "$team\.aszeremeta\.CustodianApp<" ]] || { print -u2 "The app lacks its App Group; assistants couldn't reach it."; exit 1; }
