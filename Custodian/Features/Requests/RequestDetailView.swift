@@ -34,6 +34,7 @@ struct RequestDetailView: View {
     @State private var isVerifyingFiles = RequestDetailView.demoSheet == "verify"
     @State private var isExportingEvidence = RequestDetailView.demoSheet == "evidence"
     @State private var isExportingAppealPacket = RequestDetailView.demoSheet == "appeal-packet"
+    @State private var isCoverSheetPresented = false
     @State private var newNoteText = ""
     @State private var isAddingCustomExemption = false
     @State private var customExemptionText = ""
@@ -107,6 +108,11 @@ struct RequestDetailView: View {
         .navigationTitle(request.displayTitle)
         .navigationSubtitle(request.agency?.displayName ?? "")
         .focusedSceneValue(\.requestActions, commandActions)
+        .focusedSceneValue(\.printCommand, PrintCommand(
+            subject: "Case File",
+            print: { environment.printing.present(environment.printing.caseFileJob(for: request)) },
+            saveAsPDF: { environment.printing.saveAsPDF(environment.printing.caseFileJob(for: request)) }
+        ))
         .inspector(isPresented: $appState.isInspectorPresented) {
             RequestInspectorView(request: request)
                 .inspectorColumnWidth(min: 260, ideal: 300, max: 360)
@@ -154,6 +160,17 @@ struct RequestDetailView: View {
                     .disabled(request.submittedAt == nil)
                 }
 
+                Menu {
+                    Button("Case File…") { printCaseFile() }
+                    Button("Document Index…") { printDocumentIndex() }
+                    Button("Fax or Mail Cover Sheet…") { isCoverSheetPresented = true }
+                    Divider()
+                    Button("Save Case File as PDF…") { saveCaseFileAsPDF() }
+                } label: {
+                    Label("Print", systemImage: "printer")
+                }
+                .help("Print this request's case file, document index or a cover sheet")
+
                 ArchiveToolbarButton(request: request)
 
                 Spacer()
@@ -182,6 +199,7 @@ struct RequestDetailView: View {
         .sheet(isPresented: $isVerifyingFiles) { IntegrityCheckSheet(request: request) }
         .sheet(isPresented: $isExportingEvidence) { EvidencePackageSheet(request: request) }
         .sheet(isPresented: $isExportingAppealPacket) { AppealPacketSheet(request: request) }
+        .sheet(isPresented: $isCoverSheetPresented) { CoverSheetSheet(request: request) }
         .sheet(item: $appState.replyReview) { ReplyReviewSheet(review: $0) }
         .dropDestination(for: URL.self) { urls, _ in
             // Filed as always, then read: a reply's dates, fees and
@@ -311,12 +329,27 @@ struct RequestDetailView: View {
             verifyFiles: { isVerifyingFiles = true },
             exportEvidence: { isExportingEvidence = true },
             exportAppealPacket: { isExportingAppealPacket = true },
+            printCaseFile: { printCaseFile() },
+            printDocumentIndex: { printDocumentIndex() },
+            printCoverSheet: { isCoverSheetPresented = true },
             duplicate: {
                 appState.selectedRequest = environment.workflow.duplicate(request, context: modelContext)
             },
             archive: archiving.archive,
             unarchive: archiving.unarchive
         )
+    }
+
+    private func printCaseFile() {
+        environment.printing.present(environment.printing.caseFileJob(for: request))
+    }
+
+    private func saveCaseFileAsPDF() {
+        environment.printing.saveAsPDF(environment.printing.caseFileJob(for: request))
+    }
+
+    private func printDocumentIndex() {
+        environment.printing.present(environment.printing.documentIndexJob(for: request))
     }
 
     /// Tolling applies once the clock is running, under a law that allows

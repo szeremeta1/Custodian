@@ -43,6 +43,7 @@ nonisolated enum ReportField: String, Codable, CaseIterable, Sendable, Identifia
     case overdueDays = "overdue-days"
     case extended
     case followUpDue = "follow-up-due"
+    case standing
     case feesBilled = "fees-billed"
     case feesPaid = "fees-paid"
     case feesOutstanding = "fees-outstanding"
@@ -88,6 +89,7 @@ nonisolated enum ReportField: String, Codable, CaseIterable, Sendable, Identifia
         case .overdueDays: "Business Days Overdue"
         case .extended: "Extended"
         case .followUpDue: "Follow-Up Due"
+        case .standing: "Standing"
         case .feesBilled: "Billed"
         case .feesPaid: "Paid"
         case .feesOutstanding: "Outstanding"
@@ -144,6 +146,7 @@ nonisolated enum ReportField: String, Codable, CaseIterable, Sendable, Identifia
         case .overdueDays: fact.overdueBusinessDays.map(ReportValue.count) ?? .days(nil)
         case .extended: .flag(fact.wasExtended)
         case .followUpDue: .flag(fact.isFollowUpDue)
+        case .standing: .text(fact.standing)
         case .feesBilled: .money(fact.fees.billed)
         case .feesPaid: .money(fact.fees.paid)
         case .feesOutstanding: .money(fact.fees.outstanding)

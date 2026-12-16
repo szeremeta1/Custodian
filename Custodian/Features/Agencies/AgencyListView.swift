@@ -323,7 +323,26 @@ struct AgencyDetailView: View {
                 }
                 .disabled(agency.email.isEmpty)
                 .help("Email the custodian")
+                Button {
+                    printSummary()
+                } label: {
+                    Label("Print", systemImage: "printer")
+                }
+                .help("Print this agency's contact details, track record and requests")
             }
         }
+        .focusedSceneValue(\.printCommand, PrintCommand(
+            subject: "Agency Summary",
+            print: { printSummary() },
+            saveAsPDF: { environment.printing.saveAsPDF(summaryJob) }
+        ))
+    }
+
+    private var summaryJob: PrintJob {
+        environment.printing.agencyJob(for: agency, scorecard: environment.reporting.scorecard(for: agency))
+    }
+
+    private func printSummary() {
+        environment.printing.present(summaryJob)
     }
 }

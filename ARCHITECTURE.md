@@ -31,6 +31,7 @@ describes `main` (schema V11). For using the app, see
 │   Notifications · Email/EML · CorrespondenceTripwire ·     │
 │   Generator/Templates · PDFRenderer · Export ·             │
 │   AppealPacket (contents, renderer, service) ·             │
+│   Print/ (profile, paginator, stamper, engine, builders) · │
 │   Import/ (ImportEngine) · Search · Backup · AppSettings · │
 │   AppLock · AI · FederalDirectoryStore · Filing Helper ·   │
 │   UpdateService · Assistants/ (AssistantHub, MCPServer)    │
@@ -578,6 +579,33 @@ library. Results (page numbers and counts, never text) live in
 the file's size and the scanner's version, so they are outside every
 backup and are redone when the file or the scanner changes. Views read
 `redactions.result(for:)`.
+
+
+### Printing (`Core/Print`, `Features/Print`)
+
+Every printout and PDF goes through one engine. `PrintProfile` (Codable,
+persisted as JSON in `AppSettings.printProfileJSON`) holds every Settings →
+Printing choice; the print dialog edits a copy for one job. A surface
+builds a `PrintDocument` (title and blocks: headings, paragraphs, key/value
+rows, tables, bullets) with a builder (`LetterPrintBuilder`,
+`CaseFilePrintBuilder`, `CoverSheetPrintBuilder`, `AgencySummaryPrintBuilder`,
+`DocumentIndexPrintBuilder`) that decides *what* prints, including the
+sections switches and private-note redaction. `PrintPaginator` (CoreText,
+nonisolated) sets blocks on pages as drawing operations in top-down
+coordinates: long text breaks at a line, table rows never split and the
+header repeats, the letterhead sits on page one. `PrintStamper` draws the
+page furniture on any page (banner, header and footer with tokens, date,
+"Page X of Y", `BatesNumbering` page ID, diagonal watermark) in the outer
+edge, so `PrintEngine.stamp` can put the same furniture on an existing PDF
+(a report rendered by `ReportPDF`, a received record loaded by
+`PrintSourceLoader`) without redrawing its pages. `PrintService` (MainActor,
+in `AppEnvironment.printing`) turns a `PrintJob` into an `NSPrintOperation`
+over `PrintPagesView`, with `PrintOptionsAccessory` re-rendering the preview
+as options change, or into a saved PDF; a surface never talks to AppKit
+printing directly. The sandbox needs `ENABLE_RESOURCE_ACCESS_PRINTING`
+(`com.apple.security.print`) or macOS offers the app no printers.
+File → Print… is a `PrintCommand` focused value that each printable screen
+publishes.
 
 ### Response intake
 

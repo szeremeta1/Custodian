@@ -11,6 +11,7 @@ import SwiftUI
 struct AppCommands: Commands {
     let appState: AppState
     @FocusedValue(\.requestActions) private var requestActions
+    @FocusedValue(\.printCommand) private var printCommand
     @Environment(\.openWindow) private var openWindow
     let appLock: AppLockService
     let updates: UpdateService
@@ -81,6 +82,22 @@ struct AppCommands: Commands {
             .disabled(isLocked)
         }
 
+        // ⌘P prints what's in front: a request's case file, a letter, a report,
+        // an agency's summary. Where there is nothing to print the items are dimmed.
+        CommandGroup(replacing: .printItem) {
+            Button(printCommand.map { "Print \($0.subject)…" } ?? "Print…") {
+                printCommand?.print()
+            }
+            .keyboardShortcut("p", modifiers: .command)
+            .disabled(printCommand == nil || isLocked)
+
+            Button(printCommand.map { "Save \($0.subject) as PDF…" } ?? "Save as PDF…") {
+                printCommand?.saveAsPDF()
+            }
+            .keyboardShortcut("p", modifiers: [.command, .shift])
+            .disabled(printCommand == nil || isLocked)
+        }
+
         CommandGroup(after: .textEditing) {
             Button("Search Everything…") {
                 appState.isCommandPalettePresented = true
@@ -134,6 +151,12 @@ struct AppCommands: Commands {
             requestButton("Verify Integrity…", requestActions?.verifyFiles)
             requestButton("Export Evidence Package…", requestActions?.exportEvidence)
             requestButton("Export Appeal Packet…", requestActions?.exportAppealPacket)
+
+            Divider()
+
+            requestButton("Print Case File…", requestActions?.printCaseFile)
+            requestButton("Print Document Index…", requestActions?.printDocumentIndex)
+            requestButton("Print Fax or Mail Cover Sheet…", requestActions?.printCoverSheet)
 
             Divider()
 

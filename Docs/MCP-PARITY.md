@@ -81,6 +81,10 @@ Custodian promises that anything you can do in the app, an assistant connected t
 | Letters | Templates: new, edit, duplicate, delete | `create_template`, `update_template`, `remove_template`, `list_templates` |
 | Agencies | Blank forms on an agency's page: add, rename, move to another agency, delete | `add_form`, `update_form`, `remove_form`, `list_forms` |
 | Agencies | Preview or open a blank form | Not offered. Opening a file on screen is the user's. Assistants see which forms an agency has with list_forms. |
+| File menu, Request menu, request toolbar | Print a request's case file, document index or fax or certified-mail cover sheet, or save it as a PDF | `get_request` (Printing sends pages to the user's printer or saves a PDF where the user chooses. An assistant reads the same record with get_request.) |
+| Documents | Print a filed document with page stamps and page IDs | Not offered. Stamping prints a copy on the user's printer or saves it where the user chooses; the filed original is never changed. |
+| Settings → Printing | Letterhead, logo, sender block, header and footer, page numbers, date stamp, confidentiality banner, watermark, page IDs, paper, margins, font, case-file contents and private-note redaction | Not offered. How the user's printouts look, and what of their notes and tags may leave the Mac on paper, is the user's own choice. |
+| Print dialog | Change confidentiality, watermark, page IDs, sections and paper for one print | Not offered. The print dialog is the user's own, on their Mac. |
 | Settings → General, Requester, Requests, Notifications, Storage | Everyday settings | `get_settings`, `update_settings` |
 | Settings → Requester | Other addresses that are mine, and rechecking saved mail as sent or received | `update_settings`, `recompute_email_direction` |
 | Settings → Requests | Add, edit, delete statuses | `list_statuses`, `create_status`, `update_status`, `remove_status` |

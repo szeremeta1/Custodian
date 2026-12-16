@@ -92,8 +92,8 @@ nonisolated enum ReportLibrary {
     ]
 
     static let deadlines: [ReportDefinition] = [
-        list("overdue", "Overdue Requests", "Requests past their response deadline, the most overdue first: the Dashboard's figure.", .deadlines, "exclamationmark.circle",
-             fields: [.reference, .title, .agency, .law, .submitted, .due, .overdueDays, .followUpDue, .lastActivity],
+        list("overdue", "Overdue Requests", "Requests past their response deadline, the most overdue first. Standing tells the ones still waiting on you from the ones you have chased and are waiting on.", .deadlines, "exclamationmark.circle",
+             fields: [.reference, .title, .agency, .law, .submitted, .due, .overdueDays, .standing, .followUpDue, .lastActivity],
              filter: filter { $0.onlyOverdue = true }, sort: .overdueDays),
         group("overdue-aging", "Overdue Aging", "How long overdue requests have been waiting, in business days.", .deadlines, "hourglass.bottomhalf.filled",
               by: .overdueAge, measures: [.requests, .averageDaysOverdue, .mostDaysOverdue], filter: filter { $0.onlyOverdue = true },

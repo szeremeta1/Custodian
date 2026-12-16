@@ -67,6 +67,11 @@ can trail it; [CHANGELOG.md](CHANGELOG.md) marks what isn't released yet.
 - **Archive** requests without deleting them.
 - **Statistics and reports:** a Statistics page, 48 ready-made reports
   and a builder for your own, exported as CSV, PDF or a printout.
+- **Printing:** letters, a request's case file, a document index, fax and
+  certified-mail cover sheets, agency summaries and reports print through
+  one engine with your letterhead and logo, confidentiality banner,
+  watermark, page numbers and Bates-style page IDs, all set in Settings →
+  Printing; any filed document can be printed with page stamps.
 - **AI assistants (MCP):** Claude, Codex and others can read and, if you
   allow it, record anything you can, with every change logged and
   undoable.

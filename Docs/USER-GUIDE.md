@@ -101,6 +101,8 @@ and the standard SwiftUI command groups it installs).
 | ⇧⌘I | Import… | File |
 | — | Import History | File |
 | ⇧⌘E | Export Requests… | File |
+| ⌘P | Print… (the case file, letter, report or agency summary in front) | File |
+| ⇧⌘P | Save as PDF… (the same pages as a PDF) | File |
 | ⌘K | Search Everything… (command palette) | Edit |
 | ⇧⌘D | Mark Submitted… | Request |
 | ⇧⌘R | Record Response… | Request |
@@ -602,7 +604,7 @@ totals. Click a column header to sort. Double-click a row to open the
 request, or, for a group, to see the requests in it. **Notes** under the
 table say exactly how the figures are counted. The toolbar picks the
 workspace and period, **Export** saves CSV or PDF or
-prints, and **Edit Report** opens the builder:
+prints (with your Printing settings), and **Edit Report** opens the builder:
 
 - **Kind:** a list of requests (one row each), a grouped summary (one
   row per value of any of 20 dimensions: agency, workspace, law,
@@ -923,6 +925,54 @@ The seals show a change; they can't stop a determined person with
 access to your Mac from rewriting all of them. The copy of the timeline
 seal you keep elsewhere is what settles that.
 
+## Printing
+
+Everything Custodian prints goes through one print engine, so a letter, a
+case file and a report share your letterhead, markings and page numbers,
+and "Save as PDF" is the same pages as the printout.
+
+**What you can print**
+
+- **A letter** (Letters → Print, or ⌘P there): your request or appeal
+  letter on your letterhead, ready to sign.
+- **A case file** (Request → Print Case File…, the Print button on a
+  request, or ⌘P): summary, deadlines, timeline, correspondence,
+  documents, fees, exemptions and appeals.
+- **A document index** (Request → Print Document Index…): every filed
+  document with its type, date, size and SHA-256 fingerprint, for the front
+  of an evidence package or appeal.
+- **A fax or certified-mail cover sheet** (Request → Print Fax or Mail
+  Cover Sheet…): who it goes to and from, the date, the page count, a
+  tracking number and a message.
+- **An agency summary** (Agencies → Print): contact details, track record
+  and requests.
+- **A report** (Reports → Export → Print…).
+- **A filed document with page stamps** (right-click a document → Print
+  with Page Stamps…): a copy with your header, footer, banner, watermark
+  and a Bates-style page ID on every page. PDFs, images, text and saved
+  mail work; the filed original is never changed.
+
+The print panel has a live preview, and a **Custodian** section with the
+options people change most (confidentiality, watermark, page IDs, page
+numbers, date stamp, paper, letterhead, and for a case file the sections
+and private notes). Those apply to that print only. **⇧⌘P** (Save as PDF…)
+writes the same pages to a file.
+
+**Settings → Printing** sets the defaults, beside a preview page that
+changes as you do:
+
+| Section | What you set |
+| --- | --- |
+| Letterhead | A logo (any image; it is scaled down and kept in your settings), its side and size, and the sender block: your Requester details, or others typed here. Nothing prints until you fill them in. |
+| Header and Footer | Text for each, with `{{TITLE}}`, `{{REFERENCE}}`, `{{AGENCY}}`, `{{NAME}}`, `{{DATE}}`, `{{PAGE}}` and `{{PAGES}}`; "Page X of Y" or "Page X"; a date stamp. |
+| Confidentiality | None, Confidential, Privileged & Confidential, Attorney Work Product, or your own words; at the top, bottom or both. |
+| Watermark | Text (DRAFT, COPY, your own), opacity and angle. |
+| Page IDs (Bates) | A prefix, a start number and digits ("REQ-000001"), at the bottom right of every page; optionally the next printout continues the numbering. |
+| Page | US Letter or A4, margins, font and size. |
+| Case File Contents | Which sections print. Your notes, the text of emails and tags are off until you turn them on; private notes can be withheld. |
+
+A banner is a marking, not legal advice.
+
 ## Settings
 
 Settings (⌘,) is laid out like System Settings: panes in a sidebar on the
@@ -934,6 +984,7 @@ have it.
 | --- | --- |
 | General | Appearance, which mail app composes messages, whether Custodian shows in the menu bar, Software Update (check automatically or only when you choose Custodian → Check for Updates…, install automatically, Check Now) |
 | Requester | Your name, address, email and phone for letters and forms; **Other addresses that are mine** (mail sent from any of them is filed as sent by you, matched as whole addresses) with **Recheck Saved Mail…** to correct mail already saved; and the fee threshold letters quote ("contact me if fees exceed") |
+| Printing | Letterhead and logo, header and footer, page numbers, date stamp, confidentiality banner, watermark, page IDs, paper, margins, font and case-file contents, with a live preview (see **Printing**) |
 | Requests | The law new requests usually use, with a worked example of its deadline, and **Edit Statuses…**: rename and recolor statuses, add your own, mark which count as open |
 | Notifications | Deadline notifications (due soon, due today, overdue) and follow-up reminders, what the Dock icon's badge counts, a warning with a button when macOS isn't letting Custodian show notifications, and Reschedule All Notifications |
 | Agencies | Refresh the federal directory from FOIA.gov, go back to the bundled one, and an optional api.data.gov key |

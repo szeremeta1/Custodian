@@ -120,7 +120,8 @@ final class ReportingService {
         if case .overdue(let days) = assessment.phase { overdueDays = days }
 
         let compliance: ReportCompliance
-        if request.submittedAt == nil || request.effectiveDueDate == nil {
+        if request.submittedAt == nil || request.effectiveDueDate == nil || assessment.hasNoLegalDeadline {
+            // No statute gives the agency a deadline: a date it gave is an estimate, never a missed deadline.
             compliance = .notMeasured
         } else if let firstResponse, let due = request.effectiveDueDate {
             if calendar.startOfDay(for: firstResponse) <= calendar.startOfDay(for: due) {
@@ -185,7 +186,7 @@ final class ReportingService {
             acknowledgedAt: request.acknowledgedAt,
             firstResponseAt: firstResponse,
             completedAt: resolvedAt,
-            dueDate: request.effectiveDueDate,
+            dueDate: assessment.hasNoLegalDeadline ? nil : request.effectiveDueDate,
             lastActivityAt: lastActivity,
             daysToAcknowledge: calendarDays(request.submittedAt, request.acknowledgedAt),
             daysToFirstResponse: calendarDays(request.submittedAt, firstResponse),
@@ -198,6 +199,7 @@ final class ReportingService {
             overdueBusinessDays: overdueDays,
             isDueThisWeek: agenda.isDueThisWeek(request, asOf: now),
             isFollowUpDue: agenda.isFollowUpDue(request, asOf: now),
+            standing: Self.standingText(assessment),
             wasExtended: request.extendedDueAt != nil || !request.extensionTierID.isEmpty,
             fees: request.feeSettlement,
             feesEstimated: request.feeTotal(.estimated),
@@ -318,5 +320,18 @@ final class ReportingService {
         encoder.dateEncodingStrategy = .iso8601
         guard let data = try? encoder.encode(reports) else { return "" }
         return String(decoding: data, as: UTF8.self)
+    }
+}
+
+extension ReportingService {
+    /// The agenda's standing for a request, in the words the badges use. An
+    /// overdue request nobody has chased says it is the user's move.
+    nonisolated static func standingText(_ assessment: DeadlineAssessment) -> String {
+        switch assessment.standing {
+        case .chased, .noLegalDeadline:
+            return assessment.countdownText ?? ""
+        case .none:
+            return assessment.isOverdue ? "Overdue, your move" : ""
+        }
     }
 }

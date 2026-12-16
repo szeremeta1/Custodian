@@ -235,6 +235,8 @@ nonisolated struct ReportFact: Identifiable, Sendable {
     var overdueBusinessDays: Int?
     var isDueThisWeek: Bool
     var isFollowUpDue: Bool
+    /// Where the request stands beside its legal clock, in words: "Chased, waiting to Dec 22", "No legal deadline", "Overdue, your move"; blank when nothing needs saying.
+    var standing: String
     var wasExtended: Bool
 
     var fees: FeeSettlement
