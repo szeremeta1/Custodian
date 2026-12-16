@@ -74,6 +74,18 @@ are in [Docs/releases](Docs/releases). Dates are commit dates.
   is now on, and File → Print… (⌘P), which no screen answered, is wired.
 - Report PDFs follow the paper and margins in Settings → Printing, and
   carry its page numbers instead of a fixed "Custodian / Page X of Y".
+- **Report PDFs and printouts showed only their first column.** Reports →
+  Outcomes printed just the Outcome column (no counts or median days),
+  and Request Register, By Workspace, By Law and most grouped or wide
+  reports lost columns the same way. Every column now gets room sized to
+  its text, and wide reports set their cells on two lines rather than
+  cutting them off.
+- A printed case file's Deadlines section says where the request stands:
+  overdue, chased and waiting until the follow-up date, or no legal
+  deadline (and then no due date). The Overdue report has a Standing
+  column for the same, and no-statute requests no longer show an agency's
+  estimate as a due date in any report. The correspondence table's
+  Sent/Received column has a header.
 
 ## 1.4.2 (build 13) — 2026-12-12
 
