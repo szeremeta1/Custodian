@@ -134,6 +134,26 @@ struct SettingsTests {
         #expect(target.sampleDataBatchID == source.sampleDataBatchID)
     }
 
+    @Test("Printing settings, logo included, round-trip through a backup, and an older backup leaves them alone")
+    func printingRoundTrip() throws {
+        let source = try scratchSettings()
+        var profile = source.printProfile
+        profile.logoData = Data([137, 80, 78, 71])
+        profile.confidentiality = .privileged
+        profile.batesEnabled = true
+        profile.batesPrefix = "ZZ-"
+        source.printProfile = profile
+
+        let encoded = try JSONEncoder().encode(SettingsSnapshot.capture(from: source))
+        let target = try scratchSettings()
+        try JSONDecoder().decode(SettingsSnapshot.self, from: encoded).apply(to: target)
+        #expect(target.printProfile == source.printProfile)
+
+        let older = try JSONDecoder().decode(SettingsSnapshot.self, from: Data(#"{"requesterName":"Pat Example"}"#.utf8))
+        older.apply(to: target)
+        #expect(target.printProfile.batesPrefix == "ZZ-")
+    }
+
     @Test("A backup from before these were carried keeps the usual law and import columns, and forgets the sample library it replaces")
     func olderBackupLeavesNewerPreferences() throws {
         let target = try scratchSettings()

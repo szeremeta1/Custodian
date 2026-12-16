@@ -649,9 +649,65 @@ struct PrintOperationTests {
         #expect(operation.run())
 
         let saved = try #require(PDFDocument(url: url))
+        // Keep one for a look: the print system's own output, not the engine's.
+        try? FileManager.default.createDirectory(at: PrintSamplesTests.folder, withIntermediateDirectories: true)
+        try? saved.dataRepresentation()?.write(to: PrintSamplesTests.folder.appending(path: "07-printed-through-print-system.pdf"))
         #expect(saved.pageCount == output.pageCount)
+        // Upright, not mirrored or upside down: each page looks like the engine's own page.
+        let original = try #require(PDFDocument(data: output.data))
+        for index in 0..<output.pageCount {
+            let printed = Self.inkCenter(try #require(saved.page(at: index)))
+            let engine = Self.inkCenter(try #require(original.page(at: index)))
+            #expect(abs(printed - engine) < 0.03, "page \(index + 1): ink at \(printed), engine's \(engine)")
+        }
         #expect(saved.string?.contains("Paragraph 40.") == true)
         #expect(saved.string?.contains("Page 1 of \(output.pageCount)") == true)
+    }
+
+    /// Where the ink on a page sits, as a fraction of its height from the top (0 top, 1 bottom).
+    static func inkCenter(_ page: PDFPage) -> Double {
+        let width = 120, height = 156
+        var data = [UInt8](repeating: 255, count: width * height)
+        data.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            let box = page.bounds(for: .mediaBox)
+            context.scaleBy(x: CGFloat(width) / box.width, y: CGFloat(height) / box.height)
+            page.draw(with: .mediaBox, to: context)
+        }
+        var weight = 0.0, moment = 0.0
+        for row in 0..<height {
+            let ink = (0..<width).reduce(0.0) { $0 + Double(255 - data[row * width + $1]) }
+            weight += ink
+            moment += ink * Double(row)
+        }
+        return weight > 0 ? moment / weight / Double(height) : 0.5
+    }
+
+    @Test("A page printed through the print system is upright; a mirrored one would be caught")
+    func upright() throws {
+        let short = LetterPrintBuilder.document(title: "Short", body: "Dear Custodian,\n\nPlease send the records.\n\nThank you.")
+        let output = try #require(PrintEngine.render(short, profile: .standard, identity: PrintRenderingTests.identity))
+        let paper = CGSize(width: 612, height: 792)
+        let url = FileManager.default.temporaryDirectory.appending(path: "print-up-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let info = NSPrintInfo(dictionary: [:])
+        info.jobDisposition = .save
+        info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = url
+        info.paperSize = paper
+        info.topMargin = 0; info.bottomMargin = 0; info.leftMargin = 0; info.rightMargin = 0
+        let operation = NSPrintOperation(view: PrintPagesView(provider: { output }, paper: { paper }), printInfo: info)
+        operation.showsPrintPanel = false
+        operation.showsProgressPanel = false
+        #expect(operation.run())
+        let printed = try #require(PDFDocument(url: url)?.page(at: 0))
+        let engine = try #require(PDFDocument(data: output.data)?.page(at: 0))
+        let printedCenter = Self.inkCenter(printed)
+        // A short letter's ink is in the top half. A page drawn upside down would have it in the bottom half.
+        #expect(printedCenter < 0.4, "ink centered \(printedCenter) of the way down")
+        #expect(abs(printedCenter - Self.inkCenter(engine)) < 0.03)
     }
 
     @Test("The view reports one print page per PDF page")

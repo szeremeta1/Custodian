@@ -169,9 +169,13 @@ final class PrintPagesView: NSView {
             let scale = min(slot.width / natural.width, slot.height / natural.height)
             let fitted = NSSize(width: natural.width * scale, height: natural.height * scale)
             let target = NSRect(x: slot.minX + (slot.width - fitted.width) / 2, y: slot.minY, width: fitted.width, height: fitted.height)
-            NSGraphicsContext.saveGraphicsState()
-            representation.draw(in: target)
-            NSGraphicsContext.restoreGraphicsState()
+            // This view is flipped (page 1 at the top); a PDF page draws bottom-up, so flip it back.
+            guard let context = NSGraphicsContext.current?.cgContext else { continue }
+            context.saveGState()
+            context.translateBy(x: target.minX, y: target.maxY)
+            context.scaleBy(x: 1, y: -1)
+            representation.draw(in: NSRect(origin: .zero, size: target.size))
+            context.restoreGState()
         }
     }
 }

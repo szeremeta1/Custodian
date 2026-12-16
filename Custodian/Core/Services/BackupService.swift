@@ -83,6 +83,8 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
     var savedReports: String?
     /// Smart lists (JSON); nil in backups made before filters could be saved.
     var smartLists: String?
+    /// Settings → Printing (JSON, logo included); nil in backups made before printing was customizable.
+    var printProfile: String?
     /// The law new requests use by default; nil in backups made before it
     /// was carried.
     var defaultLawID: String?
@@ -120,6 +122,7 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
             requestSortAscending: settings.requestSortAscending,
             savedReports: settings.savedReportsJSON,
             smartLists: settings.smartListsJSON,
+            printProfile: settings.printProfileJSON,
             defaultLawID: settings.defaultLawID,
             importMappingPresets: settings.importMappingPresetsData,
             sampleDataBatchID: settings.sampleDataBatchID
@@ -164,6 +167,7 @@ nonisolated struct SettingsSnapshot: Codable, Sendable {
         if let requestSortAscending { settings.requestSortAscending = requestSortAscending }
         if let savedReports { settings.savedReportsJSON = savedReports }
         if let smartLists { settings.smartListsJSON = smartLists }
+        if let printProfile { settings.printProfileJSON = printProfile }
         if let defaultLawID { settings.defaultLawID = defaultLawID }
         if let importMappingPresets { settings.importMappingPresetsData = importMappingPresets }
         // Names a row in the library being replaced, so the current value
